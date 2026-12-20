@@ -114,7 +114,7 @@ fetch_release() {
 fetch_branch() {
   local ref="${1:-main}"
   say "Lade Quellcode ($ref) …"
-  curl -fSL --progress-bar -o "$WORK/src.tar.gz" "https://codeload.github.com/$REPO/tar.gz/refs/heads/$ref" || return 1
+  curl -fsSL -o "$WORK/src.tar.gz" "https://codeload.github.com/$REPO/tar.gz/refs/heads/$ref" || return 1
   mkdir -p "$WORK/src"
   tar -xzf "$WORK/src.tar.gz" -C "$WORK/src" --strip-components=1
   for item in server web pi VERSION LICENSE; do cp -a "$WORK/src/$item" "$STAGE/"; done
@@ -196,6 +196,7 @@ WantedBy=multi-user.target
 UNIT
 
 # Display backlight writable for the video group (brightness + screen off).
+mkdir -p /etc/udev/rules.d
 cat > /etc/udev/rules.d/99-raspdeck-backlight.rules <<'RULE'
 SUBSYSTEM=="backlight", ACTION=="add", RUN+="/bin/sh -c 'chgrp video /sys/class/backlight/%k/brightness /sys/class/backlight/%k/bl_power; chmod g+w /sys/class/backlight/%k/brightness /sys/class/backlight/%k/bl_power'"
 RULE
