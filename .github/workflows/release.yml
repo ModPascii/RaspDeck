@@ -2,9 +2,12 @@ name: Release
 
 # Ein Tag "v1.2.3" baut das Pi-Paket und den Windows-Installer und veröffentlicht beides
 # als GitHub-Release. Pi und Windows-App holen sich ihre Updates von dort.
+# Alternativ: Actions → Release → "Run workflow" veröffentlicht die Version aus der Datei VERSION
+# und legt das Tag dabei selbst an.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,20 +17,32 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
       prerelease: ${{ steps.v.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v4
       - id: v
         name: Version prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          tag="${GITHUB_REF_NAME#v}"
           file=$(tr -d '[:space:]' < VERSION)
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            tag="${GITHUB_REF_NAME#v}"
+          else
+            tag="$file"
+            if gh release view "v$tag" >/dev/null 2>&1; then
+              echo "::error::Release v$tag gibt es schon – erst tools/bump_version.py ausführen"
+              exit 1
+            fi
+          fi
           app=$(node -p "require('./desktop/package.json').version")
           if [ "$tag" != "$file" ] || [ "$tag" != "$app" ]; then
             echo "::error::Tag $tag passt nicht zu VERSION ($file) bzw. desktop/package.json ($app) – tools/bump_version.py benutzen"
             exit 1
           fi
           echo "version=$tag" >> "$GITHUB_OUTPUT"
+          echo "tag=v$tag" >> "$GITHUB_OUTPUT"
           if [[ "$tag" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-python@v5
         with:
@@ -85,6 +100,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.verify.outputs.version }}
+          TAG: ${{ needs.verify.outputs.tag }}
           PRERELEASE: ${{ needs.verify.outputs.prerelease }}
         run: |
           ls -la out
@@ -101,4 +117,10 @@ jobs:
           NOTES
           flags=()
           [ "$PRERELEASE" = "true" ] && flags+=(--prerelease)
-          gh release create "$GITHUB_REF_NAME" out/* --title "RaspDeck $VERSION" --notes-file notes.md --generate-notes "${flags[@]}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Release wurde schon von Hand angelegt → nur Dateien und Text ergänzen
+            gh release upload "$TAG" out/* --clobber
+            gh release edit "$TAG" --title "RaspDeck $VERSION" --notes-file notes.md "${flags[@]}"
+          else
+            gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "RaspDeck $VERSION" --notes-file notes.md --generate-notes "${flags[@]}"
+          fi
