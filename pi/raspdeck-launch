@@ -1,0 +1,57 @@
+#!/bin/bash
+# RaspDeck server launcher (started by raspdeck.service).
+# If an update keeps failing to start, it switches back to the previous version.
+set -u
+
+HOME_DIR="${RASPDECK_HOME:-/opt/raspdeck}"
+DATA="${RASPDECK_DATA:-$HOME_DIR/data}"
+STATE="$DATA/update-state.json"
+PY="$HOME_DIR/venv/bin/python"
+MAX_ATTEMPTS=3
+
+mkdir -p "$DATA"
+
+if [ -f "$STATE" ]; then
+  decision=$("$PY" - "$STATE" "$MAX_ATTEMPTS" <<'PY'
+import json, os, sys, time
+path, limit = sys.argv[1], int(sys.argv[2])
+try:
+    with open(path) as fh:
+        state = json.load(fh)
+except (OSError, ValueError):
+    os.remove(path)
+    print("ok")
+    sys.exit(0)
+state["attempts"] = int(state.get("attempts", 0)) + 1
+prev = state.get("previous")
+if state["attempts"] > limit and prev and os.path.isdir(prev):
+    print("rollback\t%s\t%s" % (prev, state.get("version", "")))
+else:
+    with open(path + ".tmp", "w") as fh:
+        json.dump(state, fh)
+    os.replace(path + ".tmp", path)
+    print("try\t%s" % state["attempts"])
+PY
+)
+  case "$decision" in
+    rollback*)
+      prev=$(printf '%s' "$decision" | cut -f2)
+      failed=$(printf '%s' "$decision" | cut -f3)
+      echo "RaspDeck: Update $failed startet nicht – zurück zu $(basename "$prev")" >&2
+      ln -sfn "$prev" "$HOME_DIR/.current.new" && mv -Tf "$HOME_DIR/.current.new" "$HOME_DIR/current"
+      printf '{"version": "%s", "time": %s}\n' "$failed" "$(date +%s)" > "$DATA/update-rollback.json"
+      rm -f "$STATE"
+      ;;
+    try*)
+      echo "RaspDeck: Start nach Update, Versuch $(printf '%s' "$decision" | cut -f2)/$MAX_ATTEMPTS" >&2
+      ;;
+  esac
+fi
+
+export RASPDECK_HOME="$HOME_DIR"
+export RASPDECK_DATA="$DATA"
+export RASPDECK_APP_ROOT="$HOME_DIR/current"
+export PYTHONPATH="$HOME_DIR/current/server"
+export PYTHONUNBUFFERED=1
+cd "$HOME_DIR/current" || exit 1
+exec "$PY" -m raspdeck "$@"

@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# Runtime data (dev)
+/data/
+# Node / Electron
+node_modules/
+desktop/dist/
+desktop/out/
+# Release builds
+/dist/
+*.log
+.DS_Store

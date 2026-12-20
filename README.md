@@ -1,1 +1,177 @@
-# RaspDeck
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/raspdeck-logo-dark.svg">
+    <img src="assets/logo/raspdeck-logo-light.svg" alt="RaspDeck" width="420">
+  </picture>
+</p>
+
+<p align="center">
+  <b>Dein eigenes Stream Deck – mit Raspberry Pi und Touch-Display.</b><br>
+  Knöpfe am PC gestalten, auf dem Pi drücken: Smart Home, Medien, Programme, Tastenkürzel.
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/ModPascii/RaspDeck?label=Version&color=ff3d7f"></a>
+  <a href="../../actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ModPascii/RaspDeck/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Lizenz" src="https://img.shields.io/badge/Lizenz-MIT-blue">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/deck-smarthome.png" alt="RaspDeck auf dem 7-Zoll-Display" width="640">
+</p>
+
+## Was ist RaspDeck?
+
+RaspDeck verwandelt einen Raspberry Pi mit Touch-Display in ein frei belegbares Bedienfeld.
+
+- **Auf dem Pi** laufen der Server und die Touch-Oberfläche (Vollbild, startet automatisch).
+- **Auf dem PC** richtest du mit der **RaspDeck-App für Windows** alles ein. Änderungen erscheinen sofort auf dem Display. Die App führt auch die PC-Aktionen aus (Tastenkürzel, Programme, Medientasten).
+- **Updates** kommen über GitHub-Releases, für den Pi genauso wie für die Windows-App.
+
+## Funktionen
+
+| | |
+|---|---|
+| 🎛️ **Eigene Knöpfe** | Beschriftung, über 7 000 Symbole, Emojis, eigene Bilder, Farben pro Knopf, Ordner/Seiten, Aktion für langes Drücken |
+| 🔲 **Freies Raster** | 1–12 Spalten × 1–8 Zeilen, Knöpfe über mehrere Felder, Drag & Drop, beliebig viele Seiten und Profile |
+| 🎨 **Designs** | 8 mitgelieferte Designs (Midnight, Raspberry, OLED, Paper, Neon, Terminal, Sunset, Ocean) und ein Editor für eigene: Hintergrund mit Verlauf oder Bild, Knopfstil, Schrift, Rundung, Drück-Effekt |
+| 💡 **Philips Hue** | Bridge wird automatisch gefunden. Räume, Zonen, Lampen und Szenen schalten oder dimmen, Farbe und Farbtemperatur setzen. Der Status ist live (Eventstream) |
+| 🏠 **Home Assistant** | Beliebige Entitäten schalten, Dienste aufrufen, Sensorwerte als große Anzeige, Live-Status über die WebSocket-API |
+| 🖥️ **PC-Aktionen** | Tastenkombinationen, Text tippen, Medientasten und Lautstärke, Programme oder Dateien öffnen, Webseiten, Befehle |
+| 🔗 **Mehr** | Webhooks/HTTP, Multi-Aktionen mit Verzögerung, Uhr- und Datums-Widgets, Helligkeit, Bildschirmschoner (Uhr/Dimmen/Aus) |
+| 🔄 **Updates** | Ein Klick im Editor (auf Wunsch automatisch). Startet eine neue Version nicht, kehrt der Pi von selbst zur vorherigen zurück |
+
+<p align="center">
+  <img src="docs/screenshots/editor-buttons.png" alt="Editor" width="820">
+</p>
+
+<details>
+<summary><b>Weitere Bilder</b></summary>
+
+| Designs | Integrationen |
+|---|---|
+| ![Designs](docs/screenshots/editor-designs.png) | ![Integrationen](docs/screenshots/editor-integrations.png) |
+
+| PC-Seite auf dem Deck | Windows-App: Deck verbinden |
+|---|---|
+| ![PC-Seite](docs/screenshots/deck-pc.png) | ![Windows-App](docs/screenshots/desktop-start.png) |
+
+</details>
+
+## Was du brauchst
+
+- Raspberry Pi 4 oder 5 (ein Pi 3B+ sollte auch gehen, reagiert aber träger)
+- Offizielles 7"-Touch-Display (800 × 480). Andere Touch-Displays gehen ebenfalls, das Raster passt sich an
+- Raspberry Pi OS **Bookworm oder neuer**, mit Desktop oder Lite
+- Einen Windows-PC (10/11) im selben Netzwerk
+
+## Installation
+
+### 1. Raspberry Pi
+
+Per SSH (oder im Terminal auf dem Pi) eingeben:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ModPascii/RaspDeck/main/pi/install.sh | sudo bash
+```
+
+Das Skript:
+
+- installiert RaspDeck nach `/opt/raspdeck` und richtet den Dienst `raspdeck` ein,
+- startet die Touch-Oberfläche automatisch im Vollbild. Mit Desktop geschieht das per Autostart, bei Pi OS Lite über den schlanken Kiosk-Compositor `cage`,
+- schaltet die Bildschirmabschaltung des Systems aus, denn RaspDeck hat einen eigenen Bildschirmschoner,
+- gibt RaspDeck die Rechte, die Display-Helligkeit zu steuern.
+
+Danach einmal `sudo reboot`. Optionen: `--port 8080`, `--user pi`, `--no-kiosk` (nur Server), `--version 1.2.3`.
+
+### 2. Windows-App
+
+1. Lade **`RaspDeck-Setup-x.y.z.exe`** von der [Release-Seite](../../releases/latest) herunter und starte sie.
+   > Die App ist (noch) nicht signiert. Windows SmartScreen meldet deshalb „Der Computer wurde durch Windows geschützt“. Klicke auf **Weitere Informationen → Trotzdem ausführen**.
+2. Die App findet dein Deck automatisch im Netzwerk. Alternativ gibst du die Adresse ein, z. B. `raspberrypi.local` oder `192.168.1.50:8080`.
+3. Klicke auf **Code auf dem Deck anzeigen** und gib den 6-stelligen Code vom Display ein. Fertig.
+
+Die App startet mit Windows im Hintergrund (Symbol im Infobereich), damit PC-Knöpfe immer funktionieren. Das lässt sich im Tray-Menü abschalten.
+
+> **Ohne App:** Der Editor läuft auch im Browser unter `http://<pi>:8080/editor/`. PC-Aktionen gibt es dann aber nicht.
+
+## Einrichtung
+
+### Philips Hue
+
+Öffne **Integrationen → Philips Hue → Bridge suchen** und klicke bei deiner Bridge auf **Koppeln**. Drücke dann innerhalb von 45 Sekunden den runden **Link-Knopf** auf der Bridge. Danach kannst du in jedem Knopf unter *Aktion → Philips Hue* Räume, Zonen, Lampen oder Szenen auswählen.
+
+### Home Assistant
+
+1. Erstelle in Home Assistant einen Token: *Profil → Sicherheit → Langlebige Zugriffstoken → Token erstellen*.
+2. Trage unter **Integrationen → Home Assistant** die Adresse (z. B. `http://homeassistant.local:8123`) und den Token ein und klicke auf **Testen** und dann auf **Speichern & verbinden**.
+3. Knöpfe können Entitäten umschalten oder beliebige Dienste aufrufen, z. B. `script.turn_on` oder `climate.set_temperature`. Mit einem **Sensorwert**-Knopf zeigst du Temperaturen und Ähnliches groß an.
+
+### Knöpfe
+
+- **Leeres Feld anklicken** legt einen neuen Knopf an. **Ziehen** verschiebt oder tauscht Knöpfe, die **Ecke** ändert die Größe.
+- **Doppelklick** im Editor löst den Knopf auf dem Deck aus (zum Testen).
+- `Strg+Z` macht rückgängig, `Strg+C`/`Strg+V` kopieren Knöpfe, `Strg+D` dupliziert, `Entf` löscht, die Pfeiltasten verschieben.
+- Bilder kannst du direkt auf einen Knopf ziehen.
+
+## Sicherheit
+
+- Jedes Gerät (Windows-App oder Browser) muss einmalig mit einem Code gekoppelt werden, der nur auf dem Display erscheint. Gekoppelte Geräte verwaltest du unter **Gerät → Gekoppelte Geräte** und kannst sie dort wieder entfernen.
+- **PC-Aktionen** wie „Befehl ausführen“ oder „Programm starten“ werden mit deinen Benutzerrechten ausgeführt. Koppel deshalb nur Geräte, denen du vertraust, und betreibe das Deck nur in deinem Heimnetz, nicht offen im Internet.
+- Hue-Schlüssel und der Home-Assistant-Token bleiben auf dem Pi und werden nie an den Editor geschickt.
+
+## Updates
+
+- **Pi:** Unter **Gerät → Updates** im Editor, mit der Option *Updates automatisch installieren*. Vor dem Wechsel prüft RaspDeck die Prüfsumme. Startet die neue Version dreimal nicht, wird automatisch die vorherige wiederhergestellt.
+- **Windows-App:** Sie aktualisiert sich selbst und installiert neue Versionen beim Beenden. Über das Tray-Menü kannst du auch sofort suchen.
+
+## Fehlerbehebung
+
+| Problem | Lösung |
+|---|---|
+| Die App findet das Deck nicht | Adresse manuell eingeben (`hostname -I` auf dem Pi zeigt die IP). PC und Pi müssen im selben Netz sein, Gast-WLANs blockieren das oft |
+| Display bleibt schwarz | `journalctl -u raspdeck -f` prüfen. Mit Desktop: Ist die automatische Anmeldung aktiv? (`sudo raspi-config` → System → Boot/Auto Login) |
+| Helligkeit lässt sich nicht ändern | Einmal neu starten, damit die udev-Regel greift |
+| Tastenkürzel wirken nicht in einem Programm | Programme, die als Administrator laufen, nehmen keine Eingaben von normalen Programmen an. Starte RaspDeck dann ebenfalls als Administrator |
+| Deinstallieren | `sudo /opt/raspdeck/bin/raspdeck-uninstall` (mit `--purge` auch die Einstellungen löschen) |
+
+## Entwicklung
+
+```bash
+# Server (Python ≥ 3.11)
+cd server
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+python -m raspdeck --port 8080 --no-network     # Deck: http://localhost:8080/deck/ · Editor: /editor/
+python -m pytest -q
+
+# Hue-Bridge und Home Assistant simulieren
+python tests/mocks.py --hue-port 8091 --ha-port 8092
+
+# Windows-App
+cd desktop && npm install && npm start
+```
+
+Die Weboberflächen (`web/`) nutzen Preact + htm ohne Build-Schritt. Speichern und neu laden reicht.
+
+```
+server/      Python-Server (aiohttp): REST, WebSocket, Hue, Home Assistant, Updater
+web/deck/    Touch-Oberfläche für den Pi (800 × 480)
+web/editor/  Editor (läuft in der Windows-App und im Browser)
+desktop/     Windows-App (Electron): Editor-Fenster, PC-Aktionen, Tray, Auto-Update
+pi/          Installation, Launcher mit Rollback, Kiosk-Start
+tools/       Logo, Paketbau, Versionsnummer
+```
+
+### Neue Version veröffentlichen
+
+```bash
+python tools/bump_version.py 0.2.0
+git commit -am "Version 0.2.0" && git tag v0.2.0 && git push --follow-tags
+```
+
+Der Workflow *Release* testet, baut das Pi-Paket und den Windows-Installer und veröffentlicht beides als GitHub-Release. Decks und Apps finden das Update danach von selbst. Versionen mit Bindestrich (`0.2.0-beta.1`) erscheinen als Vorabversion.
+
+## Lizenz
+
+[MIT](LICENSE) © 2026 ModPascii. Enthält [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0), die Schrift [Inter](https://rsms.me/inter/) (OFL 1.1), [Preact](https://preactjs.com) (MIT) und [htm](https://github.com/developit/htm) (Apache 2.0).

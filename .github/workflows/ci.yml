@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server-Tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: server/requirements*.txt
+      - run: pip install -r server/requirements.txt -r server/requirements-dev.txt
+      - run: python -m pytest -q
+        working-directory: server
+
+  scripts:
+    name: Pi-Skripte & Paket
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ShellCheck
+        run: shellcheck -S warning pi/install.sh pi/uninstall.sh pi/raspdeck-launch pi/raspdeck-kiosk tools/make_pi_package.sh
+      - name: JavaScript-Syntax
+        run: |
+          for f in $(git ls-files 'web/**/*.js' | grep -v vendor); do node --check --input-type=module < "$f" || exit 1; done
+      - name: Pi-Paket bauen
+        run: tools/make_pi_package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raspdeck-pi
+          path: dist/raspdeck-pi-*
+          retention-days: 14
+
+  desktop:
+    name: Windows-App bauen
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - name: Installer bauen
+        run: npx electron-builder --win --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raspdeck-windows
+          path: |
+            desktop/dist/RaspDeck-Setup-*.exe
+            desktop/dist/latest.yml
+          retention-days: 14

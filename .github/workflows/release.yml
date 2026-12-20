@@ -1,0 +1,104 @@
+name: Release
+
+# Ein Tag "v1.2.3" baut das Pi-Paket und den Windows-Installer und veröffentlicht beides
+# als GitHub-Release. Pi und Windows-App holen sich ihre Updates von dort.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: Version prüfen
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          file=$(tr -d '[:space:]' < VERSION)
+          app=$(node -p "require('./desktop/package.json').version")
+          if [ "$tag" != "$file" ] || [ "$tag" != "$app" ]; then
+            echo "::error::Tag $tag passt nicht zu VERSION ($file) bzw. desktop/package.json ($app) – tools/bump_version.py benutzen"
+            exit 1
+          fi
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
+          if [[ "$tag" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r server/requirements.txt -r server/requirements-dev.txt
+      - run: python -m pytest -q
+        working-directory: server
+
+  pi:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/make_pi_package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pi
+          path: dist/raspdeck-pi-*
+
+  desktop:
+    needs: verify
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npx electron-builder --win --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop
+          path: |
+            desktop/dist/RaspDeck-Setup-*.exe
+            desktop/dist/RaspDeck-Setup-*.exe.blockmap
+            desktop/dist/latest.yml
+
+  publish:
+    needs: [verify, pi, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+        run: |
+          ls -la out
+          cat > notes.md <<NOTES
+          ## Installation
+
+          **Raspberry Pi** (neu installieren oder aktualisieren):
+          \`\`\`bash
+          curl -fsSL https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/pi/install.sh | sudo bash
+          \`\`\`
+          Bereits installierte Decks aktualisieren sich über den Editor (Gerät → Updates).
+
+          **Windows:** \`RaspDeck-Setup-${VERSION}.exe\` herunterladen und ausführen. Die App aktualisiert sich danach selbst.
+          NOTES
+          flags=()
+          [ "$PRERELEASE" = "true" ] && flags+=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" out/* --title "RaspDeck $VERSION" --notes-file notes.md --generate-notes "${flags[@]}"

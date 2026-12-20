@@ -1,0 +1,47 @@
+#!/bin/bash
+# Shows the RaspDeck touch surface full screen in Chromium.
+# Started by the desktop autostart (labwc / wayfire / LXDE) or by raspdeck-kiosk.service (cage).
+PORT="${RASPDECK_PORT:-$(cat /opt/raspdeck/port 2>/dev/null || echo 8080)}"
+URL="${RASPDECK_URL:-http://localhost:$PORT/deck/}"
+PROFILE="${XDG_CONFIG_HOME:-$HOME/.config}/raspdeck-kiosk"
+LOCK="${XDG_RUNTIME_DIR:-/tmp}/raspdeck-kiosk.lock"
+
+# Only one kiosk at a time (several autostart mechanisms may fire).
+exec 9>"$LOCK"
+flock -n 9 || exit 0
+
+BROWSER=""
+for b in chromium chromium-browser; do
+  if command -v "$b" >/dev/null 2>&1; then BROWSER=$(command -v "$b"); break; fi
+done
+if [ -z "$BROWSER" ]; then
+  echo "raspdeck-kiosk: Chromium ist nicht installiert" >&2
+  exit 1
+fi
+
+# Wait until the server answers (max. 90 s) – the deck page itself also retries.
+for _ in $(seq 1 180); do
+  curl -fs -o /dev/null --max-time 1 "http://localhost:$PORT/api/info" && break
+  sleep 0.5
+done
+
+# shellcheck disable=SC2054  # commas belong to --disable-features
+FLAGS=(
+  --kiosk "--app=$URL" "--user-data-dir=$PROFILE"
+  --noerrdialogs --disable-infobars --no-first-run --no-default-browser-check
+  --disable-session-crashed-bubble --disable-translate --disable-features=Translate,TranslateUI,TouchpadOverscrollHistoryNavigation
+  --overscroll-history-navigation=0 --disable-pinch --check-for-update-interval=31536000
+  --password-store=basic --autoplay-policy=no-user-gesture-required --touch-events=enabled
+  --disable-component-update --ozone-platform-hint=auto
+)
+
+while true; do
+  # Pretend the last session ended cleanly so Chromium never offers to "restore pages".
+  PREFS="$PROFILE/Default/Preferences"
+  if [ -f "$PREFS" ]; then
+    sed -i 's/"exited_cleanly":false/"exited_cleanly":true/; s/"exit_type":"[^"]*"/"exit_type":"Normal"/' "$PREFS"
+  fi
+  "$BROWSER" "${FLAGS[@]}" "$@"
+  [ "${RASPDECK_KIOSK_ONCE:-0}" = "1" ] && break
+  sleep 2
+done

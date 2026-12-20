@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'" />
+  <title>RaspDeck</title>
+  <link rel="stylesheet" href="start.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <img src="../assets/logo-dark.svg" alt="RaspDeck" class="logo" />
+    </header>
+
+    <div id="offline" class="banner" hidden>
+      <div>
+        <strong>Deck nicht erreichbar</strong>
+        <span id="offline-text">Die Verbindung zu deinem RaspDeck ist fehlgeschlagen.</span>
+      </div>
+      <button type="button" id="retry" class="btn">Erneut versuchen</button>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h1>Deck verbinden</h1>
+          <p>RaspDeck sucht automatisch nach Decks in deinem Netzwerk.</p>
+        </div>
+        <button type="button" id="scan" class="btn ghost"><span class="spinner" hidden></span><span class="label">Erneut suchen</span></button>
+      </div>
+      <ul id="decks" class="decks"></ul>
+      <p id="empty" class="empty" hidden>Kein Deck gefunden. Ist der Pi eingeschaltet und im selben Netzwerk? Du kannst die Adresse auch direkt eingeben.</p>
+
+      <form id="manual" class="manual" autocomplete="off">
+        <label for="address">Adresse manuell eingeben</label>
+        <div class="row">
+          <input id="address" placeholder="z. B. raspdeck.local oder 192.168.1.50:8080" spellcheck="false" />
+          <button type="submit" class="btn primary">Verbinden</button>
+        </div>
+        <p id="error" class="error" hidden></p>
+      </form>
+    </section>
+
+    <section id="known-wrap" class="card" hidden>
+      <h2>Bekannte Decks</h2>
+      <ul id="known" class="decks"></ul>
+    </section>
+
+    <footer>
+      <label class="switch"><input type="checkbox" id="autostart" /><span class="track"></span>Mit Windows starten</label>
+      <span class="grow"></span>
+      <span id="update-text" class="muted"></span>
+      <button type="button" id="update" class="btn ghost small">Nach Updates suchen</button>
+      <span id="version" class="muted"></span>
+    </footer>
+  </main>
+  <script src="start.js"></script>
+</body>
+</html>
