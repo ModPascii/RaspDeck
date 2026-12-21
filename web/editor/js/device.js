@@ -21,6 +21,7 @@ export function DeviceView() {
     <div class="cards">
       <${DeckCard} />
       <${ScreensaverCard} />
+      <${PinCard} />
       <${UpdateCard} />
       <${DevicesCard} />
       <${SystemCard} />
@@ -39,6 +40,58 @@ function DeckCard() {
     <${Field} label="Display-Helligkeit"><${Slider} value=${d.brightness} min=${5} max=${100} suffix=" %" onInput=${(v) => set({ brightness: v })} /><//>
     <${Toggle} label="Statusleiste" hint="Seitenname, Uhrzeit und Verbindungsstatus oben auf dem Deck" value=${d.statusBar} onChange=${(v) => set({ statusBar: v }, false)} />
     <${Field} label="Dauer für „Lang drücken“"><${Slider} value=${d.longPressMs || 550} min=${300} max=${1500} step=${50} suffix=" ms" onInput=${(v) => set({ longPressMs: v })} /><//>
+    <${Toggle} label="Profil automatisch wechseln" hint="Passend zum Programm, das am PC gerade vorne ist (einstellbar pro Profil unter Knöpfe → Profil verwalten)"
+      value=${d.autoProfile !== false} onChange=${(v) => set({ autoProfile: v }, false)} />
+    ${S.runtime?.pc?.focus && html`<p class="hint">Gerade vorne am PC: <strong>${S.runtime.pc.focus.desc || S.runtime.pc.focus.exe}</strong>
+      ${S.runtime.pc.autoProfile ? ` → Profil „${S.config.profiles.find((p) => p.id === S.runtime.pc.autoProfile)?.name || '?'}“` : ''}</p>`}
+  <//>`;
+}
+
+function PinCard() {
+  const has = !!S.config.deck.hasPin;
+  const [pin, setPin] = useState('');
+  const [pin2, setPin2] = useState('');
+  const [edit, setEdit] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const valid = /^\d{4,8}$/.test(pin) && pin === pin2;
+  const save = async (value) => {
+    setBusy(true);
+    try {
+      await api('PUT', '/api/deck/pin', { pin: value });
+      toast(value ? 'PIN gespeichert' : 'PIN entfernt', 'ok');
+      setPin('');
+      setPin2('');
+      setEdit(false);
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const used = S.config.profiles.reduce((n, p) => n + p.pages.reduce((m, pg) => m + pg.buttons.filter((b) => b.confirm === 'pin').length, 0), 0);
+  const digits = (v) => v.replace(/\D/g, '').slice(0, 8);
+  return html`<${Card} title="PIN für geschützte Knöpfe" icon="lock-outline"
+    status=${html`<${StatusPill} status=${has ? 'ok' : 'off'} label=${has ? 'Festgelegt' : 'Keine PIN'} />`}>
+    <p>Knöpfe mit der Sicherheitsabfrage „PIN“ fragen auf dem Deck zuerst nach diesem Code – z. B. für „PC herunterfahren“ oder die Haustür.
+      ${used ? ` Derzeit geschützt: ${used} ${used === 1 ? 'Knopf' : 'Knöpfe'}.` : ''}</p>
+    ${has && !edit ? html`<div class="row gap">
+        <${Button} icon="pencil-outline" onClick=${() => setEdit(true)}>PIN ändern<//>
+        <${Button} kind="ghost" icon="lock-open-outline" busy=${busy}
+          onClick=${() => { if (confirm('PIN entfernen? Geschützte Knöpfe fragen dann nur noch „Wirklich ausführen?“.')) save(''); }}>Entfernen<//>
+      </div>`
+    : html`<div class="row gap">
+        <${Field} label="Neue PIN (4–8 Ziffern)"><input class="ui-input mono" type="password" inputmode="numeric" autocomplete="new-password"
+          value=${pin} onInput=${(e) => setPin(digits(e.currentTarget.value))} /><//>
+        <${Field} label="Wiederholen"><input class="ui-input mono" type="password" inputmode="numeric" autocomplete="new-password"
+          value=${pin2} onInput=${(e) => setPin2(digits(e.currentTarget.value))}
+          onKeyDown=${(e) => { if (e.key === 'Enter' && valid) save(pin); }} /><//>
+      </div>
+      ${pin2.length >= 4 && pin !== pin2 && html`<p class="hint text-bad">Die beiden Eingaben stimmen nicht überein.</p>`}
+      <div class="row gap">
+        <${Button} kind="primary" icon="content-save-outline" disabled=${!valid} busy=${busy} onClick=${() => save(pin)}>PIN speichern<//>
+        ${has && html`<${Button} kind="ghost" onClick=${() => { setEdit(false); setPin(''); setPin2(''); }}>Abbrechen<//>`}
+      </div>`}
+    <p class="hint">Die PIN liegt auf dem Pi nur als Hash, nie im Klartext. Nach 5 Fehlversuchen sperrt das Deck 60 Sekunden. Im Editor kannst du geschützte Knöpfe ohne PIN testen.</p>
   <//>`;
 }
 

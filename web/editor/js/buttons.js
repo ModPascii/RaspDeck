@@ -12,6 +12,10 @@ import {
 } from './ui.js';
 import { ActionEditor, testAction, EntityCombo, useHue, describeAction } from './actions.js';
 import { IconPicker, IconPreview, uploadImage } from './iconpicker.js';
+import {
+  WIDGET_TYPES, WIDE_WIDGETS, NO_ACTION_WIDGETS, ICON_WIDGETS, NO_LABEL_WIDGETS, widgetDefaults, defaultLabel,
+  WidgetSettings, ToggleSettings, ConfirmSettings,
+} from './widgets.js';
 
 const DEFAULT_VIEWPORT = { w: 800, h: 480 };
 let clipboard = null;
@@ -149,6 +153,7 @@ function ProfileModal({ prof, onClose }) {
       <${Button} kind="primary" disabled=${!name.trim() || name === prof.name}
         onClick=${() => { updateProfile((p) => { p.name = name.trim(); }); onClose(); }}>Umbenennen<//></div>
     <//>
+    <${ProfileApps} prof=${prof} />
     <div class="row gap wrap">
       <${Button} icon="plus" onClick=${() => addProfile(null)}>Neues Profil<//>
       <${Button} icon="content-copy" onClick=${() => addProfile(prof)}>Duplizieren<//>
@@ -158,6 +163,43 @@ function ProfileModal({ prof, onClose }) {
       <${Button} icon="delete-outline" kind="danger" onClick=${remove}>Löschen<//>
     </div>
   <//>`;
+}
+
+// Programs that switch the deck to this profile when they come to the front on the PC.
+function ProfileApps({ prof }) {
+  const [text, setText] = useState('');
+  const apps = prof.apps || [];
+  const norm = (v) => v.trim().replace(/\\/g, '/').split('/').pop().replace(/\.exe$/i, '').slice(0, 60);
+  const has = (v) => apps.some((a) => a.toLowerCase() === v.toLowerCase());
+  const add = (v) => {
+    const n = norm(v);
+    if (!n || has(n)) return;
+    updateProfile((p) => { p.apps = [...(p.apps || []), n]; });
+    setText('');
+  };
+  const remove = (v) => updateProfile((p) => { p.apps = (p.apps || []).filter((a) => a !== v); });
+  const owner = (v) => S.config.profiles.find((p) => p.id !== prof.id && (p.apps || []).some((a) => a.toLowerCase() === v.toLowerCase()));
+  const recent = (S.runtime?.pc?.recentApps || []).filter((r) => !has(r.id)).slice(0, 12);
+  const auto = S.config.deck.autoProfile !== false;
+  return html`<div class="profile-apps">
+    <${Field} label="Automatisch aktivieren, wenn dieses Programm vorne ist"
+      hint="Wechselt das Deck zu diesem Profil, sobald das Programm am PC im Vordergrund ist – und zurück, wenn es wieder weg ist.">
+      <div class="chips">
+        ${apps.map((a) => html`<span class="chip">${I('application-outline')}${a}
+          ${owner(a) && html`<small class="text-bad" title="Auch einem anderen Profil zugeordnet">auch „${owner(a).name}“</small>`}
+          <button type="button" title="Entfernen" onClick=${() => remove(a)}>${I('close')}</button></span>`)}
+        <input class="ui-input chip-input" value=${text} placeholder=${apps.length ? 'weiteres Programm …' : 'z. B. obs64 oder spotify'}
+          onInput=${(e) => setText(e.currentTarget.value)}
+          onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); add(text); } }} />
+        ${text.trim() && html`<${Button} small icon="plus" onClick=${() => add(text)}>Hinzufügen<//>`}
+      </div>
+    <//>
+    ${recent.length ? html`<div class="recent-apps"><span class="muted">Zuletzt am PC benutzt:</span>
+      ${recent.map((r) => html`<button type="button" class="chip chip-add" title=${r.exe} onClick=${() => add(r.id)}>${I('plus')}${r.desc || r.id}</button>`)}</div>`
+    : html`<p class="hint">${(S.runtime?.agents || []).length ? 'Wechsle am PC kurz in das gewünschte Programm – es erscheint dann hier als Vorschlag.'
+      : 'Ist die Desktop-App verbunden, erscheinen hier die zuletzt benutzten Programme als Vorschlag.'}</p>`}
+    ${!auto && apps.length > 0 && html`<div class="notice notice-soft">${I('information-outline')}<div>Der automatische Profilwechsel ist unter Gerät → Deck ausgeschaltet.</div></div>`}
+  </div>`;
 }
 
 // ------------------------------------------------------------ page tabs
@@ -463,13 +505,6 @@ function PageInspector({ prof, page }) {
   </div>`;
 }
 
-const WIDGET_TYPES = [
-  { value: 'button', label: 'Knopf', icon: 'gesture-tap-button' },
-  { value: 'clock', label: 'Uhr', icon: 'clock-outline' },
-  { value: 'date', label: 'Datum', icon: 'calendar' },
-  { value: 'sensor', label: 'Sensorwert', icon: 'gauge' },
-];
-
 function ButtonInspector({ button: b, prof, page }) {
   const [picker, setPicker] = useState(false);
   const up = useCallback((fn, coalesce = false) => updateButton(b.id, fn, { coalesce }), [b.id]);
@@ -480,10 +515,25 @@ function ButtonInspector({ button: b, prof, page }) {
   }, true);
   const wtype = b.widget?.type || 'button';
   const setWidget = (v) => up((x) => {
+    const prev = x.widget?.type || 'button';
+    if (v === prev) return;
+    const oldDefault = prev === 'button' ? 'Knopf' : defaultLabel(prev, x.widget || {});
     if (v === 'button') delete x.widget;
-    else x.widget = { ...(x.widget || {}), type: v };
-    if (v === 'clock' || v === 'date') { x.w = Math.max(x.w, 1); x.label = x.label === 'Knopf' ? '' : x.label; }
+    else x.widget = widgetDefaults(v, x);
+    if (v !== 'button' && v !== 'sensor') { delete x.mode; delete x.action2; delete x.label2; delete x.icon2; }
+    if (!x.label || x.label === oldDefault) x.label = v === 'button' ? 'Knopf' : defaultLabel(v, x.widget);
+    // media, weather and calendar want room: grow when there is space next to / below the button
+    if (WIDE_WIDGETS.includes(v) && x.w === 1 && fits(page, prof.grid, { x: x.x, y: x.y, w: 2, h: x.h }, x.id)) x.w = 2;
+    if (v === 'calendar' && x.h === 1 && fits(page, prof.grid, { x: x.x, y: x.y, w: x.w, h: 2 }, x.id)) x.h = 2;
+    if (v === 'media' && (!x.action || x.action.type === 'none')) x.action = { type: 'pc', op: 'media', media: 'playpause' };
+    if (v === 'slider' && (!x.action || x.action.type === 'none')) {
+      const w = x.widget;
+      if (w.source === 'hue' && w.target) x.action = { type: 'hue', op: 'toggle', target: w.target };
+      else if (w.source === 'pc') x.action = { type: 'pc', op: 'mute', target: w.target || 'speaker', mode: 'toggle' };
+    }
   });
+  const showAction = !NO_ACTION_WIDGETS.includes(wtype);
+  const twoStates = wtype === 'button' || wtype === 'sensor';
   const makeFolder = () => {
     const id = uid('p');
     const name = b.label && b.label !== 'Knopf' ? b.label : `Ordner ${prof.pages.length}`;
@@ -503,17 +553,21 @@ function ButtonInspector({ button: b, prof, page }) {
   return html`<div class="insp">
     <div class="insp-head">
       <${IconPreview} icon=${b.icon} color=${style.iconColor} />
-      <div class="grow"><div class="insp-kicker">Knopf · ${b.w}×${b.h}</div><h2>${b.label || '(ohne Beschriftung)'}</h2></div>
+      <div class="grow"><div class="insp-kicker">Knopf · ${b.w}×${b.h}</div><h2>${b.label || (wtype !== 'button' && WIDGET_TYPES.find((x) => x.value === wtype)?.label) || '(ohne Beschriftung)'}</h2></div>
       <${IconButton} icon="play-circle-outline" title="Testen (führt die Aktion aus)" onClick=${() => testAction(b.action)} />
       <${IconButton} icon="content-copy" title="Duplizieren (Strg+D)" onClick=${() => duplicate(b)} />
       <${IconButton} icon="delete-outline" danger title="Löschen (Entf)" onClick=${() => removeButton(b.id)} />
     </div>
 
     <${Section} title="Inhalt" icon="text-box-outline">
-      <${Segmented} value=${wtype} onChange=${setWidget} options=${WIDGET_TYPES} />
-      <${Field} label="Beschriftung"><${TextInput} value=${b.label} placeholder="z. B. Licht Wohnzimmer"
-        onInput=${(v) => up((x) => { x.label = v.slice(0, 48); }, true)} /><//>
-      ${wtype === 'button' || wtype === 'sensor' ? html`<${Field} label="Symbol">
+      <div class="action-types widget-types">
+        ${WIDGET_TYPES.map((x) => html`<button type="button" class=${wtype === x.value ? 'is-on' : ''} onClick=${() => setWidget(x.value)}
+          title=${x.label}>${I(x.icon)}<span>${x.label}</span></button>`)}
+      </div>
+      ${!NO_LABEL_WIDGETS.includes(wtype) && html`<${Field} label=${wtype === 'calendar' ? 'Überschrift' : 'Beschriftung'}>
+        <${TextInput} value=${b.label} placeholder=${wtype === 'button' ? 'z. B. Licht Wohnzimmer' : ''}
+        onInput=${(v) => up((x) => { x.label = v.slice(0, 48); }, true)} /><//>`}
+      ${ICON_WIDGETS.includes(wtype) ? html`<${Field} label="Symbol">
         <div class="row gap">
           <button type="button" class="icon-choose" onClick=${() => setPicker(true)}>
             <${IconPreview} icon=${b.icon} color=${style.iconColor} /><span>${b.icon?.value ? 'Ändern …' : 'Symbol wählen …'}</span></button>
@@ -522,25 +576,36 @@ function ButtonInspector({ button: b, prof, page }) {
       ${wtype === 'sensor' && html`<${Field} label="Home-Assistant-Entität" hint="Zeigt den aktuellen Wert groß an, z. B. Temperatur.">
         <${EntityCombo} value=${b.widget?.entity} onChange=${(v) => up((x) => { x.widget = { ...x.widget, entity: v }; })} /><//>`}
       ${wtype === 'clock' && html`<${Toggle} label="Sekunden anzeigen" value=${b.widget?.seconds} onChange=${(v) => up((x) => { x.widget = { ...x.widget, seconds: v }; })} />`}
+      <${WidgetSettings} b=${b} up=${up} />
     <//>
 
-    <${Section} title="Aktion" icon="lightning-bolt-outline" right=${html`<${Button} small icon="play" onClick=${() => testAction(b.action)}>Testen<//>`}>
+    ${showAction && html`<${Section} title=${wtype === 'slider' ? 'Aktion beim Antippen' : 'Aktion'} icon="lightning-bolt-outline"
+      right=${html`<${Button} small icon="play" onClick=${() => testAction(b.action)}>Testen<//>`}>
       <${ActionEditor} action=${b.action} onChange=${(a) => up((x) => { x.action = a; }, true)} />
-      ${(!b.action || b.action.type === 'none' || b.action.type === 'page') && html`<${Button} small icon="folder-plus-outline" onClick=${makeFolder}>Als Ordner anlegen (neue Seite)<//>`}
-    <//>
+      ${wtype === 'button' && (!b.action || b.action.type === 'none' || b.action.type === 'page') && html`<${Button} small icon="folder-plus-outline" onClick=${makeFolder}>Als Ordner anlegen (neue Seite)<//>`}
+    <//>`}
 
-    <${Section} title="Lang drücken" icon="gesture-tap-hold" open=${hasLong}>
+    ${twoStates && html`<${Section} title="Zwei Zustände" icon="toggle-switch-outline" open=${b.mode === 'toggle'}>
+      <${ToggleSettings} b=${b} up=${up} onPickIcon=${() => setPicker('icon2')} />
+    <//>`}
+
+    ${wtype !== 'slider' && html`<${Section} title="Lang drücken" icon="gesture-tap-hold" open=${hasLong}>
+      ${wtype === 'timer' ? html`<p class="hint">Beim Timer setzt langes Drücken die Zeit zurück.</p>` : html`
       <${Toggle} label="Eigene Aktion beim langen Drücken" value=${hasLong}
         onChange=${(v) => up((x) => { if (v) x.longAction = { type: 'page', page: '__home' }; else delete x.longAction; })} />
-      ${b.longAction && html`<${ActionEditor} action=${b.longAction} onChange=${(a) => up((x) => { x.longAction = a; }, true)} />`}
-    <//>
+      ${b.longAction && html`<${ActionEditor} action=${b.longAction} onChange=${(a) => up((x) => { x.longAction = a; }, true)} />`}`}
+    <//>`}
+
+    ${showAction && html`<${Section} title="Sicherheitsabfrage" icon="shield-lock-outline" open=${!!b.confirm}>
+      <${ConfirmSettings} b=${b} up=${up} />
+    <//>`}
 
     <${Section} title="Aussehen" icon="palette-outline" open=${false}>
       <div class="grid2">
         <${Field} label="Hintergrund"><${ColorField} alpha allowEmpty value=${style.bg} onInput=${(v) => setStyle({ bg: v })} /><//>
         <${Field} label="Text"><${ColorField} allowEmpty value=${style.fg} onInput=${(v) => setStyle({ fg: v })} /><//>
         <${Field} label="Symbolfarbe"><${ColorField} allowEmpty value=${style.iconColor} onInput=${(v) => setStyle({ iconColor: v })} /><//>
-        <${Field} label="Farbe wenn „an“"><${ColorField} allowEmpty value=${style.activeBg} onInput=${(v) => setStyle({ activeBg: v })} /><//>
+        <${Field} label=${wtype === 'slider' ? 'Füllfarbe' : 'Farbe wenn „an“'}><${ColorField} allowEmpty value=${style.activeBg} onInput=${(v) => setStyle({ activeBg: v })} /><//>
       </div>
       <${Field} label="Beschriftung">
         <${Segmented} value=${style.labelPosition || ''} onChange=${(v) => setStyle({ labelPosition: v || null })} options=${[
@@ -557,19 +622,24 @@ function ButtonInspector({ button: b, prof, page }) {
         </div><//>
     <//>
 
-    <${Section} title="Status-Anzeige" icon="eye-outline" open=${false}>
+    ${(wtype === 'button' || wtype === 'sensor') && html`<${Section} title="Status-Anzeige" icon="eye-outline" open=${false}>
       <p class="hint">Knöpfe zeigen den Zustand von Lampen/Geräten live an – automatisch aus der Aktion oder von einer anderen Quelle.</p>
-      <${Field} label="Quelle"><${Select} value=${statusSource} onChange=${(v) => up((x) => { if (v === 'auto') delete x.status; else x.status = { source: v }; })}
+      <${Field} label="Quelle"><${Select} value=${statusSource} onChange=${(v) => up((x) => { if (v === 'auto') delete x.status; else x.status = v === 'pc' ? { source: v, key: 'mic' } : { source: v }; })}
         options=${[{ value: 'auto', label: 'Automatisch (aus der Aktion)' }, { value: 'ha', label: 'Home-Assistant-Entität' },
-          { value: 'hue', label: 'Hue Raum/Lampe' }, { value: 'none', label: 'Keine' }]} /><//>
+          { value: 'hue', label: 'Hue Raum/Lampe' }, { value: 'pc', label: 'PC (Ton, Mikro, Wiedergabe)' }, { value: 'none', label: 'Keine' }]} /><//>
       ${statusSource === 'ha' && html`<${Field} label="Entität"><${EntityCombo} value=${b.status?.entity}
         onChange=${(v) => up((x) => { x.status = { source: 'ha', entity: v }; })} /><//>`}
       ${statusSource === 'hue' && html`<${HueStatusPicker} value=${b.status?.target} onChange=${(t) => up((x) => { x.status = { source: 'hue', target: t }; })} />`}
+      ${statusSource === 'pc' && html`<${Field} label="Wert"><${Select} value=${b.status?.key || 'mic'}
+        onChange=${(v) => up((x) => { x.status = { source: 'pc', key: v }; })} options=${[
+          { value: 'mic', label: 'Mikrofon stumm' }, { value: 'mute', label: 'Lautsprecher stumm' }, { value: 'volume', label: 'Lautstärke' },
+          { value: 'media', label: 'Wiedergabe läuft' }, { value: 'load', label: 'CPU-Auslastung' }]} /><//>`}
       <${Toggle} label="Wert unter der Beschriftung anzeigen" hint="z. B. „An“, „65 %“, „21,4 °C“" value=${style.showState} onChange=${(v) => setStyle({ showState: v || null })} />
       <${Toggle} label="Hervorheben, wenn eingeschaltet" value=${style.highlight !== false} onChange=${(v) => setStyle({ highlight: v ? null : false })} />
       <${Toggle} label="Helligkeitsbalken" value=${style.showBar !== false} onChange=${(v) => setStyle({ showBar: v ? null : false })} />
-    <//>
-    ${picker && html`<${IconPicker} icon=${b.icon} onChange=${(icon) => up((x) => { x.icon = icon; })} onClose=${() => setPicker(false)} />`}
+    <//>`}
+    ${picker && html`<${IconPicker} icon=${picker === 'icon2' ? (b.icon2 || b.icon) : b.icon}
+      onChange=${(icon) => up((x) => { if (picker === 'icon2') x.icon2 = icon; else x.icon = icon; })} onClose=${() => setPicker(false)} />`}
   </div>`;
 }
 

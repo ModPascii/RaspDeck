@@ -1,7 +1,7 @@
 // Action editor: everything a button can do.
 import { html, useState, useEffect, clone } from '../../shared/js/core.js';
 import {
-  Field, Select, TextInput, TextArea, NumberInput, Slider, ColorField, Toggle, Button, Combo, I, IconButton,
+  Field, Select, TextInput, TextArea, NumberInput, Slider, ColorField, Toggle, Button, Combo, I, IconButton, Segmented,
 } from './ui.js';
 import { S, api, desk, isDesktop, currentProfile, toast, set } from './store.js';
 
@@ -61,7 +61,20 @@ const DEFAULTS = {
 export function describeAction(a) {
   if (!a || a.type === 'none') return 'Keine Aktion';
   const t = ACTION_TYPES.find((x) => x.value === a.type);
-  return t ? t.label : a.type;
+  const base = t ? t.label : a.type;
+  const label = (list, v) => list.find((x) => x.value === v)?.label;
+  let detail = '';
+  if (a.type === 'hue') detail = [label(HUE_OPS, a.op), a.op === 'scene' ? a.sceneName : a.target?.name].filter(Boolean).join(' · ');
+  else if (a.type === 'ha') detail = [label(HA_OPS, a.op), a.op === 'service' ? a.service : null, a.entityName || a.entity].filter(Boolean).join(' · ');
+  else if (a.type === 'pc') {
+    if (a.op === 'hotkey') detail = formatKeys(a.keys) || 'Tastenkombination';
+    else if (a.op === 'media') detail = label(MEDIA, a.media || 'playpause');
+    else if (a.op === 'volume') detail = `${a.target === 'mic' ? 'Mikrofon' : 'Lautstärke'} ${a.mode === 'up' ? `+${a.value ?? 5}` : a.mode === 'down' ? `−${a.value ?? 5}` : `${a.value ?? 50} %`}`;
+    else if (a.op === 'mute') detail = `${a.target === 'mic' ? 'Mikrofon' : 'Lautsprecher'} ${label(MUTE_MODES, a.mode || 'toggle')}`;
+    else detail = label(PC_OPS, a.op) || '';
+  } else if (a.type === 'page') detail = { __back: 'Zurück', __home: 'Erste Seite', __next: 'Nächste Seite', __prev: 'Vorherige Seite' }[a.page] || '';
+  else if (a.type === 'multi') detail = `${(a.steps || []).length} Schritte`;
+  return detail ? `${base}: ${detail}` : base;
 }
 
 // -------------------------------------------------------------- editor
@@ -201,8 +214,17 @@ const PC_OPS = [
   { value: 'launch', label: 'Programm / Datei öffnen', icon: 'application-outline' },
   { value: 'url', label: 'Webseite öffnen', icon: 'web' },
   { value: 'text', label: 'Text tippen', icon: 'form-textbox' },
-  { value: 'media', label: 'Medien & Lautstärke', icon: 'play-pause' },
+  { value: 'media', label: 'Medientasten', icon: 'play-pause' },
+  { value: 'volume', label: 'Lautstärke setzen', icon: 'volume-high' },
+  { value: 'mute', label: 'Stumm / Mikro aus', icon: 'microphone-off' },
   { value: 'command', label: 'Befehl ausführen', icon: 'console' },
+];
+const AUDIO_TARGETS = [
+  { value: 'speaker', label: 'Lautsprecher', icon: 'volume-high' },
+  { value: 'mic', label: 'Mikrofon', icon: 'microphone' },
+];
+const MUTE_MODES = [
+  { value: 'toggle', label: 'umschalten' }, { value: 'mute', label: 'stumm' }, { value: 'unmute', label: 'laut' },
 ];
 const MEDIA = [
   { value: 'playpause', label: 'Play / Pause' }, { value: 'next', label: 'Nächster Titel' },
@@ -217,7 +239,8 @@ function PcAction({ a, patch }) {
     ${!agents.length && html`<div class="notice notice-soft">${I('monitor-off')}
       <div><strong>Gerade ist kein PC verbunden.</strong><div>PC-Aktionen werden von der RaspDeck-Desktop-App ausgeführt. Starte sie auf deinem PC.</div></div></div>`}
     <div class="pc-ops">${PC_OPS.map((o) => html`<button type="button" class=${a.op === o.value ? 'is-on' : ''}
-      onClick=${() => patch({ op: o.value })}>${I(o.icon)}<span>${o.label}</span></button>`)}</div>
+      onClick=${() => patch({ op: o.value, ...(o.value === 'volume' && a.op !== 'volume' ? { mode: 'set', value: 50, target: 'speaker' } : {}),
+        ...(o.value === 'mute' && a.op !== 'mute' ? { mode: 'toggle', target: a.target || 'mic' } : {}) })}>${I(o.icon)}<span>${o.label}</span></button>`)}</div>
     ${a.op === 'hotkey' && html`<${Field} label="Tastenkombination" hint="Feld anklicken und Kombination drücken. Windows-Taste per Schalter.">
       <${HotkeyInput} keys=${a.keys || []} onChange=${(keys) => patch({ keys })} /><//>`}
     ${a.op === 'launch' && html`
@@ -231,6 +254,18 @@ function PcAction({ a, patch }) {
       <${Toggle} label="Danach Enter drücken" value=${a.enter} onChange=${(v) => patch({ enter: v })} />`}
     ${a.op === 'media' && html`<${Field} label="Funktion"><${Select} value=${a.media || 'playpause'} onChange=${(v) => patch({ media: v })} options=${MEDIA} /><//>
       ${(a.media === 'volup' || a.media === 'voldown') && html`<${Field} label="Schritte"><${Slider} value=${a.steps ?? 2} min=${1} max=${10} onInput=${(v) => patch({ steps: v })} /><//>`}`}
+    ${(a.op === 'volume' || a.op === 'mute') && html`<${Field} label="Gerät">
+      <${Segmented} value=${a.target || 'speaker'} onChange=${(v) => patch({ target: v })} options=${AUDIO_TARGETS} /><//>`}
+    ${a.op === 'volume' && html`<${Field} label="Funktion"><${Segmented} value=${a.mode || 'set'}
+        onChange=${(v) => patch({ mode: v, value: v === 'set' ? 50 : 5 })}
+        options=${[{ value: 'set', label: 'Fester Wert' }, { value: 'up', label: 'Lauter' }, { value: 'down', label: 'Leiser' }]} /><//>
+      ${(a.mode || 'set') === 'set'
+    ? html`<${Field} label="Lautstärke"><${Slider} value=${a.value ?? 50} min=${0} max=${100} suffix=" %" onInput=${(v) => patch({ value: v })} /><//>`
+    : html`<${Field} label="Schritt"><${Slider} value=${a.value ?? 5} min=${1} max=${25} suffix=" %" onInput=${(v) => patch({ value: v })} /><//>`}
+      <p class="hint">Für stufenloses Regeln: Inhalt „Regler“ mit Quelle „PC-Lautstärke“ verwenden.</p>`}
+    ${a.op === 'mute' && html`<${Field} label="Funktion"><${Segmented} value=${a.mode || 'toggle'} onChange=${(v) => patch({ mode: v })}
+      options=${[{ value: 'toggle', label: 'Umschalten' }, { value: 'mute', label: 'Stumm' }, { value: 'unmute', label: 'Wieder an' }]} /><//>
+      <p class="hint">Der Knopf zeigt den Zustand live an (hervorgehoben = stumm), sobald die Desktop-App verbunden ist.</p>`}
     ${a.op === 'command' && html`<${Field} label="Befehl" hint="Wird über cmd.exe ausgeführt, z. B. shutdown /s /t 60">
       <${TextInput} mono value=${a.command} onInput=${(v) => patch({ command: v })} /><//>
       <${Toggle} label="Fenster anzeigen" value=${a.showWindow} onChange=${(v) => patch({ showWindow: v })} />`}

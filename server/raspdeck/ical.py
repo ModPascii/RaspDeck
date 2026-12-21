@@ -346,12 +346,13 @@ def upcoming(events: list[dict], now: dt.datetime, local: dt.tzinfo, days: int =
 class Calendars:
     """integrations.calendar = {"feeds": [{"id", "name", "url", "color"}]} – URLs are secret."""
 
-    def __init__(self, store, hub, session_factory):
+    def __init__(self, store, hub, session_factory, on_status=None):
         self.store = store
         self.hub = hub
         self._session_factory = session_factory
         self._task: asyncio.Task | None = None
         self.status: dict[str, dict] = {}
+        self.on_status = on_status or (lambda: None)  # editor shows per-feed status live
 
     @property
     def feeds(self) -> list[dict]:
@@ -433,6 +434,7 @@ class Calendars:
         items.sort(key=lambda e: (e["start"], not e["allDay"], e["title"]))
         self.hub.set_state("calendar", {"on": False, "events": items[:MAX_EVENTS], "updated": int(time.time()),
                                         "text": items[0]["title"] if items else "–"})
+        self.on_status()
         return all_ok
 
     def save(self, feeds_in: list) -> list[dict]:
@@ -450,6 +452,7 @@ class Calendars:
                           "color": str(f.get("color") or "")[:9]})
         self.store.data["integrations"]["calendar"] = {"feeds": feeds[:10]}
         self.status = {k: v for k, v in self.status.items() if k in {f["id"] for f in feeds}}
+        self.on_status()
         self.store.changed()
         self.start()
         return feeds

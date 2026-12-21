@@ -99,14 +99,25 @@ def build_state(data: dict, place: str, lang: str = "de") -> dict:
 
 
 class Weather:
-    def __init__(self, store, hub, session_factory):
+    def __init__(self, store, hub, session_factory, on_status=None):
         self.store = store
         self.hub = hub
         self._session_factory = session_factory
         self._task: asyncio.Task | None = None
         self._loc: tuple | None = None
-        self.error: str | None = None
+        self._error: str | None = None
+        self.on_status = on_status or (lambda: None)
         self.enabled = True  # False in tests without network
+
+    @property
+    def error(self) -> str | None:
+        return self._error
+
+    @error.setter
+    def error(self, value: str | None):
+        if value != self._error:
+            self._error = value
+            self.on_status()
 
     @property
     def location(self) -> dict | None:

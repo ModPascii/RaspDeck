@@ -372,7 +372,7 @@ function App() {
         send({ type: 'slide', button: b.id, profile: profile.id, value: sl.value });
       }
     };
-    const end = (e) => {
+    const end = (e, released) => {
       const sl = slideRef.current;
       if (!sl || sl.id !== b.id) return;
       update(e, true);
@@ -380,6 +380,8 @@ function App() {
       if (sl.value != null) holdLocal(b.id, sl.value, 1800);
       slideRef.current = null;
       setDragId(null);
+      // a tap without dragging runs the button's action (e.g. light on/off, mute)
+      if (released && !sl.moved) trigger(b, false);
     };
     return {
       onPointerDown: (e) => {
@@ -398,8 +400,8 @@ function App() {
         setDragId(b.id);
       },
       onPointerMove: (e) => update(e, false),
-      onPointerUp: end,
-      onPointerCancel: end,
+      onPointerUp: (e) => end(e, true),
+      onPointerCancel: (e) => end(e, false),
     };
   };
 

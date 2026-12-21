@@ -117,9 +117,9 @@ class RaspDeck:
         self.sliders = Throttle()
         self.sliders.on_error = self._slider_error
         self.pc = PcStates(self.store, self.hub, self.runtime_changed)
-        self.weather = Weather(self.store, self.hub, self.session)
+        self.weather = Weather(self.store, self.hub, self.session, on_status=self.runtime_changed)
         self.weather.enabled = enable_network
-        self.calendars = Calendars(self.store, self.hub, self.session)
+        self.calendars = Calendars(self.store, self.hub, self.session, on_status=self.runtime_changed)
         self._brightness_handle: asyncio.TimerHandle | None = None
         self.announcer: Announcer | None = None
         self._runtime_handle: asyncio.TimerHandle | None = None

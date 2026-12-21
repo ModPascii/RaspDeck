@@ -1,6 +1,6 @@
 // "Integrationen" view: Philips Hue, Home Assistant and connected PCs.
 import { html, useState, useEffect, useRef } from '../../shared/js/core.js';
-import { S, api, toast, isDesktop } from './store.js';
+import { S, api, toast, isDesktop, update } from './store.js';
 import { Card, Button, Field, TextInput, StatusPill, I } from './ui.js';
 import { loadHue, loadHa } from './actions.js';
 
@@ -14,6 +14,8 @@ export function IntegrationsView() {
       <${HueCard} />
       <${HaCard} />
       <${PcCard} />
+      <${WeatherCard} />
+      <${CalendarCard} />
     </div>
   </div>`;
 }
@@ -194,5 +196,161 @@ function PcCard() {
     : html`<div class="notice notice-soft">${I('download')}
         <div>${isDesktop ? 'Diese App verbindet sich automatisch als PC – bitte kurz warten.'
     : html`Lade die Desktop-App von <a href="https://github.com/ModPascii/RaspDeck/releases/latest" target="_blank" rel="noreferrer">GitHub Releases</a> (RaspDeck-Setup.exe).`}</div></div>`}
+  <//>`;
+}
+
+// -------------------------------------------------------------- weather
+function WeatherCard() {
+  const loc = S.config.deck.weather;
+  const err = S.runtime?.weather?.error;
+  const now = S.states?.weather;
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [edit, setEdit] = useState(!loc);
+  const search = async () => {
+    if (q.trim().length < 2) return;
+    setBusy(true);
+    try {
+      setResults((await api('GET', `/api/weather/search?q=${encodeURIComponent(q.trim())}`)).results);
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const choose = (r) => {
+    update('deck', (d) => { d.weather = { name: r.name, admin: r.admin, country: r.country, lat: r.lat, lon: r.lon }; });
+    setResults(null);
+    setQ('');
+    setEdit(false);
+    toast(`Wetter für ${r.name}`, 'ok');
+  };
+  const refresh = async () => {
+    try { await api('POST', '/api/weather/refresh'); toast('Wetter aktualisiert', 'ok'); } catch (e) { toast(e.message, 'error'); }
+  };
+  return html`<${Card} title="Wetter" icon="weather-partly-cloudy"
+    status=${html`<${StatusPill} status=${!loc ? 'off' : err ? 'error' : 'ok'} label=${!loc ? 'Kein Ort' : err ? 'Fehler' : 'Aktiv'} />`}
+    actions=${loc && !edit && html`<${Button} small kind="ghost" icon="refresh" onClick=${refresh}>Aktualisieren<//>
+      <${Button} small kind="ghost" icon="pencil-outline" onClick=${() => setEdit(true)}>Ort ändern<//>`}>
+    <p>Für das Wetter-Widget. Die Daten kommen kostenlos und ohne Konto von Open-Meteo und werden alle 15 Minuten aktualisiert.</p>
+    ${loc && html`<dl class="kv">
+      <dt>Ort</dt><dd>${loc.name}${loc.admin ? `, ${loc.admin}` : ''}${loc.country ? ` (${loc.country})` : ''}</dd>
+      ${now && html`<dt>Jetzt</dt><dd>${now.temp ?? '–'} °C · ${now.desc}</dd>`}
+      ${err && html`<dt>Fehler</dt><dd class="text-bad">${err}</dd>`}
+    </dl>`}
+    ${edit && html`
+      <div class="row gap">
+        <${TextInput} value=${q} onInput=${setQ} placeholder="Ort oder PLZ suchen, z. B. Zürich"
+          onKeyDown=${(e) => { if (e.key === 'Enter') search(); }} />
+        <${Button} kind="primary" icon="magnify" busy=${busy} disabled=${q.trim().length < 2} onClick=${search}>Suchen<//>
+        ${loc && html`<${Button} kind="ghost" onClick=${() => { setEdit(false); setResults(null); }}>Abbrechen<//>`}
+      </div>
+      ${results && html`<div class="found-list">
+        ${results.length ? results.map((r) => html`<div class="found-item">${I('map-marker-outline')}
+          <div class="grow"><strong>${r.name}</strong><small>${[r.admin, r.country].filter(Boolean).join(', ')}</small></div>
+          <${Button} small kind="primary" onClick=${() => choose(r)}>Wählen<//></div>`)
+    : html`<p class="muted">Nichts gefunden – anders schreiben oder einen größeren Ort in der Nähe probieren.</p>`}
+      </div>`}`}
+    ${loc && !edit && html`<${Button} small kind="ghost" icon="delete-outline"
+      onClick=${() => { if (confirm('Wetter-Ort entfernen?')) update('deck', (d) => { d.weather = null; }); }}>Ort entfernen<//>`}
+  <//>`;
+}
+
+// ------------------------------------------------------------- calendar
+const CAL_COLORS = ['#FF3D7F', '#4FC3F7', '#66BB6A', '#FFB74D', '#BA68C8', '#F06292', '#90A4AE'];
+
+function feedList() {
+  return (S.config.integrations?.calendar?.feeds || []).map((f) => ({ id: f.id, name: f.name, color: f.color }));
+}
+
+function CalendarCard() {
+  const feeds = S.config.integrations?.calendar?.feeds || [];
+  const status = S.runtime?.calendar?.feeds || {};
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [url, setUrl] = useState('');
+  const [color, setColor] = useState(CAL_COLORS[0]);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+  const reset = () => { setAdding(false); setName(''); setUrl(''); setResult(null); };
+  const save = async (list) => {
+    setBusy(true);
+    try {
+      await api('PUT', '/api/calendar', { feeds: list });
+      return true;
+    } catch (e) {
+      toast(e.message, 'error');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const test = async () => {
+    setBusy(true);
+    setResult(null);
+    try {
+      setResult(await api('POST', '/api/calendar/test', { url }));
+    } catch (e) {
+      setResult({ ok: false, error: e.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const add = async () => {
+    const ok = await save([...feedList(), { name: name.trim() || 'Kalender', url: url.trim(), color }]);
+    if (ok) { toast('Kalender hinzugefügt', 'ok'); reset(); }
+  };
+  const remove = async (f) => {
+    if (!confirm(`Kalender „${f.name}“ entfernen?`)) return;
+    await save(feedList().filter((x) => x.id !== f.id));
+  };
+  const recolor = (f, c) => save(feedList().map((x) => (x.id === f.id ? { ...x, color: c } : x)));
+  const refresh = async () => {
+    try { await api('POST', '/api/calendar/refresh'); toast('Kalender aktualisiert', 'ok'); } catch (e) { toast(e.message, 'error'); }
+  };
+  const anyError = feeds.some((f) => status[f.id] && !status[f.id].ok);
+  return html`<${Card} title="Kalender" icon="calendar-month-outline"
+    status=${html`<${StatusPill} status=${!feeds.length ? 'off' : anyError ? 'error' : 'ok'}
+      label=${!feeds.length ? 'Nicht eingerichtet' : anyError ? 'Fehler' : `${feeds.length} verbunden`} />`}
+    actions=${feeds.length > 0 && html`<${Button} small kind="ghost" icon="refresh" onClick=${refresh}>Aktualisieren<//>`}>
+    <p>Zeigt die nächsten Termine im Termine-Widget. Funktioniert mit jedem Kalender, der eine iCal-Adresse (.ics) anbietet; aktualisiert alle 15 Minuten.</p>
+    ${feeds.length > 0 && html`<div class="found-list">${feeds.map((f) => {
+      const st = status[f.id];
+      return html`<div class="found-item">
+        <span class="cal-dot" style=${{ background: f.color || CAL_COLORS[0] }}></span>
+        <div class="grow"><strong>${f.name}</strong>
+          <small class=${st && !st.ok ? 'text-bad' : ''}>${!st ? 'wird geladen …' : st.ok ? `${st.count} Termine in den nächsten Wochen` : st.error}</small></div>
+        <div class="swatches swatches-sm">${CAL_COLORS.map((c) => html`<button type="button" style=${{ background: c }} title=${c}
+          class=${(f.color || CAL_COLORS[0]) === c ? 'is-on' : ''} onClick=${() => recolor(f, c)}></button>`)}</div>
+        <${Button} small kind="ghost" icon="delete-outline" onClick=${() => remove(f)}>Entfernen<//>
+      </div>`;
+    })}</div>`}
+    ${adding ? html`
+      <div class="row gap">
+        <div style="width:180px"><${Field} label="Name"><${TextInput} value=${name} onInput=${setName} placeholder="z. B. Familie" /><//></div>
+        <div class="grow"><${Field} label="iCal-Adresse"><${TextInput} mono value=${url} onInput=${(v) => { setUrl(v); setResult(null); }}
+          placeholder="https://… .ics oder webcal://…" /><//></div>
+      </div>
+      <${Field} label="Farbe"><div class="swatches">${CAL_COLORS.map((c) => html`<button type="button" style=${{ background: c }} title=${c}
+        class=${color === c ? 'is-on' : ''} onClick=${() => setColor(c)}></button>`)}</div><//>
+      ${result && html`<div class=${`notice ${result.ok ? 'notice-ok' : ''}`}>${I(result.ok ? 'check-circle-outline' : 'alert-circle-outline')}
+        <div>${result.ok ? `Klappt – ${result.events} Einträge, davon ${result.upcoming} in den nächsten Wochen.` : result.error}</div></div>`}
+      <div class="row gap">
+        <${Button} icon="lan-check" busy=${busy} disabled=${!url.trim()} onClick=${test}>Testen<//>
+        <${Button} kind="primary" icon="content-save-outline" busy=${busy} disabled=${!url.trim()} onClick=${add}>Hinzufügen<//>
+        <${Button} kind="ghost" onClick=${reset}>Abbrechen<//>
+      </div>
+      <details class="notes"><summary>Wo finde ich die iCal-Adresse?</summary>
+        <ul class="help-list">
+          <li><strong>Google:</strong> calendar.google.com → Einstellungen → Kalender anklicken → „Privatadresse im iCal-Format“.</li>
+          <li><strong>Outlook / Microsoft 365:</strong> Einstellungen → Kalender → Freigegebene Kalender → „Kalender veröffentlichen“ → ICS-Link.</li>
+          <li><strong>iCloud:</strong> Kalender-App → Kalender teilen → „Öffentlicher Kalender“ → Link kopieren (webcal://…).</li>
+          <li><strong>Nextcloud:</strong> Kalender → ⋯ → „Link zum Abonnieren kopieren“ bzw. Export-Link.</li>
+        </ul>
+        <p class="hint">Die Adresse ist wie ein Passwort: Sie wird nur auf dem Pi gespeichert und nicht wieder angezeigt.</p>
+      </details>`
+    : html`<${Button} icon="calendar-plus" kind=${feeds.length ? 'default' : 'primary'} disabled=${feeds.length >= 10}
+        onClick=${() => { setAdding(true); setColor(CAL_COLORS[feeds.length % CAL_COLORS.length]); }}>Kalender hinzufügen<//>`}
   <//>`;
 }

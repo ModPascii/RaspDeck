@@ -531,3 +531,28 @@ details.notes pre { white-space: pre-wrap; font: 12.5px/1.5 'Inter', sans-serif;
   .nav button { justify-content: center; }
   .deck-card-top strong { display: none; }
 }
+
+/* ------------------------------------------------------------ 0.2 additions */
+.widget-types { grid-template-columns: repeat(5, 1fr); }
+.widget-types button { padding: 8px 2px; font-size: 10.5px; }
+.widget-types .ui-ico { width: 18px; height: 18px; }
+.presets-text button { flex-direction: row; padding: 5px 10px; font-size: 12px; }
+.presets-text { margin-bottom: 12px; }
+.swatches button.is-on { outline: 2px solid #fff; outline-offset: 2px; }
+.swatches-sm { margin: 0; gap: 4px; }
+.swatches-sm button { width: 16px; height: 16px; border-radius: 5px; }
+.cal-dot { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto; }
+.help-list { margin: 8px 0; padding-left: 18px; font-size: 12.5px; color: var(--text-2); line-height: 1.55; }
+.profile-apps { margin: 6px 0 16px; padding: 12px 14px 4px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-soft); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--text); }
+.chip .ui-ico { width: 15px; height: 15px; color: var(--muted); }
+.chip small { font-weight: 500; font-size: 11px; }
+.chip > button { display: flex; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 2px; border-radius: 50%; }
+.chip > button:hover { color: var(--text); background: rgba(255, 255, 255, .08); }
+.chip-input { width: 190px; flex: 0 1 auto; padding-top: 6px; padding-bottom: 6px; }
+button.chip-add { cursor: pointer; padding: 4px 10px 4px 6px; color: var(--text-2); font-weight: 500; }
+button.chip-add:hover { border-color: var(--accent); color: var(--text); }
+.recent-apps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -2px 0 12px; font-size: 12.5px; }
+.recent-apps .muted { margin-right: 4px; }
+.hint + .ui-field, .hint + .ui-toggle, .notice + .ui-field { margin-top: 12px; }
