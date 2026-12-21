@@ -173,11 +173,12 @@ class FakeHomeAssistant:
                 unit_of_measurement="°C"),
             _st("sensor.luftfeuchte", "48", friendly_name="Luftfeuchte", unit_of_measurement="%"),
             _st("media_player.wohnzimmer", "playing", friendly_name="Sonos Wohnzimmer",
-                media_title="Lo-Fi Beats"),
+                media_title="Lo-Fi Beats", volume_level=0.3),
+            _st("input_number.heizung_soll", "21.5", friendly_name="Heizung Soll", min=15, max=28, step=0.5),
             _st("scene.filmabend", "scening", friendly_name="Filmabend"),
             _st("script.gute_nacht", "off", friendly_name="Gute Nacht"),
             _st("lock.haustuer", "locked", friendly_name="Haustür"),
-            _st("cover.rollladen", "open", friendly_name="Rollladen"),
+            _st("cover.rollladen", "open", friendly_name="Rollladen", current_position=100),
         ]}
         self.calls: list[dict] = []
         self._subs: list[tuple[web.WebSocketResponse, int]] = []
@@ -209,7 +210,17 @@ class FakeHomeAssistant:
             if service == "toggle":
                 await self.set_state(eid, "off" if cur == "on" else "on")
             elif service == "turn_on":
-                await self.set_state(eid, "on")
+                extra = {}
+                if (data or {}).get("brightness_pct") is not None:
+                    extra["brightness"] = round(data["brightness_pct"] * 2.55)
+                await self.set_state(eid, "on", **extra)
+            elif service == "set_cover_position":
+                pos = int(data["position"])
+                await self.set_state(eid, "closed" if pos == 0 else "open", current_position=pos)
+            elif service == "volume_set":
+                await self.set_state(eid, cur, volume_level=data["volume_level"])
+            elif service == "set_value":
+                await self.set_state(eid, str(data["value"]))
             elif service == "turn_off":
                 await self.set_state(eid, "off")
             elif service == "lock":

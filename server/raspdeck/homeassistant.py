@@ -60,6 +60,43 @@ def format_state(st: dict, lang: str = "de") -> str:
     return translate.get(state, state)
 
 
+def _float(v) -> float | None:
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def slider_value(st: dict) -> dict:
+    """value/min/max/step for the deck's slider, depending on the kind of entity."""
+    eid = st.get("entity_id", "")
+    domain = eid.split(".", 1)[0]
+    attrs = st.get("attributes", {})
+    state = st.get("state")
+    if domain == "light":
+        bri = attrs.get("brightness")
+        return {"value": round(bri / 2.55) if state == "on" and bri is not None else (100 if state == "on" else 0)}
+    if domain == "cover" and attrs.get("current_position") is not None:
+        return {"value": attrs["current_position"]}
+    if domain == "media_player" and attrs.get("volume_level") is not None:
+        return {"value": round(float(attrs["volume_level"]) * 100)}
+    if domain == "fan" and "percentage" in attrs:
+        return {"value": attrs.get("percentage") or 0}
+    if domain in ("input_number", "number"):
+        v = _float(state)
+        if v is None:
+            return {}
+        return {"value": v, "min": _float(attrs.get("min")) or 0, "max": _float(attrs.get("max")) or 100,
+                "step": _float(attrs.get("step")) or 1}
+    if domain == "climate" and _float(attrs.get("temperature")) is not None:
+        return {"value": _float(attrs["temperature"]), "min": _float(attrs.get("min_temp")) or 7,
+                "max": _float(attrs.get("max_temp")) or 35, "step": _float(attrs.get("target_temp_step")) or 0.5}
+    return {}
+
+
+SLIDER_DOMAINS = ("light", "cover", "media_player", "fan", "input_number", "number", "climate")
+
+
 class HomeAssistantClient:
     def __init__(self, store, hub, session_factory):
         self.store = store
@@ -202,6 +239,7 @@ class HomeAssistantClient:
             state["brightness"] = round(attrs["brightness"] / 2.55)
         if attrs.get("media_title"):
             state["media"] = attrs.get("media_title")
+        state.update(slider_value(st))
         self.hub.set_state(f"ha:{st['entity_id']}", state)
 
     async def call(self, msg: dict, timeout: float = 15) -> Any:
@@ -263,6 +301,27 @@ class HomeAssistantClient:
             await self.call_service(target_domain, op, data, entity)
         else:
             raise HAError(f"Unbekannte Home-Assistant-Aktion: {op}")
+
+    async def set_value(self, entity: str, value: float):
+        """Slider: brightness, position, volume, fan speed, number or target temperature."""
+        domain = entity.split(".", 1)[0]
+        if domain == "light":
+            if value <= 0:
+                await self.call_service("light", "turn_off", None, entity)
+            else:
+                await self.call_service("light", "turn_on", {"brightness_pct": int(round(value))}, entity)
+        elif domain == "cover":
+            await self.call_service("cover", "set_cover_position", {"position": int(round(value))}, entity)
+        elif domain == "media_player":
+            await self.call_service("media_player", "volume_set", {"volume_level": round(value / 100, 3)}, entity)
+        elif domain == "fan":
+            await self.call_service("fan", "set_percentage", {"percentage": int(round(value))}, entity)
+        elif domain in ("input_number", "number"):
+            await self.call_service(domain, "set_value", {"value": value}, entity)
+        elif domain == "climate":
+            await self.call_service("climate", "set_temperature", {"temperature": value}, entity)
+        else:
+            raise HAError("Diese Entität lässt sich nicht mit einem Regler steuern")
 
     # ------------------------------------------------------------ editor
     def entities(self) -> list[dict]:

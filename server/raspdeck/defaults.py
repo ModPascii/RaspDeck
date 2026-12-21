@@ -129,6 +129,8 @@ def default_config() -> dict:
             "statusBar": True,
             "activeProfile": "default",
             "longPressMs": 550,
+            "autoProfile": True,
+            "weather": None,
         },
         "updates": {"auto": False, "checkIntervalHours": 6, "prerelease": False},
         "profiles": [
@@ -144,6 +146,7 @@ def default_config() -> dict:
         "integrations": {
             "hue": {"bridge": None},
             "homeassistant": {"url": "", "token": ""},
+            "calendar": {"feeds": []},
         },
         "devices": [],
     }

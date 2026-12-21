@@ -86,6 +86,9 @@ class Hub:
     def broadcast_soon(self, msg: dict, roles: tuple[str, ...] | None = None):
         asyncio.ensure_future(self.broadcast(msg, roles))
 
+    def send_soon(self, client: Client, msg: dict):
+        asyncio.ensure_future(self.send(client, msg))
+
     # ---------------------------------------------------- live state cache
     def set_state(self, key: str, value: dict | None):
         if value is None:

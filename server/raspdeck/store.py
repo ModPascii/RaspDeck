@@ -65,7 +65,7 @@ class ConfigStore:
             merged = copy.deepcopy(base[key])
             merged.update(d.get(key) or {})
             d[key] = merged
-        for key in ("hue", "homeassistant"):
+        for key in ("hue", "homeassistant", "calendar"):
             d["integrations"].setdefault(key, base["integrations"][key])
         d["deck"].setdefault("screensaver", base["deck"]["screensaver"])
         d.setdefault("themes", [])
@@ -125,6 +125,12 @@ class ConfigStore:
                     merged["id"] = self.data["deck"]["id"]  # immutable
                     merged["brightness"] = _clamp(merged.get("brightness"), 1, 100, 80)
                     merged["dimBrightness"] = _clamp(merged.get("dimBrightness"), 0, 100, 10)
+                    # the PIN only changes through PUT /api/deck/pin
+                    merged.pop("hasPin", None)
+                    merged.pop("pin", None)
+                    if self.data["deck"].get("pin"):
+                        merged["pin"] = self.data["deck"]["pin"]
+                    merged["weather"] = _weather(merged.get("weather"))
                 value = merged
             self.data[key] = value
         ids = {p["id"] for p in self.data["profiles"]}
@@ -137,8 +143,12 @@ class ConfigStore:
     def public(self) -> dict:
         """Config without secrets – safe to send to any authenticated client."""
         d = copy.deepcopy(self.data)
+        d["deck"]["hasPin"] = bool(d["deck"].pop("pin", None))
         ha = d["integrations"]["homeassistant"]
         ha["hasToken"] = bool(ha.pop("token", ""))
+        cal = d["integrations"].get("calendar") or {}
+        cal["feeds"] = [{"id": f.get("id"), "name": f.get("name"), "color": f.get("color"), "hasUrl": bool(f.get("url"))}
+                        for f in cal.get("feeds") or []]
         bridge = d["integrations"]["hue"].get("bridge")
         if bridge:
             bridge.pop("appKey", None)
@@ -195,6 +205,30 @@ class ConfigStore:
         return False
 
 
+def _weather(w: Any) -> dict | None:
+    if not isinstance(w, dict):
+        return None
+    try:
+        lat, lon = float(w["lat"]), float(w["lon"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None
+    return {"name": str(w.get("name") or "")[:60], "admin": str(w.get("admin") or "")[:60],
+            "country": str(w.get("country") or "")[:60], "lat": round(lat, 4), "lon": round(lon, 4)}
+
+
+def _apps(apps: Any) -> list[str]:
+    out: list[str] = []
+    for a in apps if isinstance(apps, list) else []:
+        name = str(a or "").strip().replace("\\", "/").rsplit("/", 1)[-1][:60]
+        if name.lower().endswith(".exe"):
+            name = name[:-4]
+        if name and name.lower() not in {x.lower() for x in out}:
+            out.append(name)
+    return out[:30]
+
+
 def normalize_profiles(profiles: Any) -> list[dict]:
     out = []
     seen_profiles: set[str] = set()
@@ -239,7 +273,8 @@ def normalize_profiles(profiles: Any) -> list[dict]:
         if not pages:
             pages = [{"id": new_id("p"), "name": "Start", "buttons": []}]
         out.append({**prof, "id": pid, "name": str(prof.get("name") or "Profil")[:40],
-                    "theme": str(prof.get("theme") or "midnight"), "grid": grid, "pages": pages})
+                    "theme": str(prof.get("theme") or "midnight"), "grid": grid, "pages": pages,
+                    "apps": _apps(prof.get("apps"))})
     return out
 
 

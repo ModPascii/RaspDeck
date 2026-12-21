@@ -165,8 +165,10 @@ class HueClient:
         if bri is not None:
             state["brightness"] = round(bri)
             state["text"] = f"{round(bri)} %" if on else "Aus"
+            state["value"] = round(bri) if on else 0
         else:
             state["text"] = "An" if on else "Aus"
+            state["value"] = 100 if on else 0
         self.hub.set_state(f"hue:{item['type']}:{item['id']}", state)
 
     # ----------------------------------------------------- discovery/pair
@@ -280,6 +282,17 @@ class HueClient:
             if resp.status >= 400 or data.get("errors"):
                 msg = "; ".join(e.get("description", "") for e in data.get("errors", [])) or resp.reason
                 raise HueError(f"Hue: {msg}")
+
+    async def set_brightness(self, target: dict, value: float):
+        """Slider: 0 switches off, everything else sets the brightness."""
+        rtype, rid = (target or {}).get("type", "grouped_light"), (target or {}).get("id")
+        if rtype not in ("light", "grouped_light") or not rid:
+            raise HueError("Kein Hue-Ziel gewählt")
+        if value <= 0:
+            body: dict = {"on": {"on": False}}
+        else:
+            body = {"on": {"on": True}, "dimming": {"brightness": max(1.0, min(100.0, float(value)))}}
+        await self._put(rtype, rid, body)
 
     async def command(self, action: dict):
         op = action.get("op", "toggle")

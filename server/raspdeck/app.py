@@ -15,12 +15,16 @@ from aiohttp import web
 
 from . import APP_ROOT, DATA_DIR, __version__, system
 from .actions import ActionError, ActionRunner
+from .controls import SLIDER_INTERVAL, PinGuard, Throttle, Toggles, is_action, slider_key, slider_range, status_key
 from .discovery import Announcer
 from .homeassistant import HomeAssistantClient
 from .hub import Client, Hub
 from .hue import HueClient
+from .ical import Calendars
+from .pc import PcStates
 from .store import ConfigStore
 from .updater import Updater
+from .weather import Weather
 
 log = logging.getLogger(__name__)
 
@@ -108,6 +112,15 @@ class RaspDeck:
         self.updater = Updater(self.store, self.hub, self.session, __version__)
         self.runner = ActionRunner(self)
         self.pairing = Pairing(self.hub)
+        self.toggles = Toggles(data_dir, self.hub)
+        self.pin = PinGuard(self.store)
+        self.sliders = Throttle()
+        self.sliders.on_error = self._slider_error
+        self.pc = PcStates(self.store, self.hub, self.runtime_changed)
+        self.weather = Weather(self.store, self.hub, self.session)
+        self.weather.enabled = enable_network
+        self.calendars = Calendars(self.store, self.hub, self.session)
+        self._brightness_handle: asyncio.TimerHandle | None = None
         self.announcer: Announcer | None = None
         self._runtime_handle: asyncio.TimerHandle | None = None
         self._icons_gz: bytes | None = None
@@ -132,6 +145,9 @@ class RaspDeck:
             "deckView": self.hub.deck_view,
             "decksOnline": sum(1 for c in self.hub.clients if c.role == "deck"),
             "pairing": bool(self.pairing.active()),
+            "pc": self.pc.summary(),
+            "calendar": self.calendars.summary(),
+            "weather": {"error": self.weather.error},
         }
 
     def runtime_changed(self):
@@ -146,6 +162,14 @@ class RaspDeck:
 
     def _config_changed(self, _data):
         self.hub.broadcast_soon({"type": "config", "config": self.store.public()})
+        self._publish_brightness()
+        self.weather.config_changed()
+        self.toggles.prune({b["id"] for prof in self.store.data["profiles"]
+                            for page in prof["pages"] for b in page["buttons"]})
+
+    def _publish_brightness(self):
+        v = int(self.store.data["deck"].get("brightness", 80))
+        self.hub.set_state("deck:brightness", {"on": False, "value": v, "bar": v, "text": f"{v} %"})
 
     def is_local(self, request: web.Request) -> bool:
         return self.trust_local and (request.remote or "") in LOCAL_ADDRS
@@ -158,9 +182,13 @@ class RaspDeck:
     # --------------------------------------------------------- lifecycle
     async def on_startup(self, app):
         system.set_backlight(int(self.store.data["deck"].get("brightness", 80)))
+        self._publish_brightness()
+        self.toggles.publish()
         self.hue.start()
         self.ha.start()
         if self.enable_network:
+            self.weather.start()
+            self.calendars.start()
             self.updater.start()
             port = int(os.environ.get("RASPDECK_PORT", "8080"))
             deck = self.store.data["deck"]
@@ -174,6 +202,8 @@ class RaspDeck:
     async def on_cleanup(self, app):
         self.hue.stop()
         self.ha.stop()
+        self.weather.stop()
+        self.calendars.stop()
         self.updater.stop()
         if self.announcer:
             await self.announcer.stop()
@@ -182,21 +212,90 @@ class RaspDeck:
             await self._session.close()
 
     # ----------------------------------------------------------- actions
-    async def press(self, button_id: str, profile_id: str | None, long: bool, origin: Client | None):
+    async def press(self, button_id: str, profile_id: str | None, long: bool, origin: Client | None,
+                    pin: str | None = None):
         _prof, _page, button = self.store.find_button(button_id, profile_id)
         if not button:
             return
-        action = button.get("longAction") if long else button.get("action")
-        if long and not action:
-            return
+        # The PIN protects against people at the deck; the editor on a paired PC may test freely.
+        if origin is not None and origin.role == "deck" and button.get("confirm") == "pin":
+            ok, error = await self.pin.check(pin)
+            if not ok:
+                await self.hub.send(origin, {"type": "feedback", "button": button_id, "ok": False,
+                                             "error": error, "pin": True})
+                return
+        flip = None
+        if long:
+            action = button.get("longAction")
+            if not is_action(action):
+                return
+        else:
+            action = button.get("action")
+            if button.get("mode") == "toggle":
+                key = status_key(button)
+                on = bool((self.hub.states.get(key) or {}).get("on")) if key else False
+                if on and is_action(button.get("action2")):
+                    action = button["action2"]
+                if key and key.startswith("toggle:"):
+                    flip = not on
         ok, error = True, None
         try:
             await self.runner.run(action)
         except ActionError as exc:
             ok, error = False, str(exc)
             log.info("action of %s failed: %s", button_id, exc)
+        if ok and flip is not None:
+            self.toggles.set(button_id, flip)
         await self.hub.broadcast({"type": "feedback", "button": button_id, "ok": ok, "error": error},
                                  roles=("deck", "editor"))
+
+    # ----------------------------------------------------------- sliders
+    async def slide(self, button_id: str, profile_id: str | None, value):
+        _prof, _page, button = self.store.find_button(button_id, profile_id)
+        widget = (button or {}).get("widget") or {}
+        if widget.get("type") != "slider":
+            return
+        key = slider_key(widget)
+        try:
+            value = float(value)
+        except (TypeError, ValueError):
+            return
+        if not key or value != value:  # NaN
+            return
+        lo, hi, step = slider_range(widget, self.hub.states.get(key))
+        value = max(lo, min(hi, value))
+        value = round(round((value - lo) / step) * step + lo, 4)
+        src = widget.get("source")
+        if src == "hue":
+            async def fn(v):
+                await self.hue.set_brightness(widget.get("target"), v)
+        elif src == "ha":
+            async def fn(v):
+                await self.ha.set_value(widget["entity"], v)
+        elif src == "pc":
+            async def fn(v):
+                await self.runner.run({"type": "pc", "op": "volume", "mode": "set", "value": int(round(v)),
+                                       "target": "mic" if widget.get("target") == "mic" else "speaker",
+                                       "device": widget.get("device") or "any"})
+        elif src == "deck":
+            fn = self.set_brightness
+        else:
+            return
+        self.sliders.submit(key, fn, value, SLIDER_INTERVAL.get(src, 0.2))
+
+    def _slider_error(self, key: str, exc: Exception):
+        self.hub.broadcast_soon({"type": "toast", "level": "error", "text": str(exc) or "Regler: Fehler"},
+                                roles=("deck",))
+
+    async def set_brightness(self, value: float):
+        """Deck brightness from a slider: instant on the display, saved and broadcast a moment later."""
+        v = int(max(5, min(100, round(value))))
+        system.set_backlight(v)
+        self.store.data["deck"]["brightness"] = v
+        self._publish_brightness()
+        if self._brightness_handle:
+            self._brightness_handle.cancel()
+        self._brightness_handle = asyncio.get_running_loop().call_later(0.8, self.store.changed)
 
     async def screen(self, state: str):
         deck = self.store.data["deck"]
@@ -442,6 +541,59 @@ async def api_ha_delete(request):
     return web.json_response({"ok": True})
 
 
+# -- PIN, weather, calendar ----------------------------------------------
+async def api_deck_pin(request):
+    rd = _rd(request)
+    data = await _json(request)
+    rd.pin.set(str(data.get("pin") or ""))
+    return web.json_response({"ok": True, "hasPin": rd.pin.configured})
+
+
+async def api_weather_search(request):
+    rd = _rd(request)
+    try:
+        results = await rd.weather.search(request.query.get("q", ""))
+    except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
+        raise web.HTTPBadGateway(text=f"Ortssuche nicht erreichbar: {exc.__class__.__name__}") from exc
+    return web.json_response({"results": results})
+
+
+async def api_weather_refresh(request):
+    rd = _rd(request)
+    try:
+        await rd.weather.refresh()
+    except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
+        rd.weather.error = f"Open-Meteo nicht erreichbar: {exc.__class__.__name__}"
+        return web.json_response({"ok": False, "error": rd.weather.error})
+    except RuntimeError as exc:
+        return web.json_response({"ok": False, "error": str(exc)})
+    rd.runtime_changed()
+    return web.json_response({"ok": True, "weather": rd.hub.states.get("weather")})
+
+
+async def api_calendar_save(request):
+    rd = _rd(request)
+    data = await _json(request)
+    feeds = rd.calendars.save(data.get("feeds"))
+    return web.json_response({"ok": True, "count": len(feeds)})
+
+
+async def api_calendar_test(request):
+    rd = _rd(request)
+    data = await _json(request)
+    url = str(data.get("url") or "")
+    if not url and data.get("id"):
+        url = next((f["url"] for f in rd.calendars.feeds if f.get("id") == data["id"]), "")
+    return web.json_response(await rd.calendars.test(url))
+
+
+async def api_calendar_refresh(request):
+    rd = _rd(request)
+    await rd.calendars.refresh()
+    rd.runtime_changed()
+    return web.json_response({"ok": True, "status": rd.calendars.status})
+
+
 # -- system / devices / updates ------------------------------------------
 async def api_system(request):
     return web.json_response(system.info())
@@ -527,6 +679,8 @@ async def ws_handler(request):
         rd.hub.remove(client)
         if role == "deck":
             rd.runtime_changed()
+        elif role == "agent":
+            rd.pc.agent_gone(client)
     return ws
 
 
@@ -535,12 +689,16 @@ async def _ws_message(rd: RaspDeck, client: Client, data: dict):
     if mtype == "ping":
         await rd.hub.send(client, {"type": "pong", "t": data.get("t")})
     elif mtype == "press" and client.role in ("deck", "editor"):
+        pin = data.get("pin")
         asyncio.ensure_future(rd.press(str(data.get("button", "")), data.get("profile"),
-                                       bool(data.get("long")), client))
+                                       bool(data.get("long")), client, str(pin)[:12] if pin else None))
+    elif mtype == "slide" and client.role in ("deck", "editor"):
+        await rd.slide(str(data.get("button", "")), data.get("profile"), data.get("value"))
     elif mtype == "view" and client.role == "deck":
         vp = data.get("viewport") if isinstance(data.get("viewport"), dict) else None
         rd.hub.deck_view = {"profile": data.get("profile"), "page": data.get("page"),
                             "viewport": {"w": int(vp.get("w", 800)), "h": int(vp.get("h", 480))} if vp else None}
+        rd.pc.on_view(data.get("profile"))
         if data.get("profile") and data["profile"] != rd.store.data["deck"].get("activeProfile"):
             if any(p["id"] == data["profile"] for p in rd.store.data["profiles"]):
                 rd.store.data["deck"]["activeProfile"] = data["profile"]
@@ -556,9 +714,16 @@ async def _ws_message(rd: RaspDeck, client: Client, data: dict):
                                roles=("deck",))
     elif mtype == "hello" and client.role == "agent":
         client.info.update({k: str(data.get(k, ""))[:80] for k in ("name", "platform", "version")})
+        feats = data.get("features")
+        client.info["features"] = [str(f)[:20] for f in feats[:10]] if isinstance(feats, list) else []
+        rd.pc.agent_hello(client)
         rd.runtime_changed()
     elif mtype == "result" and client.role == "agent":
         rd.hub.resolve(str(data.get("id")), bool(data.get("ok")), data.get("result"), data.get("error"))
+    elif mtype == "pcstate" and client.role == "agent":
+        rd.pc.update(client, data)
+    elif mtype == "focus" and client.role == "agent":
+        await rd.pc.on_focus(client, data)
 
 
 # ======================================================================
@@ -604,6 +769,12 @@ def create_app(rd: RaspDeck | None = None) -> web.Application:
     r.add_post("/api/ha/test", api_ha_test)
     r.add_get("/api/ha/entities", api_ha_entities)
     r.add_delete("/api/ha", api_ha_delete)
+    r.add_put("/api/deck/pin", api_deck_pin)
+    r.add_get("/api/weather/search", api_weather_search)
+    r.add_post("/api/weather/refresh", api_weather_refresh)
+    r.add_put("/api/calendar", api_calendar_save)
+    r.add_post("/api/calendar/test", api_calendar_test)
+    r.add_post("/api/calendar/refresh", api_calendar_refresh)
     r.add_get("/api/system", api_system)
     r.add_post("/api/system/restart", api_system_restart)
     r.add_get("/api/devices", api_devices)
