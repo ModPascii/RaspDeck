@@ -106,7 +106,8 @@ function App() {
   const navTo = useCallback((target) => {
     const cfg = cfgRef.current;
     const cur = viewRef.current;
-    const prof = cfg.profiles.find((p) => p.id === cur.profile) || cfg.profiles[0];
+    const prof = cfg.profiles.find((p) => p.id === cur.profile)
+      || cfg.profiles.find((p) => p.id === cfg.deck?.activeProfile) || cfg.profiles[0];
     const pages = prof.pages;
     const idx = Math.max(0, pages.findIndex((p) => p.id === (cur.page || pages[0].id)));
     let next = null;
@@ -154,10 +155,18 @@ function App() {
           setUpdate(msg.runtime?.update || null);
           setLang(msg.config?.deck?.language);
           break;
-        case 'config':
+        case 'config': {
+          // Another profile was activated (editor, setup script) → show it.
+          const prev = cfgRef.current?.deck?.activeProfile;
+          const next = msg.config?.deck?.activeProfile;
           setConfig(msg.config);
           setLang(msg.config?.deck?.language);
+          if (prev && next && prev !== next && viewRef.current.profile && viewRef.current.profile !== next) {
+            historyRef.current = [];
+            setView({ profile: next, page: null, dir: 1 });
+          }
           break;
+        }
         case 'runtime':
           setRuntime(msg.runtime);
           setUpdate(msg.runtime?.update || null);

@@ -97,6 +97,24 @@ Die App startet mit Windows im Hintergrund (Symbol im Infobereich), damit PC-Kn�
 
 ## Einrichtung
 
+### Fertige Belegung in einem Schritt
+
+Wer nicht bei null anfangen will, lässt RaspDeck eine Belegung erstellen. Dazu auf dem Pi (per SSH) eingeben:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ModPascii/RaspDeck/main/tools/auto_layout.py | python3 -
+```
+
+Das legt das Profil **„Alltag“** mit diesen Seiten an:
+
+- **Start:** Uhr, Temperatur, Gute Nacht, Licht und Medien
+- **Licht:** Räume, Szenen, Helligkeit und Lichtfarbe
+- **Smart Home:** Home-Assistant-Geräte und Sensoren
+- **PC:** Explorer, Task-Manager, Screenshot, Fenster anordnen, virtuelle Desktops
+- **Medien:** Wiedergabe, Lautstärke, Mikrofon, YouTube und Spotify
+
+Das Skript verwendet nur Geräte, die wirklich verbunden sind, also Philips Hue und Home Assistant am besten vorher einrichten. Deine bisherigen Profile bleiben erhalten, und eine Sicherung wird gespeichert. Mit `--dry-run` siehst du die Belegung vorher, ohne etwas zu ändern.
+
 ### Philips Hue
 
 Öffne **Integrationen → Philips Hue → Bridge suchen** und klicke bei deiner Bridge auf **Koppeln**. Drücke dann innerhalb von 45 Sekunden den runden **Link-Knopf** auf der Bridge. Danach kannst du in jedem Knopf unter *Aktion → Philips Hue* Räume, Zonen, Lampen oder Szenen auswählen.

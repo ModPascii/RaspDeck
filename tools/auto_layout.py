@@ -1,0 +1,431 @@
+#!/usr/bin/env python3
+"""Richtet dein RaspDeck automatisch mit einer sinnvollen Belegung ein.
+
+Auf dem Pi ausführen (per SSH), am einfachsten so:
+
+    curl -fsSL https://raw.githubusercontent.com/ModPascii/RaspDeck/main/tools/auto_layout.py | python3 -
+
+Das Skript schaut nach, was verbunden ist (Philips Hue, Home Assistant), und legt
+das Profil „Alltag“ mit diesen Seiten an:
+
+    Start · Licht · Smart Home · PC · Medien
+
+Seiten ohne passende Geräte werden weggelassen. Deine bisherigen Profile bleiben
+erhalten, vorher wird eine Sicherung gespeichert (~/raspdeck-backup-….json).
+
+Optionen:
+    --dry-run           nur anzeigen, nichts ändern
+    --restore DATEI     eine Sicherung wiederherstellen
+    --url URL           anderes Deck (Standard: http://localhost:<Port>)
+    --token TOKEN       nötig, wenn das Skript nicht auf dem Pi selbst läuft
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import os
+import pathlib
+import sys
+import urllib.error
+import urllib.request
+
+PROFILE_ID = "alltag"
+PROFILE_NAME = "Alltag"
+COLS, ROWS = 5, 3
+
+# Win+L cannot be injected with SendInput – Windows only locks via this API call.
+LOCK_PC = "rundll32.exe user32.dll,LockWorkStation"
+
+PALETTE = {"light": "#FFD166", "home": "#7BD389", "pc": "#6CB4FF", "media": "#FF7AA8", "deck": "#B9A7FF"}
+
+ROOM_ICONS = [
+    (("wohn", "living", "lounge"), "sofa-outline"),
+    (("küche", "kueche", "kuche", "kitchen"), "countertop-outline"),
+    (("schlaf", "bed", "gäste", "gaeste", "guest"), "bed-outline"),
+    (("bad", "bath", "dusch", "wc", "toilet"), "shower"),
+    (("büro", "buero", "office", "arbeit", "studio", "gaming"), "desk"),
+    (("flur", "gang", "diele", "eingang", "hall", "treppe"), "door"),
+    (("kind", "kids", "baby"), "teddy-bear"),
+    (("ess", "dining"), "silverware-fork-knife"),
+    (("garten", "terrasse", "balkon", "garden", "outdoor", "außen", "aussen"), "flower-outline"),
+    (("keller", "basement"), "stairs-down"),
+    (("garage", "carport"), "garage"),
+]
+SCENE_ICONS = [
+    (("entspann", "relax"), "weather-sunset"),
+    (("lesen", "read"), "book-open-variant"),
+    (("konzentr", "concentr", "focus"), "head-lightbulb-outline"),
+    (("energie", "energize"), "lightning-bolt"),
+    (("nacht", "night"), "weather-night"),
+    (("gedimmt", "dimm", "dimmed"), "brightness-5"),
+    (("hell", "bright"), "white-balance-sunny"),
+    (("koch", "cook"), "silverware-fork-knife"),
+    (("film", "kino", "movie", "tv"), "movie-open-outline"),
+    (("party",), "party-popper"),
+]
+HA_ICONS = {
+    "light": "lightbulb-outline", "switch": "power-socket-eu", "cover": "window-shutter", "lock": "lock-outline",
+    "fan": "fan", "input_boolean": "toggle-switch-outline", "media_player": "speaker", "scene": "palette-outline",
+    "script": "script-text-play-outline",
+}
+HA_PRIORITY = ["light", "cover", "lock", "switch", "fan", "input_boolean", "media_player", "scene", "script"]
+HA_SKIP = ("batter", "akku", "signal", "rssi", "linkquality", "firmware", "update", "identify", "_led", "led_",
+           "child_lock", "kindersicherung", "restart", "neustart", "do_not_disturb", "power_on", "uptime",
+           "voltage", "spannung", "auto_update")
+
+
+# ---------------------------------------------------------------- helpers
+def mdi(name):
+    return {"type": "mdi", "value": name}
+
+
+def icon_for(name, table, default):
+    low = name.lower()
+    for words, icon in table:
+        if any(w in low for w in words):
+            return icon
+    return default
+
+
+def short(text, n=22):
+    text = " ".join(str(text).split())
+    return text if len(text) <= n else text[: n - 1].rstrip() + "…"
+
+
+class Page:
+    def __init__(self, pid, name):
+        self.id, self.name = pid, name
+        self.cells = [[None] * COLS for _ in range(ROWS)]
+        self.buttons = []
+
+    def free(self):
+        return sum(1 for row in self.cells for c in row if c is None)
+
+    def put(self, x, y, button, w=1):
+        for dx in range(w):
+            if self.cells[y][x + dx] is not None:
+                raise ValueError(f"{self.name}: Feld {x + dx},{y} ist belegt")
+            self.cells[y][x + dx] = button
+        button.update(x=x, y=y, w=w, h=1)
+        self.buttons.append(button)
+
+    def add(self, button):
+        for y in range(ROWS):
+            for x in range(COLS):
+                if self.cells[y][x] is None:
+                    self.put(x, y, button)
+                    return True
+        return False
+
+    def to_dict(self):
+        return {"id": self.id, "name": self.name, "buttons": self.buttons}
+
+
+class Builder:
+    def __init__(self, colors=True):
+        self.n = 0
+        self.colors = colors
+
+    def btn(self, label, icon, action, cat=None, **extra):
+        self.n += 1
+        if action.get("type") == "hue" and action.get("op") not in ("toggle", "scene"):
+            extra.setdefault("status", {"source": "none"})  # e.g. "Alles aus" must not light up
+        style = dict(extra.pop("style", {}))
+        if self.colors and cat and isinstance(icon, dict) and icon.get("type") == "mdi":
+            style.setdefault("iconColor", PALETTE[cat])
+        b = {"id": f"al-{self.n}", "label": label, "icon": icon, "style": style, "action": action}
+        b.update(extra)
+        return b
+
+    # -- building blocks ---------------------------------------------------
+    def pc(self, label, icon, **action):
+        return self.btn(label, mdi(icon), {"type": "pc", **action}, "pc")
+
+    def media(self, label, icon, what, steps=None):
+        a = {"type": "pc", "op": "media", "media": what}
+        if steps:
+            a["steps"] = steps
+        return self.btn(label, mdi(icon), a, "media")
+
+    def deck(self, label, icon, op):
+        return self.btn(label, mdi(icon), {"type": "deck", "op": op}, "deck")
+
+    def hue_group(self, g, icon=None):
+        target = {"type": "grouped_light", "id": g["id"], "name": g["name"]}
+        icon = icon or icon_for(g["name"], ROOM_ICONS, "lightbulb-group-outline" if g.get("kind") == "zone"
+                                else "lightbulb-outline")
+        return self.btn(short(g["name"], 18), mdi(icon), {"type": "hue", "op": "toggle", "target": target}, "light",
+                        style={"showState": True},
+                        longAction={"type": "hue", "op": "brightness", "value": 100, "target": target})
+
+    def hue_light(self, light):
+        target = {"type": "light", "id": light["id"], "name": light["name"]}
+        return self.btn(short(light["name"], 18), mdi("lightbulb-outline"),
+                        {"type": "hue", "op": "toggle", "target": target}, "light", style={"showState": True})
+
+    def hue_scene(self, s, with_room=False):
+        label = f"{s['group']} {s['name']}" if with_room and s.get("group") else s["name"]
+        return self.btn(short(label, 30), mdi(icon_for(s["name"], SCENE_ICONS, "palette-outline")),
+                        {"type": "hue", "op": "scene", "scene": s["id"]}, "light")
+
+    def ha_entity(self, e):
+        domain = e["domain"]
+        icon = (e.get("icon") or "").removeprefix("mdi:") or HA_ICONS.get(domain, "home-automation")
+        if domain in ("scene", "script"):
+            action = {"type": "ha", "op": "service", "service": f"{domain}.turn_on", "entity": e["id"]}
+            return self.btn(short(e["name"]), mdi(icon), action, "home")
+        return self.btn(short(e["name"]), mdi(icon), {"type": "ha", "op": "toggle", "entity": e["id"]}, "home",
+                        style={"showState": True})
+
+    def ha_sensor(self, e):
+        return self.btn(short(e["name"]), mdi("thermometer" if "°" in e["state"] else "water-percent"),
+                        {"type": "none"}, None, widget={"type": "sensor", "entity": e["id"]})
+
+
+# ---------------------------------------------------------------- selection
+def pick_ha(entities, skip_lights):
+    sensors, actors = [], []
+    for e in entities:
+        low = (e["id"] + " " + e["name"]).lower()
+        if e.get("state") in ("–", "?", "unavailable", "unknown") or any(w in low for w in HA_SKIP):
+            continue
+        if e["domain"] == "sensor":
+            st = e.get("state", "")
+            if st.endswith("°C") or st.endswith("°F") or (st.endswith("%") and any(
+                    w in low for w in ("feucht", "humid"))):
+                sensors.append(e)
+        elif e["domain"] in HA_PRIORITY and not (skip_lights and e["domain"] == "light"):
+            actors.append(e)
+    sensors.sort(key=lambda e: (0 if "°" in e["state"] else 1, e["name"].lower()))
+    actors.sort(key=lambda e: (HA_PRIORITY.index(e["domain"]), e["name"].lower()))
+    return sensors, actors
+
+
+def build(config: dict, hue: dict, ha_entities: list) -> dict:
+    """Returns {"profile": …, "summary": [...]} for the given deck state."""
+    active = next((p for p in config.get("profiles", []) if p["id"] == config["deck"].get("activeProfile")),
+                  (config.get("profiles") or [{}])[0])
+    theme = active.get("theme") or "midnight"
+    grid = {"cols": COLS, "rows": ROWS, "gap": (active.get("grid") or {}).get("gap", 12),
+            "padding": (active.get("grid") or {}).get("padding", 14)}
+    B = Builder(colors=theme not in ("paper",))
+
+    groups = hue.get("groups") or []
+    home = next((g for g in groups if g.get("kind") == "home"), None)
+    rooms = [g for g in groups if g.get("kind") == "room"] + [g for g in groups if g.get("kind") == "zone"]
+    lights = hue.get("lights") or []
+    scenes = hue.get("scenes") or []
+    has_hue = bool(groups or lights)
+    sensors, actors = pick_ha(ha_entities, skip_lights=has_hue)
+    ha_lights = [e for e in actors if e["domain"] in ("light", "switch")]
+    pages = []
+
+    # ------------------------------------------------------------ Start
+    start = Page("al-start", "Start")
+    start.put(0, 0, B.btn("", None, {"type": "none"}, widget={"type": "clock"}), w=2)
+    start.put(2, 0, B.ha_sensor(sensors[0]) if sensors else B.btn("", None, {"type": "none"},
+                                                                      widget={"type": "date"}))
+    night_steps = [{"delay": 0, "action": {"type": "pc", "op": "command", "command": LOCK_PC}}]
+    if home:
+        night_steps.append({"delay": 200, "action": {"type": "hue", "op": "off", "target": {
+            "type": "grouped_light", "id": home["id"], "name": home["name"]}}})
+    night_steps.append({"delay": 400, "action": {"type": "deck", "op": "sleep"}})
+    start.put(3, 0, B.btn("Gute Nacht", mdi("weather-night"), {"type": "multi", "steps": night_steps}, "deck"))
+    start.put(4, 0, B.deck("Display aus", "power-sleep", "sleep"))
+    row1 = []
+    if has_hue:
+        row1 += [B.hue_group(g) for g in rooms[:4]]
+        if not rooms:
+            row1 += [B.hue_light(light) for light in lights[:4]]
+        if home:
+            row1.append(B.btn("Alles aus", mdi("lightbulb-multiple-off-outline"), {"type": "hue", "op": "off", "target": {
+                "type": "grouped_light", "id": home["id"], "name": home["name"]}}, "light"))
+        row1 += [B.hue_scene(s, with_room=len(rooms) > 1) for s in scenes[: max(0, 5 - len(row1))]]
+    else:
+        row1 += [B.ha_entity(e) for e in ha_lights[:5]]
+    quick = [B.pc("Explorer", "folder-outline", op="command", command='start "" explorer'),
+             B.pc("Screenshot", "monitor-screenshot", op="hotkey", keys=["win", "shift", "s"]),
+             B.pc("Desktop", "monitor", op="hotkey", keys=["win", "d"]),
+             B.pc("Rechner", "calculator", op="url", url="calculator:"),
+             B.pc("PC sperren", "lock", op="command", command=LOCK_PC)]
+    row1 += quick[: max(0, 5 - len(row1))]
+    for i, b in enumerate(row1[:5]):
+        start.put(i, 1, b)
+    for i, b in enumerate([B.media("Zurück", "skip-previous", "prev"), B.media("Play/Pause", "play-pause", "playpause"),
+                           B.media("Weiter", "skip-next", "next"), B.media("Leiser", "volume-minus", "voldown", 2),
+                           B.media("Lauter", "volume-plus", "volup", 2)]):
+        start.put(i, 2, b)
+    pages.append(start)
+
+    # ------------------------------------------------------------ Licht
+    if has_hue:
+        light = Page("al-licht", "Licht")
+        all_target = home or (rooms[0] if rooms else None)
+        if all_target:
+            t = {"type": "grouped_light", "id": all_target["id"], "name": all_target["name"]}
+            light.put(0, 0, B.hue_group(all_target, icon="home-lightbulb-outline"))
+            light.put(1, 0, B.btn("Heller", mdi("brightness-7"), {"type": "hue", "op": "brighter", "value": 20, "target": t}, "light"))
+            light.put(2, 0, B.btn("Dunkler", mdi("brightness-5"), {"type": "hue", "op": "darker", "value": 20, "target": t}, "light"))
+            light.put(3, 0, B.btn("Warmweiß", mdi("white-balance-incandescent"),
+                                  {"type": "hue", "op": "temperature", "value": 454, "target": t}, "light"))
+            light.put(4, 0, B.btn("Tageslicht", mdi("white-balance-sunny"),
+                                  {"type": "hue", "op": "temperature", "value": 200, "target": t}, "light"))
+        items = [B.hue_group(g) for g in rooms] if rooms else [B.hue_light(x) for x in lights]
+        items += [B.hue_scene(s, with_room=len(rooms) > 1) for s in scenes]
+        overflow = [b for b in items if not light.add(b)]
+        pages.append(light)
+        if overflow:
+            more = Page("al-licht-2", "Licht 2")
+            for b in overflow[: COLS * ROWS]:
+                more.add(b)
+            pages.append(more)
+
+    # ------------------------------------------------------- Smart Home
+    if sensors or actors:
+        items = [B.ha_sensor(e) for e in sensors[:3]] + [B.ha_entity(e) for e in actors]
+        for idx in range(2):
+            chunk = items[idx * COLS * ROWS:(idx + 1) * COLS * ROWS]
+            if not chunk:
+                break
+            page = Page(f"al-home-{idx + 1}", "Smart Home" if idx == 0 else "Smart Home 2")
+            for b in chunk:
+                page.add(b)
+            pages.append(page)
+
+    # --------------------------------------------------------------- PC
+    pc = Page("al-pc", "PC")
+    for b in [
+        B.pc("Explorer", "folder-outline", op="command", command='start "" explorer'),
+        B.pc("Rechner", "calculator", op="url", url="calculator:"),
+        B.pc("Task-Manager", "monitor-dashboard", op="command", command='start "" taskmgr'),
+        B.pc("Einstellungen", "cog-outline", op="url", url="ms-settings:"),
+        B.pc("Browser", "web", op="url", url="https://www.google.com"),
+        B.pc("Desktop", "monitor", op="hotkey", keys=["win", "d"]),
+        B.pc("Screenshot", "monitor-screenshot", op="hotkey", keys=["win", "shift", "s"]),
+        B.pc("Zwischenablage", "clipboard-text-outline", op="hotkey", keys=["win", "v"]),
+        B.pc("Emoji", "emoticon-happy-outline", op="hotkey", keys=["win", "period"]),
+        B.pc("PC sperren", "lock", op="command", command=LOCK_PC),
+        B.pc("Fenster links", "dock-left", op="hotkey", keys=["win", "left"]),
+        B.pc("Fenster rechts", "dock-right", op="hotkey", keys=["win", "right"]),
+        B.pc("Maximieren", "window-maximize", op="hotkey", keys=["win", "up"]),
+        B.pc("Desktop ←", "arrow-left-bold-box-outline", op="hotkey", keys=["ctrl", "win", "left"]),
+        B.pc("Desktop →", "arrow-right-bold-box-outline", op="hotkey", keys=["ctrl", "win", "right"]),
+    ]:
+        pc.add(b)
+    pages.append(pc)
+
+    # ----------------------------------------------------------- Medien
+    media = Page("al-medien", "Medien")
+    for b in [
+        B.media("Zurück", "skip-previous", "prev"), B.media("Play/Pause", "play-pause", "playpause"),
+        B.media("Weiter", "skip-next", "next"), B.media("Stopp", "stop", "stop"), B.media("Stumm", "volume-off", "mute"),
+        B.media("Leiser", "volume-minus", "voldown", 2), B.media("Lauter", "volume-plus", "volup", 2),
+        B.btn("Mikro aus", mdi("microphone-off"), {"type": "pc", "op": "hotkey", "keys": ["win", "alt", "k"]}, "media"),
+        B.btn("YouTube", mdi("youtube"), {"type": "pc", "op": "url", "url": "https://www.youtube.com"}, "media"),
+        B.btn("Spotify", mdi("spotify"), {"type": "pc", "op": "url", "url": "https://open.spotify.com"}, "media"),
+        B.btn("Mixer", mdi("tune-vertical"), {"type": "pc", "op": "command", "command": 'start "" sndvol'}, "media"),
+        B.btn("Sound", mdi("speaker"), {"type": "pc", "op": "url", "url": "ms-settings:sound"}, "media"),
+        B.deck("Display +", "brightness-7", "brightness_up"),
+        B.deck("Display −", "brightness-5", "brightness_down"),
+        B.deck("Deck-Info", "information-outline", "info"),
+    ]:
+        media.add(b)
+    pages.append(media)
+
+    profile = {"id": PROFILE_ID, "name": PROFILE_NAME, "theme": theme, "grid": grid,
+               "pages": [p.to_dict() for p in pages]}
+    summary = [f"{p.name}: {len(p.buttons)} Knöpfe" for p in pages]
+    return {"profile": profile, "summary": summary, "pages": pages}
+
+
+# ------------------------------------------------------------------- I/O
+def default_url():
+    try:
+        port = pathlib.Path("/opt/raspdeck/port").read_text().strip() or "8080"
+    except OSError:
+        port = "8080"
+    return f"http://localhost:{port}"
+
+
+def call(base, method, path, body=None, token=None):
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(base.rstrip("/") + path, data=data, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return json.loads(resp.read().decode() or "null")
+    except urllib.error.HTTPError as exc:
+        if exc.code == 401:
+            sys.exit("Nicht gekoppelt – auf dem Pi selbst ausführen oder --token angeben.")
+        sys.exit(f"Fehler {exc.code} bei {path}: {exc.read().decode(errors='replace')[:300]}")
+    except urllib.error.URLError as exc:
+        sys.exit(f"RaspDeck ist unter {base} nicht erreichbar ({exc.reason}). Läuft der Dienst? "
+                 "→ sudo systemctl status raspdeck")
+
+
+def preview(pages):
+    for p in pages:
+        print(f"\n  {p.name}")
+        for y in range(ROWS):
+            row = []
+            for x in range(COLS):
+                b = p.cells[y][x]
+                if b is None:
+                    row.append("·")
+                elif b["x"] != x:
+                    continue
+                else:
+                    w = (b.get("widget") or {}).get("type")
+                    row.append(b["label"] or {"clock": "[Uhr]", "date": "[Datum]"}.get(w, "?"))
+            print("   " + " | ".join(f"{c[:14]:<14}" for c in row))
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Richtet dein RaspDeck automatisch ein.")
+    ap.add_argument("--url", default=default_url())
+    ap.add_argument("--token", default=os.environ.get("RASPDECK_TOKEN"))
+    ap.add_argument("--dry-run", action="store_true", help="nur anzeigen, nichts ändern")
+    ap.add_argument("--restore", metavar="DATEI", help="Sicherung wiederherstellen")
+    a = ap.parse_args()
+
+    if a.restore:
+        backup = json.loads(pathlib.Path(a.restore).read_text())
+        call(a.url, "PATCH", "/api/config", {"profiles": backup["profiles"], "deck": backup["deck"]}, a.token)
+        print(f"✓ Sicherung {a.restore} wiederhergestellt.")
+        return
+
+    state = call(a.url, "GET", "/api/config", token=a.token)
+    config, runtime = state["config"], state["runtime"]
+    hue = call(a.url, "GET", "/api/hue/resources", token=a.token) if runtime["hue"]["status"] == "connected" else {}
+    ha = (call(a.url, "GET", "/api/ha/entities", token=a.token)["entities"]
+          if runtime["ha"]["status"] == "connected" else [])
+    print(f"RaspDeck „{config['deck'].get('name', 'RaspDeck')}“ – Hue: {runtime['hue']['status']}, "
+          f"Home Assistant: {runtime['ha']['status']}, PC-App: {'verbunden' if runtime.get('agents') else 'nicht verbunden'}")
+
+    result = build(config, hue or {}, ha)
+    preview(result["pages"])
+    print()
+    if a.dry_run:
+        print("Probelauf – nichts geändert.")
+        return
+
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    backup_file = pathlib.Path.home() / f"raspdeck-backup-{stamp}.json"
+    backup_file.write_text(json.dumps({"profiles": config["profiles"],
+                                       "deck": {"activeProfile": config["deck"].get("activeProfile")}},
+                                      ensure_ascii=False, indent=1))
+    # first in the list: decks up to 0.1.1 fall back to the first profile when swiping
+    profiles = [result["profile"]] + [p for p in config["profiles"] if p["id"] != PROFILE_ID]
+    call(a.url, "PATCH", "/api/config", {"profiles": profiles, "deck": {"activeProfile": PROFILE_ID}}, a.token)
+    call(a.url, "POST", "/api/action", {"action": {"type": "deck", "op": "reload"}}, a.token)
+    print(f"✓ Profil „{PROFILE_NAME}“ eingerichtet und aktiviert ({', '.join(result['summary'])}).")
+    print(f"  Sicherung der alten Belegung: {backup_file}")
+    print(f"  Rückgängig: denselben Befehl mit „--restore {backup_file}“ ausführen")
+    print("  oder im Editor oben links wieder dein altes Profil auswählen.")
+
+
+if __name__ == "__main__":
+    main()
