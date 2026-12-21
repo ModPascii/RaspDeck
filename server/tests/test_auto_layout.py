@@ -44,7 +44,7 @@ def test_layout_is_valid(hue, ha):
     assert len(ids) == len(set(ids))
     for page in profile["pages"]:
         for b in page["buttons"]:
-            assert 0 <= b["x"] and b["x"] + b["w"] <= 5 and 0 <= b["y"] < 3
+            assert 0 <= b["x"] and b["x"] + b["w"] <= 5 and 0 <= b["y"] and b["y"] + b["h"] <= 3
             if b["icon"] and b["icon"]["type"] == "mdi":
                 assert b["icon"]["value"] in ICONS, b["icon"]["value"]
 
@@ -67,3 +67,20 @@ def test_one_way_hue_buttons_do_not_light_up():
     buttons = {b["label"]: b for p in profile["pages"] for b in p["buttons"]}
     assert buttons["Alles aus"]["status"] == {"source": "none"}
     assert "status" not in buttons["Wohnzimmer"]
+
+
+def test_new_widgets():
+    config = default_config()
+    config["deck"]["weather"] = {"name": "Zürich", "lat": 47.37, "lon": 8.54}
+    profile = auto_layout.build(config, HUE, [])["profile"]
+    pages = {p["name"]: p for p in profile["pages"]}
+    widgets = {(b.get("widget") or {}).get("type") for p in profile["pages"] for b in p["buttons"]}
+    assert {"media", "slider", "pcload", "weather", "timer"} <= widgets
+    medien = {b["label"]: b for b in pages["Medien"]["buttons"]}
+    mic = medien["Mikro an"]
+    assert mic["mode"] == "toggle" and mic["label2"] == "Mikro aus"
+    assert mic["action"] == {"type": "pc", "op": "mute", "target": "mic", "mode": "toggle"}
+    vol = next(b for b in pages["Medien"]["buttons"] if (b.get("widget") or {}).get("source") == "pc")
+    assert (vol["x"], vol["h"]) == (4, 3)
+    hue_slider = next(b for b in pages["Licht"]["buttons"] if (b.get("widget") or {}).get("type") == "slider")
+    assert hue_slider["widget"]["target"]["id"] == "g0"

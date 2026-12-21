@@ -10,6 +10,9 @@ das Profil „Alltag“ mit diesen Seiten an:
 
     Start · Licht · Smart Home · PC · Medien
 
+Ab Version 0.2 mit Wiedergabe-Anzeige, Lautstärke- und Helligkeitsreglern,
+Mikro-Umschalter, PC-Auslastung, Timer und (falls ein Ort gewählt ist) Wetter.
+
 Seiten ohne passende Geräte werden weggelassen. Deine bisherigen Profile bleiben
 erhalten, vorher wird eine Sicherung gespeichert (~/raspdeck-backup-….json).
 
@@ -102,12 +105,13 @@ class Page:
     def free(self):
         return sum(1 for row in self.cells for c in row if c is None)
 
-    def put(self, x, y, button, w=1):
-        for dx in range(w):
-            if self.cells[y][x + dx] is not None:
-                raise ValueError(f"{self.name}: Feld {x + dx},{y} ist belegt")
-            self.cells[y][x + dx] = button
-        button.update(x=x, y=y, w=w, h=1)
+    def put(self, x, y, button, w=1, h=1):
+        for dy in range(h):
+            for dx in range(w):
+                if self.cells[y + dy][x + dx] is not None:
+                    raise ValueError(f"{self.name}: Feld {x + dx},{y + dy} ist belegt")
+                self.cells[y + dy][x + dx] = button
+        button.update(x=x, y=y, w=w, h=h)
         self.buttons.append(button)
 
     def add(self, button):
@@ -178,6 +182,29 @@ class Builder:
         return self.btn(short(e["name"]), mdi(icon), {"type": "ha", "op": "toggle", "entity": e["id"]}, "home",
                         style={"showState": True})
 
+    # -- 0.2 widgets ----------------------------------------------------------
+    def widget(self, wtype, label="", action=None, **widget):
+        return self.btn(label, None, action or {"type": "none"}, None, widget={"type": wtype, **widget})
+
+    def volume_slider(self, label="Lautstärke"):
+        # tap without dragging = mute on/off
+        return self.btn(label, None, {"type": "pc", "op": "mute", "target": "speaker", "mode": "toggle"}, None,
+                        widget={"type": "slider", "source": "pc", "target": "speaker"},
+                        style={"activeBg": PALETTE["media"]})
+
+    def hue_slider(self, g):
+        target = {"type": "grouped_light", "id": g["id"], "name": g["name"]}
+        return self.btn("Helligkeit", mdi("brightness-6"), {"type": "hue", "op": "toggle", "target": target}, None,
+                        widget={"type": "slider", "source": "hue", "target": target},
+                        style={"activeBg": PALETTE["light"]})
+
+    def mute_toggle(self, target):
+        mic = target == "mic"
+        return self.btn("Mikro an" if mic else "Ton an", mdi("microphone" if mic else "volume-high"),
+                        {"type": "pc", "op": "mute", "target": target, "mode": "toggle"}, "media",
+                        mode="toggle", label2="Mikro aus" if mic else "Stumm",
+                        icon2=mdi("microphone-off" if mic else "volume-off"), style={"activeBg": "#E5484D"})
+
     def ha_sensor(self, e):
         return self.btn(short(e["name"]), mdi("thermometer" if "°" in e["state"] else "water-percent"),
                         {"type": "none"}, None, widget={"type": "sensor", "entity": e["id"]})
@@ -224,8 +251,12 @@ def build(config: dict, hue: dict, ha_entities: list) -> dict:
     # ------------------------------------------------------------ Start
     start = Page("al-start", "Start")
     start.put(0, 0, B.btn("", None, {"type": "none"}, widget={"type": "clock"}), w=2)
-    start.put(2, 0, B.ha_sensor(sensors[0]) if sensors else B.btn("", None, {"type": "none"},
-                                                                      widget={"type": "date"}))
+    if config["deck"].get("weather"):
+        start.put(2, 0, B.widget("weather"))
+    elif sensors:
+        start.put(2, 0, B.ha_sensor(sensors[0]))
+    else:
+        start.put(2, 0, B.widget("date"))
     night_steps = [{"delay": 0, "action": {"type": "pc", "op": "command", "command": LOCK_PC}}]
     if home:
         night_steps.append({"delay": 200, "action": {"type": "hue", "op": "off", "target": {
@@ -252,10 +283,10 @@ def build(config: dict, hue: dict, ha_entities: list) -> dict:
     row1 += quick[: max(0, 5 - len(row1))]
     for i, b in enumerate(row1[:5]):
         start.put(i, 1, b)
-    for i, b in enumerate([B.media("Zurück", "skip-previous", "prev"), B.media("Play/Pause", "play-pause", "playpause"),
-                           B.media("Weiter", "skip-next", "next"), B.media("Leiser", "volume-minus", "voldown", 2),
-                           B.media("Lauter", "volume-plus", "volup", 2)]):
-        start.put(i, 2, b)
+    # now playing (tap = play/pause) · next track · volume slider
+    start.put(0, 2, B.widget("media", action={"type": "pc", "op": "media", "media": "playpause"}), w=2)
+    start.put(2, 2, B.media("Weiter", "skip-next", "next"))
+    start.put(3, 2, B.volume_slider(), w=2)
     pages.append(start)
 
     # ------------------------------------------------------------ Licht
@@ -265,8 +296,7 @@ def build(config: dict, hue: dict, ha_entities: list) -> dict:
         if all_target:
             t = {"type": "grouped_light", "id": all_target["id"], "name": all_target["name"]}
             light.put(0, 0, B.hue_group(all_target, icon="home-lightbulb-outline"))
-            light.put(1, 0, B.btn("Heller", mdi("brightness-7"), {"type": "hue", "op": "brighter", "value": 20, "target": t}, "light"))
-            light.put(2, 0, B.btn("Dunkler", mdi("brightness-5"), {"type": "hue", "op": "darker", "value": 20, "target": t}, "light"))
+            light.put(1, 0, B.hue_slider(all_target), w=2)
             light.put(3, 0, B.btn("Warmweiß", mdi("white-balance-incandescent"),
                                   {"type": "hue", "op": "temperature", "value": 454, "target": t}, "light"))
             light.put(4, 0, B.btn("Tageslicht", mdi("white-balance-sunny"),
@@ -304,7 +334,7 @@ def build(config: dict, hue: dict, ha_entities: list) -> dict:
         B.pc("Desktop", "monitor", op="hotkey", keys=["win", "d"]),
         B.pc("Screenshot", "monitor-screenshot", op="hotkey", keys=["win", "shift", "s"]),
         B.pc("Zwischenablage", "clipboard-text-outline", op="hotkey", keys=["win", "v"]),
-        B.pc("Emoji", "emoticon-happy-outline", op="hotkey", keys=["win", "period"]),
+        B.widget("pcload"),
         B.pc("PC sperren", "lock", op="command", command=LOCK_PC),
         B.pc("Fenster links", "dock-left", op="hotkey", keys=["win", "left"]),
         B.pc("Fenster rechts", "dock-right", op="hotkey", keys=["win", "right"]),
@@ -317,18 +347,19 @@ def build(config: dict, hue: dict, ha_entities: list) -> dict:
 
     # ----------------------------------------------------------- Medien
     media = Page("al-medien", "Medien")
+    media.put(0, 0, B.widget("media", action={"type": "pc", "op": "media", "media": "playpause"}), w=2)
+    media.put(2, 0, B.media("Zurück", "skip-previous", "prev"))
+    media.put(3, 0, B.media("Weiter", "skip-next", "next"))
+    media.put(4, 0, B.volume_slider(), h=3)
     for b in [
-        B.media("Zurück", "skip-previous", "prev"), B.media("Play/Pause", "play-pause", "playpause"),
-        B.media("Weiter", "skip-next", "next"), B.media("Stopp", "stop", "stop"), B.media("Stumm", "volume-off", "mute"),
-        B.media("Leiser", "volume-minus", "voldown", 2), B.media("Lauter", "volume-plus", "volup", 2),
-        B.btn("Mikro aus", mdi("microphone-off"), {"type": "pc", "op": "hotkey", "keys": ["win", "alt", "k"]}, "media"),
-        B.btn("YouTube", mdi("youtube"), {"type": "pc", "op": "url", "url": "https://www.youtube.com"}, "media"),
-        B.btn("Spotify", mdi("spotify"), {"type": "pc", "op": "url", "url": "https://open.spotify.com"}, "media"),
+        B.mute_toggle("mic"), B.mute_toggle("speaker"),
         B.btn("Mixer", mdi("tune-vertical"), {"type": "pc", "op": "command", "command": 'start "" sndvol'}, "media"),
         B.btn("Sound", mdi("speaker"), {"type": "pc", "op": "url", "url": "ms-settings:sound"}, "media"),
-        B.deck("Display +", "brightness-7", "brightness_up"),
-        B.deck("Display −", "brightness-5", "brightness_down"),
-        B.deck("Deck-Info", "information-outline", "info"),
+        B.btn("YouTube", mdi("youtube"), {"type": "pc", "op": "url", "url": "https://www.youtube.com"}, "media"),
+        B.btn("Spotify", mdi("spotify"), {"type": "pc", "op": "url", "url": "https://open.spotify.com"}, "media"),
+        B.btn("Display", None, {"type": "none"}, None, widget={"type": "slider", "source": "deck"},
+              style={"activeBg": PALETTE["deck"]}),
+        B.widget("timer", "Timer", mode="countdown", seconds=600),
     ]:
         media.add(b)
     pages.append(media)
@@ -377,9 +408,13 @@ def preview(pages):
                     row.append("·")
                 elif b["x"] != x:
                     continue
+                elif b["y"] != y:
+                    row.append("  ↑")
                 else:
                     w = (b.get("widget") or {}).get("type")
-                    row.append(b["label"] or {"clock": "[Uhr]", "date": "[Datum]"}.get(w, "?"))
+                    names = {"clock": "[Uhr]", "date": "[Datum]", "media": "[Wiedergabe]", "weather": "[Wetter]",
+                             "pcload": "[PC-Last]", "slider": "[Regler]"}
+                    row.append(b["label"] or names.get(w, "?"))
             print("   " + " | ".join(f"{c[:14]:<14}" for c in row))
 
 

@@ -179,7 +179,7 @@ def main():
         svg(512, 512, defs("m") + "\n  " + mark_group("m")))
 
     # 2) app icon: dark tile + mark
-    tile = f'<rect x="0" y="0" width="512" height="512" rx="112" fill="url(#ttile)"/>'
+    tile = '<rect x="0" y="0" width="512" height="512" rx="112" fill="url(#ttile)"/>'
     ring = ('<rect x="6" y="6" width="500" height="500" rx="106" fill="none" '
             'stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="4"/>')
     (OUT / "raspdeck-icon.svg").write_text(

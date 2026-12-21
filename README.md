@@ -25,7 +25,7 @@
 RaspDeck verwandelt einen Raspberry Pi mit Touch-Display in ein frei belegbares Bedienfeld.
 
 - **Auf dem Pi** laufen der Server und die Touch-Oberfläche (Vollbild, startet automatisch).
-- **Auf dem PC** richtest du mit der **RaspDeck-App für Windows** alles ein. Änderungen erscheinen sofort auf dem Display. Die App führt auch die PC-Aktionen aus (Tastenkürzel, Programme, Medientasten).
+- **Auf dem PC** richtest du mit der **RaspDeck-App für Windows** alles ein. Änderungen erscheinen sofort auf dem Display. Die App führt auch die PC-Aktionen aus (Tastenkürzel, Programme, Medientasten) und meldet Lautstärke, Wiedergabe und Auslastung ans Deck.
 - **Updates** kommen über GitHub-Releases, für den Pi genauso wie für die Windows-App.
 
 ## Funktionen
@@ -37,16 +37,29 @@ RaspDeck verwandelt einen Raspberry Pi mit Touch-Display in ein frei belegbares 
 | 🎨 **Designs** | 8 mitgelieferte Designs (Midnight, Raspberry, OLED, Paper, Neon, Terminal, Sunset, Ocean) und ein Editor für eigene: Hintergrund mit Verlauf oder Bild, Knopfstil, Schrift, Rundung, Drück-Effekt |
 | 💡 **Philips Hue** | Bridge wird automatisch gefunden. Räume, Zonen, Lampen und Szenen schalten oder dimmen, Farbe und Farbtemperatur setzen. Der Status ist live (Eventstream) |
 | 🏠 **Home Assistant** | Beliebige Entitäten schalten, Dienste aufrufen, Sensorwerte als große Anzeige, Live-Status über die WebSocket-API |
-| 🖥️ **PC-Aktionen** | Tastenkombinationen, Text tippen, Medientasten und Lautstärke, Programme oder Dateien öffnen, Webseiten, Befehle |
-| 🔗 **Mehr** | Webhooks/HTTP, Multi-Aktionen mit Verzögerung, Uhr- und Datums-Widgets, Helligkeit, Bildschirmschoner (Uhr/Dimmen/Aus) |
+| 🖥️ **PC-Aktionen** | Tastenkombinationen, Text tippen, Medientasten, Lautstärke und Mikrofon stummschalten, Programme oder Dateien öffnen, Webseiten, Befehle |
+| 🎚️ **Regler** | Schieberegler für Hue-Helligkeit, Home Assistant (Dimmer, Rollläden, Lautstärke, Thermostate), PC-Lautstärke, Mikrofon und Display-Helligkeit. Antippen ohne Ziehen schaltet z. B. das Licht an oder aus |
+| 🔁 **Zwei Zustände** | Umschalt-Knöpfe mit zweitem Symbol, zweiter Beschriftung und eigener Aktion für „aus“, z. B. Mikro an/aus oder Aufnahme starten/stoppen. Der Zustand kommt live vom PC, von Hue oder von Home Assistant |
+| 📊 **Widgets** | Wiedergabe mit Cover (Spotify, Browser …), PC-Auslastung (CPU/RAM/GPU), Wetter mit Vorschau, Timer und Stoppuhr, nächste Termine aus Google-, Outlook- oder iCloud-Kalendern, Uhr, Datum, Sensorwerte |
+| 🔀 **Auto-Profil** | Das Deck wechselt automatisch zum passenden Profil, sobald z. B. OBS, ein Spiel oder Photoshop am PC im Vordergrund ist, und danach wieder zurück |
+| 🔒 **Schutz** | Kritische Knöpfe fragen nach („Wirklich ausführen?“) oder verlangen eine PIN |
+| 🔗 **Mehr** | Webhooks/HTTP, Multi-Aktionen mit Verzögerung, Bildschirmschoner (Uhr/Dimmen/Aus) |
 | 🔄 **Updates** | Ein Klick im Editor (auf Wunsch automatisch). Startet eine neue Version nicht, kehrt der Pi von selbst zur vorherigen zurück |
 
 <p align="center">
   <img src="docs/screenshots/editor-buttons.png" alt="Editor" width="820">
 </p>
 
+| Start mit Wiedergabe und Lautstärkeregler | Medien: Regler, Mikro-Umschalter, Timer |
+|---|---|
+| ![Start](docs/screenshots/deck-start.png) | ![Medien](docs/screenshots/deck-medien.png) |
+
 <details>
 <summary><b>Weitere Bilder</b></summary>
+
+| Regler im Editor einstellen |
+|---|
+| ![Editor: Regler](docs/screenshots/editor-widgets.png) |
 
 | Designs | Integrationen |
 |---|---|
@@ -87,7 +100,7 @@ Danach einmal `sudo reboot`. Optionen: `--port 8080`, `--user pi`, `--no-kiosk` 
 ### 2. Windows-App
 
 1. Lade **`RaspDeck-Setup-x.y.z.exe`** von der [Release-Seite](../../releases/latest) herunter und starte sie.
-   > Die App ist (noch) nicht signiert. Windows SmartScreen meldet deshalb „Der Computer wurde durch Windows geschützt“. Klicke auf **Weitere Informationen → Trotzdem ausführen**.
+   > Das Setup-Programm ist nicht signiert. Windows SmartScreen meldet deshalb „Der Computer wurde durch Windows geschützt“. Klicke auf **Weitere Informationen → Trotzdem ausführen**. Die Version aus dem Microsoft Store kommt ohne diese Warnung aus (Einrichtung siehe [docs/STORE.md](docs/STORE.md)).
 2. Die App findet dein Deck automatisch im Netzwerk. Alternativ gibst du die Adresse ein, z. B. `raspberrypi.local` oder `192.168.1.50:8080`.
 3. Klicke auf **Code auf dem Deck anzeigen** und gib den 6-stelligen Code vom Display ein. Fertig.
 
@@ -107,11 +120,11 @@ curl -fsSL https://raw.githubusercontent.com/ModPascii/RaspDeck/main/tools/auto_
 
 Das legt das Profil **„Alltag“** mit diesen Seiten an:
 
-- **Start:** Uhr, Temperatur, Gute Nacht, Licht und Medien
-- **Licht:** Räume, Szenen, Helligkeit und Lichtfarbe
+- **Start:** Uhr, Wetter oder Temperatur, Gute Nacht, Licht, laufende Wiedergabe und Lautstärkeregler
+- **Licht:** Räume, Szenen, Helligkeitsregler und Lichtfarbe
 - **Smart Home:** Home-Assistant-Geräte und Sensoren
-- **PC:** Explorer, Task-Manager, Screenshot, Fenster anordnen, virtuelle Desktops
-- **Medien:** Wiedergabe, Lautstärke, Mikrofon, YouTube und Spotify
+- **PC:** Explorer, Task-Manager, Screenshot, PC-Auslastung, Fenster anordnen, virtuelle Desktops
+- **Medien:** Wiedergabe mit Cover, großer Lautstärkeregler, Mikro- und Ton-Umschalter, Display-Helligkeit, Timer, YouTube und Spotify
 
 Das Skript verwendet nur Geräte, die wirklich verbunden sind, also Philips Hue und Home Assistant am besten vorher einrichten. Deine bisherigen Profile bleiben erhalten, und eine Sicherung wird gespeichert. Mit `--dry-run` siehst du die Belegung vorher, ohne etwas zu ändern.
 
@@ -131,17 +144,30 @@ Das Skript verwendet nur Geräte, die wirklich verbunden sind, also Philips Hue 
 - **Doppelklick** im Editor löst den Knopf auf dem Deck aus (zum Testen).
 - `Strg+Z` macht rückgängig, `Strg+C`/`Strg+V` kopieren Knöpfe, `Strg+D` dupliziert, `Entf` löscht, die Pfeiltasten verschieben.
 - Bilder kannst du direkt auf einen Knopf ziehen.
+- Unter **Inhalt** wird aus einem Knopf ein Regler oder Widget (Wiedergabe, PC-Auslastung, Wetter, Timer, Termine …).
+- **Zwei Zustände** macht aus einem Knopf einen Umschalter, z. B. „Mikro an“/„Mikro aus“ mit rotem Hintergrund.
+- **Sicherheitsabfrage** schützt Knöpfe wie „PC herunterfahren“ mit einer Rückfrage oder einer PIN (PIN festlegen unter **Gerät**).
+
+### Wetter und Kalender
+
+- **Wetter:** Unter **Integrationen → Wetter** den Ort suchen. Die Daten kommen von [Open-Meteo](https://open-meteo.com), kostenlos und ohne Konto.
+- **Kalender:** Unter **Integrationen → Kalender** die iCal-Adresse eintragen. Bei Google heißt sie „Privatadresse im iCal-Format“, bei Outlook „Kalender veröffentlichen → ICS“, bei iCloud „Öffentlicher Kalender“. Mehrere Kalender mit eigenen Farben sind möglich.
+
+### Profil automatisch wechseln
+
+Unter **Knöpfe → Profil verwalten (⋯)** trägst du ein, bei welchen Programmen ein Profil erscheinen soll, z. B. `obs64` oder `spotify`. Die zuletzt am PC benutzten Programme stehen dort als Vorschlag zum Anklicken. Verlässt du das Programm, kehrt das Deck zur vorherigen Seite zurück. Abschalten lässt sich das unter **Gerät → Deck**.
 
 ## Sicherheit
 
 - Jedes Gerät (Windows-App oder Browser) muss einmalig mit einem Code gekoppelt werden, der nur auf dem Display erscheint. Gekoppelte Geräte verwaltest du unter **Gerät → Gekoppelte Geräte** und kannst sie dort wieder entfernen.
 - **PC-Aktionen** wie „Befehl ausführen“ oder „Programm starten“ werden mit deinen Benutzerrechten ausgeführt. Koppel deshalb nur Geräte, denen du vertraust, und betreibe das Deck nur in deinem Heimnetz, nicht offen im Internet.
-- Hue-Schlüssel und der Home-Assistant-Token bleiben auf dem Pi und werden nie an den Editor geschickt.
+- Hue-Schlüssel, der Home-Assistant-Token, Kalender-Adressen und die PIN (nur als Hash) bleiben auf dem Pi und werden nie an den Editor geschickt.
+- Was RaspDeck überträgt und was nicht, steht in der [Datenschutzerklärung](PRIVACY.md).
 
 ## Updates
 
 - **Pi:** Unter **Gerät → Updates** im Editor, mit der Option *Updates automatisch installieren*. Vor dem Wechsel prüft RaspDeck die Prüfsumme. Startet die neue Version dreimal nicht, wird automatisch die vorherige wiederhergestellt.
-- **Windows-App:** Sie aktualisiert sich selbst und installiert neue Versionen beim Beenden. Über das Tray-Menü kannst du auch sofort suchen.
+- **Windows-App:** Sie aktualisiert sich selbst und installiert neue Versionen beim Beenden. Über das Tray-Menü kannst du auch sofort suchen. Die Store-Version aktualisiert der Microsoft Store.
 
 ## Fehlerbehebung
 
@@ -188,7 +214,7 @@ python tools/bump_version.py 0.2.0
 git commit -am "Version 0.2.0" && git tag v0.2.0 && git push --follow-tags
 ```
 
-Der Workflow *Release* testet, baut das Pi-Paket und den Windows-Installer und veröffentlicht beides als GitHub-Release. Decks und Apps finden das Update danach von selbst. Versionen mit Bindestrich (`0.2.0-beta.1`) erscheinen als Vorabversion.
+Der Workflow *Release* testet, baut das Pi-Paket und den Windows-Installer und veröffentlicht beides als GitHub-Release. Decks und Apps finden das Update danach von selbst. Versionen mit Bindestrich (`0.2.0-beta.1`) erscheinen als Vorabversion. Ist die Store-Identität hinterlegt, entsteht zusätzlich das Microsoft-Store-Paket als Workflow-Artefakt ([docs/STORE.md](docs/STORE.md)).
 
 ## Lizenz
 
