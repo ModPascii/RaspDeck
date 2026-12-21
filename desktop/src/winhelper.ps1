@@ -1,7 +1,7 @@
-# RaspDeck Windows helper – stays running; the desktop app starts two of them
+# RaspDeck Windows helper - stays running; the desktop app starts two of them
 # (one for input, one for reading the PC state) and talks JSON lines over stdin/stdout.
 #   {"id":1,"cmd":"combo","vks":[17,16,77]}          press + release a key combination
-#   {"id":2,"cmd":"tap","vk":179,"n":1}              tap a key n times (media keys …)
+#   {"id":2,"cmd":"tap","vk":179,"n":1}              tap a key n times (media keys ...)
 #   {"id":3,"cmd":"text","text":"Hallo"}             type unicode text
 #   {"id":4,"cmd":"volume","flow":0,"value":40}       set volume (flow 0 = speaker, 1 = microphone)
 #   {"id":5,"cmd":"mute","flow":1,"mode":"toggle"}   mute | unmute | toggle
@@ -72,7 +72,7 @@ public static class RaspDeckInput {
         if (inputs.Length == 0) return;
         uint sent = SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(INPUT)));
         if (sent != inputs.Length) {
-            throw new Exception("SendInput blockiert (Fehler " + Marshal.GetLastWin32Error() + ") – läuft das Zielprogramm als Administrator?");
+            throw new Exception("SendInput blockiert (Fehler " + Marshal.GetLastWin32Error() + ") - l\u00e4uft das Zielprogramm als Administrator?");
         }
     }
 
@@ -172,7 +172,7 @@ public static class RaspDeckAudio {
 
     public static int[] SetVolume(int flow, int value) {
         IAudioEndpointVolume ep = Endpoint(flow);
-        if (ep == null) throw new Exception(flow == 1 ? "Kein Mikrofon gefunden" : "Kein Audiogerät gefunden");
+        if (ep == null) throw new Exception(flow == 1 ? "Kein Mikrofon gefunden" : "Kein Audioger\u00e4t gefunden");
         try {
             Guid ctx = Guid.Empty;
             float v = Math.Max(0, Math.Min(100, value)) / 100f;
@@ -190,7 +190,7 @@ public static class RaspDeckAudio {
     // mode: 0 = unmute, 1 = mute, 2 = toggle
     public static int[] SetMute(int flow, int mode) {
         IAudioEndpointVolume ep = Endpoint(flow);
-        if (ep == null) throw new Exception(flow == 1 ? "Kein Mikrofon gefunden" : "Kein Audiogerät gefunden");
+        if (ep == null) throw new Exception(flow == 1 ? "Kein Mikrofon gefunden" : "Kein Audioger\u00e4t gefunden");
         try {
             Guid ctx = Guid.Empty;
             bool muted;
@@ -236,7 +236,7 @@ public static class RaspDeckWindow {
         GetWindowThreadProcessId(hwnd, out pid);
         if (pid == 0) return null;
         string path = ImagePath(pid);
-        // Store apps are hosted by ApplicationFrameHost – the real process owns a child window.
+        // Store apps are hosted by ApplicationFrameHost - the real process owns a child window.
         if (path != null && path.EndsWith("ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase)) {
             uint host = pid;
             uint found = 0;
@@ -390,7 +390,7 @@ function Get-Media {
     if ($key -ne $script:coverKey) {
         $cover = $null
         try { $cover = Get-Cover $props } catch { $cover = $null }
-        # Some players publish the artwork a moment after the title – try a few polls.
+        # Some players publish the artwork a moment after the title - try a few polls.
         $script:coverTries++
         if ($cover -or $script:coverTries -ge 4) { $script:coverKey = $key; $script:coverTries = 0 }
         $media.cover = $cover
@@ -474,7 +474,10 @@ while ($true) {
         }
         $reply = @{ id = $id; ok = $true; result = $result }
     } catch {
-        $reply = @{ id = $id; ok = $false; error = $_.Exception.Message }
+        # .NET exceptions arrive wrapped ("Exception calling ... with 2 argument(s): ...")
+        $ex = $_.Exception
+        while ($ex.InnerException) { $ex = $ex.InnerException }
+        $reply = @{ id = $id; ok = $false; error = $ex.Message }
     }
     [Console]::Out.WriteLine(($reply | ConvertTo-Json -Compress -Depth 6))
     [Console]::Out.Flush()

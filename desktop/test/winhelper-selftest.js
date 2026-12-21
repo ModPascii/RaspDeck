@@ -46,7 +46,7 @@ function check(name, cond, extra) {
   const state = await send({ cmd: 'state', media: true, gpu: true });
   check('state', state.ok && typeof state.result === 'object', JSON.stringify(state.result || state.error).slice(0, 300));
   const vol = await send({ cmd: 'volume', flow: 0, value: 30 });
-  check('volume answers (ok or "no device")', vol.ok || /Audiogerät|Mikrofon/.test(vol.error || ''), vol.error || JSON.stringify(vol.result));
+  check('volume answers (ok or "no device")', vol.ok || /^Kein Audiogerät gefunden$/.test(vol.error || ''), vol.error || JSON.stringify(vol.result));
   const mute = await send({ cmd: 'mute', flow: 'mic', mode: 'toggle' });
   check('mute answers (ok or "no device")', mute.ok || /Audiogerät|Mikrofon/.test(mute.error || ''), mute.error || JSON.stringify(mute.result));
   const bad = await send({ cmd: 'nope' });
