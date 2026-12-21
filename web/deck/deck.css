@@ -169,3 +169,32 @@ html.kiosk, html.kiosk * { cursor: none !important; }
 .sc-time { font-size: 150px; font-weight: 300; letter-spacing: -.04em; font-variant-numeric: tabular-nums; line-height: 1; }
 .sc-date { font-size: 22px; opacity: .55; margin-top: 10px; font-weight: 500; }
 @keyframes drift { from { transform: translate(-20px, -12px); } to { transform: translate(20px, 12px); } }
+
+/* confirmation + PIN */
+.modal-actions { display: flex; gap: 12px; justify-content: center; }
+.btn-primary {
+  font: inherit; font-weight: 700; padding: 10px 30px; border-radius: 999px; border: 0;
+  background: #ff3d7f; color: #fff;
+}
+.confirm .confirm-icon { width: 64px; height: 64px; margin: 0 auto 4px; color: #ff6fa0; }
+.confirm .confirm-icon .rd-icon { width: 100%; height: 100%; }
+.confirm p { font-size: 18px; }
+.pinpad { width: min(640px, 92vw); display: flex; gap: 26px; align-items: center; text-align: left; padding: 20px 24px; }
+.pin-side { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.pin-side p { margin: 4px 0; font-size: 18px; }
+.pin-dots { display: flex; gap: 12px; margin: 10px 0 4px; }
+.pin-dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .45); }
+.pin-dots i.on { background: #fff; border-color: #fff; }
+.pin-error { min-height: 22px; color: #ff7b8c; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.pinpad.has-error .pin-dots { animation: shake 360ms; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.pin-keys { display: grid; grid-template-columns: repeat(3, 76px); gap: 10px; }
+.pin-key {
+  height: 64px; border-radius: 18px; border: 0; font: inherit; font-size: 26px; font-weight: 700;
+  background: rgba(255, 255, 255, .08); color: #fff; display: flex; align-items: center; justify-content: center;
+}
+.pin-key:active { background: rgba(255, 255, 255, .2); }
+.pin-key .rd-icon { width: 28px; height: 28px; }
+.pin-key svg { width: 100%; height: 100%; fill: currentColor; }
+.pin-ok { background: #ff3d7f; }
+.pin-ok:disabled { opacity: .35; }

@@ -545,7 +545,10 @@ async def api_ha_delete(request):
 async def api_deck_pin(request):
     rd = _rd(request)
     data = await _json(request)
-    rd.pin.set(str(data.get("pin") or ""))
+    try:
+        rd.pin.set(str(data.get("pin") or ""))
+    except ValueError as exc:
+        raise web.HTTPBadRequest(text=str(exc)) from exc
     return web.json_response({"ok": True, "hasPin": rd.pin.configured})
 
 

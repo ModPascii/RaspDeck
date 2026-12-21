@@ -1,7 +1,8 @@
 // RaspDeck touch deck – runs fullscreen (Chromium kiosk) on the Raspberry Pi display.
 import {
   html, render, useEffect, useRef, useState, useCallback,
-  DeckGrid, DeckSurface, findTheme, loadMdi, Icon,
+  DeckGrid, DeckSurface, findTheme, loadMdi, Icon, sliderKey, sliderRange, sliderVertical, snapValue,
+  timerOf, timerElapsed, timerToggle, timerReset, timerFinish,
 } from '../shared/js/core.js';
 import { t, setLang } from '../shared/js/i18n.js';
 
@@ -42,6 +43,37 @@ function send(msg) {
   if (ws && wsOpen) ws.send(JSON.stringify(msg));
 }
 
+// ------------------------------------------------------------- sounds
+let audio = null;
+function unlockAudio() {
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+  } catch { /* no audio on this device */ }
+}
+function beep(times = 3) {
+  if (!audio) return;
+  try {
+    for (let i = 0; i < times; i++) {
+      const t0 = audio.currentTime + i * 0.32;
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.25);
+    }
+  } catch { /* ignore */ }
+}
+
+function allButtons(cfg) {
+  return (cfg?.profiles || []).flatMap((p) => p.pages.flatMap((pg) => pg.buttons.map((b) => ({ b, profile: p.id }))));
+}
+
 // ------------------------------------------------------------------ app
 function App() {
   const [conn, setConn] = useState('connecting');
@@ -57,6 +89,9 @@ function App() {
   const [sleeping, setSleeping] = useState(false);
   const [update, setUpdate] = useState(null);
   const [showOffline, setShowOffline] = useState(false);
+  const [confirmReq, setConfirmReq] = useState(null);
+  const [locals, setLocals] = useState({});
+  const [dragId, setDragId] = useState(null);
 
   const cfgRef = useRef(null);
   const viewRef = useRef(view);
@@ -66,6 +101,10 @@ function App() {
   const lastActivity = useRef(Date.now());
   const sleepingRef = useRef(false);
   const versionRef = useRef(null);
+  const statesRef = useRef(states);
+  const slideRef = useRef(null);
+  const localTimers = useRef({});
+  statesRef.current = states;
   cfgRef.current = config;
   viewRef.current = view;
   sleepingRef.current = sleeping;
@@ -131,12 +170,13 @@ function App() {
     if (next) setView({ profile: prof.id, page: next, dir });
   }, []);
 
-  const switchProfile = useCallback((pid) => {
+  const switchProfile = useCallback((pid, pageId) => {
     const cfg = cfgRef.current;
     const prof = cfg.profiles.find((p) => p.id === pid);
     if (!prof) return;
     historyRef.current = [];
-    setView({ profile: prof.id, page: prof.pages[0].id, dir: 1 });
+    const page = prof.pages.find((p) => p.id === pageId) || prof.pages[0];
+    setView({ profile: prof.id, page: page.id, dir: 1 });
   }, []);
 
   useEffect(() => {
@@ -182,6 +222,12 @@ function App() {
           });
           break;
         case 'feedback':
+          if (!msg.ok && msg.pin) {
+            // wrong PIN → ask again
+            const hit = allButtons(cfgRef.current).find((x) => x.b.id === msg.button);
+            if (hit) setConfirmReq({ b: hit.b, long: false, mode: 'pin', error: msg.error });
+            break;
+          }
           setFeedbacks((f) => ({ ...f, [msg.button]: msg.ok ? 'ok' : 'err' }));
           setTimeout(() => setFeedbacks((f) => {
             const n = { ...f };
@@ -191,9 +237,10 @@ function App() {
           if (!msg.ok && msg.error) showToast(msg.error, 'error');
           break;
         case 'nav':
-          wake();
-          if (msg.profile) switchProfile(msg.profile);
-          if (msg.page) navTo(msg.page);
+          // automatic profile switches (program on the PC) do not wake the screen
+          if (!msg.auto) wake();
+          if (msg.profile) switchProfile(msg.profile, msg.page);
+          else if (msg.page) navTo(msg.page);
           break;
         case 'pair':
           setPair(msg.pair);
@@ -248,13 +295,112 @@ function App() {
     return () => clearInterval(tm);
   }, [pair]);
 
+  // countdowns keep running on hidden pages – ring when one is over
+  useEffect(() => {
+    const tm = setInterval(() => {
+      for (const { b } of allButtons(cfgRef.current)) {
+        if (b.widget?.type !== 'timer' || b.widget.mode === 'stopwatch') continue;
+        const tmr = timerOf(b.id);
+        const duration = Math.max(1, Number(b.widget.seconds) || 300) * 1000;
+        if (tmr.running && timerElapsed(tmr) >= duration) {
+          timerFinish(b.id, duration);
+          wake();
+          beep(4);
+          setToast({ text: `⏰ ${b.label || t('Timer')} – ${t('abgelaufen')}`, level: 'info', id: Date.now() });
+        }
+      }
+    }, 400);
+    return () => clearInterval(tm);
+  }, []);
+
   // ------------------------------------------------ touch handling
-  const trigger = (b, long) => {
+  const run = (b, long, pin) => {
     const action = long ? b.longAction : b.action;
-    if (!action || action.type === 'none') return;
-    if (action.type === 'page') navTo(action.page);
-    else if (action.type === 'profile') switchProfile(action.profile);
-    else send({ type: 'press', button: b.id, profile: profile.id, long });
+    const toggle = !long && b.mode === 'toggle';
+    if (!toggle && (!action || action.type === 'none')) return;
+    // toggle buttons always go to the server: it knows which of the two actions is due
+    if (!toggle && action.type === 'page') navTo(action.page);
+    else if (!toggle && action.type === 'profile') switchProfile(action.profile);
+    else send({ type: 'press', button: b.id, profile: profile.id, long, ...(pin ? { pin } : {}) });
+  };
+
+  const trigger = (b, long) => {
+    if (b.widget?.type === 'timer') {
+      unlockAudio();
+      if (long) timerReset(b.id);
+      else timerToggle(b.id);
+      return;
+    }
+    const action = long ? b.longAction : b.action;
+    if ((!action || action.type === 'none') && b.mode !== 'toggle') return;
+    if (b.confirm === 'ask' || b.confirm === 'pin') {
+      setConfirmReq({ b, long, mode: b.confirm === 'pin' && cfgRef.current?.deck?.hasPin ? 'pin' : 'ask' });
+      return;
+    }
+    run(b, long);
+  };
+
+  // ------------------------------------------------ sliders
+  const holdLocal = (id, value, ms) => {
+    clearTimeout(localTimers.current[id]);
+    setLocals((l) => ({ ...l, [id]: value }));
+    if (ms) {
+      localTimers.current[id] = setTimeout(() => setLocals((l) => {
+        const n = { ...l };
+        delete n[id];
+        return n;
+      }), ms);
+    }
+  };
+
+  const sliderHandlers = (b) => {
+    const update = (e, final) => {
+      const sl = slideRef.current;
+      if (!sl || sl.id !== b.id) return;
+      const delta = sl.vertical ? (sl.y - e.clientY) / sl.size : (e.clientX - sl.x) / sl.size;
+      if (!sl.moved && Math.abs(delta * sl.size) < 4) return;
+      sl.moved = true;
+      const value = snapValue(sl.start + delta * (sl.range.hi - sl.range.lo) * 1.1, sl.range);
+      if (value !== sl.value) {
+        sl.value = value;
+        holdLocal(b.id, value, 0);
+      }
+      const now = Date.now();
+      if (sl.value !== sl.sent && (final || now - sl.sentAt > 70)) {
+        sl.sent = sl.value;
+        sl.sentAt = now;
+        send({ type: 'slide', button: b.id, profile: profile.id, value: sl.value });
+      }
+    };
+    const end = (e) => {
+      const sl = slideRef.current;
+      if (!sl || sl.id !== b.id) return;
+      update(e, true);
+      if (sl.value != null && sl.value !== sl.sent) send({ type: 'slide', button: b.id, profile: profile.id, value: sl.value });
+      if (sl.value != null) holdLocal(b.id, sl.value, 1800);
+      slideRef.current = null;
+      setDragId(null);
+    };
+    return {
+      onPointerDown: (e) => {
+        e.stopPropagation();
+        lastActivity.current = Date.now();
+        const el = e.currentTarget;
+        try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+        const rect = el.getBoundingClientRect();
+        const w = b.widget || {};
+        const vertical = sliderVertical(b);
+        const st = statesRef.current[sliderKey(w)];
+        const range = sliderRange(w, st);
+        const cur = locals[b.id] ?? (st?.value != null ? Number(st.value) : range.lo);
+        slideRef.current = { id: b.id, x: e.clientX, y: e.clientY, vertical, size: vertical ? rect.height : rect.width,
+          range, start: cur, value: null, sent: cur, sentAt: 0, moved: false };
+        setDragId(b.id);
+      },
+      onPointerMove: (e) => update(e, false),
+      onPointerUp: end,
+      onPointerCancel: end,
+    };
   };
 
   const cancelPress = () => {
@@ -264,12 +410,12 @@ function App() {
     setPressedId(null);
   };
 
-  const buttonHandlers = (b) => ({
+  const buttonHandlers = (b) => (b.widget?.type === 'slider' ? sliderHandlers(b) : {
     onPointerDown: (e) => {
       lastActivity.current = Date.now();
       const longMs = cfgRef.current?.deck?.longPressMs || 550;
       const p = { id: b.id, x: e.clientX, y: e.clientY, long: false };
-      if (b.longAction && b.longAction.type !== 'none') {
+      if ((b.longAction && b.longAction.type !== 'none') || b.widget?.type === 'timer') {
         p.timer = setTimeout(() => {
           p.long = true;
           setPressedId(null);
@@ -298,6 +444,7 @@ function App() {
 
   const onSurfaceDown = (e) => {
     lastActivity.current = Date.now();
+    unlockAudio();
     swipeRef.current = { x: e.clientX, y: e.clientY, t: Date.now() };
   };
   const onSurfaceUp = (e) => {
@@ -328,8 +475,8 @@ function App() {
         ${statusBar && html`<${StatusBar} profile=${profile} page=${page} runtime=${runtime}
           config=${config} lang=${lang} multiProfile=${profiles.length > 1} />`}
         <div class=${`deck-page dir-${view.dir < 0 ? 'back' : 'fwd'}`} key=${`${profile.id}/${page.id}`}>
-          <${DeckGrid} profile=${profile} page=${page} theme=${theme} states=${states} lang=${lang}
-            pressedId=${pressedId} feedbacks=${feedbacks} buttonHandlers=${buttonHandlers} />
+          <${DeckGrid} profile=${profile} page=${page} theme=${theme} states=${states} lang=${lang} locals=${locals}
+            pressedId=${pressedId} feedbacks=${feedbacks} buttonHandlers=${buttonHandlers} draggingId=${dragId} />
           ${page.buttons.length === 0 && html`<div class="empty-hint">
             <img src="/brand/raspdeck-mark.svg" alt="" />
             <strong>${t('Diese Seite ist noch leer')}</strong>
@@ -343,6 +490,10 @@ function App() {
       </div>
     <//>
     ${toast && html`<div class=${`toast toast-${toast.level}`} key=${toast.id}>${toast.text}</div>`}
+    ${confirmReq && confirmReq.mode === 'ask' && html`<${ConfirmOverlay} req=${confirmReq}
+      onCancel=${() => setConfirmReq(null)} onOk=${() => { setConfirmReq(null); run(confirmReq.b, confirmReq.long); }} />`}
+    ${confirmReq && confirmReq.mode === 'pin' && html`<${PinOverlay} req=${confirmReq} key=${`${confirmReq.b.id}-${confirmReq.error || ''}`}
+      onCancel=${() => setConfirmReq(null)} onOk=${(pin) => { setConfirmReq(null); run(confirmReq.b, confirmReq.long, pin); }} />`}
     ${info && html`<${InfoOverlay} info=${info} config=${config} runtime=${runtime} onClose=${() => setInfo(null)} />`}
     ${pair && html`<${PairOverlay} pair=${pair} onCancel=${() => send({ type: 'pairCancel', requestId: pair.requestId })} />`}
     ${busyUpdate && html`<${UpdateOverlay} update=${update} />`}
@@ -394,6 +545,46 @@ function SleepClock({ lang }) {
   return html`<div class="saver-clock">
     <div class="sc-time">${now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })}</div>
     <div class="sc-date">${now.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+  </div>`;
+}
+
+function ConfirmOverlay({ req, onCancel, onOk }) {
+  const { b } = req;
+  return html`<div class="modal-backdrop" onPointerDown=${(e) => e.stopPropagation()} onPointerUp=${(e) => e.stopPropagation()}>
+    <div class="modal confirm">
+      <div class="confirm-icon"><${Icon} icon=${b.icon?.value ? b.icon : { type: 'mdi', value: 'alert-outline' }} /></div>
+      <p><strong>${b.label || t('Aktion')}</strong><br />${t('Wirklich ausführen?')}</p>
+      <div class="modal-actions">
+        <button class="btn-ghost" onPointerUp=${onCancel}>${t('Abbrechen')}</button>
+        <button class="btn-primary" onPointerUp=${onOk}>${t('Ausführen')}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function PinOverlay({ req, onCancel, onOk }) {
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState(req.error || null);
+  const press = (k) => {
+    setError(null);
+    if (k === 'del') setPin((p) => p.slice(0, -1));
+    else if (k === 'ok') { if (pin.length >= 4) onOk(pin); }
+    else setPin((p) => (p.length < 8 ? p + k : p));
+  };
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'];
+  return html`<div class="modal-backdrop" onPointerDown=${(e) => e.stopPropagation()} onPointerUp=${(e) => e.stopPropagation()}>
+    <div class=${`modal pinpad${error ? ' has-error' : ''}`}>
+      <div class="pin-side">
+        <div class="modal-kicker">${t('PIN eingeben')}</div>
+        <p><strong>${req.b.label || t('Aktion')}</strong></p>
+        <div class="pin-dots">${Array.from({ length: Math.max(4, pin.length) }, (_, i) => html`<i class=${i < pin.length ? 'on' : ''}></i>`)}</div>
+        <div class="pin-error">${error || ''}</div>
+        <button class="btn-ghost" onPointerUp=${onCancel}>${t('Abbrechen')}</button>
+      </div>
+      <div class="pin-keys">${keys.map((k) => html`<button class=${`pin-key pin-${k}`} disabled=${k === 'ok' && pin.length < 4}
+        onPointerUp=${() => press(k)}>${k === 'del' ? html`<${Icon} icon=${{ type: 'mdi', value: 'backspace-outline' }} />`
+    : k === 'ok' ? html`<${Icon} icon=${{ type: 'mdi', value: 'check' }} />` : k}</button>`)}</div>
+    </div>
   </div>`;
 }
 

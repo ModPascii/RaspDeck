@@ -87,10 +87,11 @@ def slider_value(st: dict) -> dict:
         if v is None:
             return {}
         return {"value": v, "min": _float(attrs.get("min")) or 0, "max": _float(attrs.get("max")) or 100,
-                "step": _float(attrs.get("step")) or 1}
+                "step": _float(attrs.get("step")) or 1, "unit": attrs.get("unit_of_measurement") or ""}
     if domain == "climate" and _float(attrs.get("temperature")) is not None:
         return {"value": _float(attrs["temperature"]), "min": _float(attrs.get("min_temp")) or 7,
-                "max": _float(attrs.get("max_temp")) or 35, "step": _float(attrs.get("target_temp_step")) or 0.5}
+                "max": _float(attrs.get("max_temp")) or 35, "step": _float(attrs.get("target_temp_step")) or 0.5,
+                "unit": "°"}
     return {}
 
 

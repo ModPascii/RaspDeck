@@ -16,6 +16,10 @@ const EN = {
   'Tippen zum Aufwecken': 'Tap to wake',
   'Diese Seite ist noch leer': 'This page is still empty',
   'Lege Knöpfe in der RaspDeck-App auf deinem PC an.': 'Add buttons in the RaspDeck app on your PC.',
+  'Wirklich ausführen?': 'Run this now?',
+  'Ausführen': 'Run',
+  'PIN eingeben': 'Enter PIN',
+  'abgelaufen': 'time is up',
   // editor
   'Knöpfe': 'Buttons',
   'Designs': 'Themes',
