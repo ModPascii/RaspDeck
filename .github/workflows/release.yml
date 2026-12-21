@@ -86,6 +86,25 @@ jobs:
             desktop/dist/RaspDeck-Setup-*.exe
             desktop/dist/RaspDeck-Setup-*.exe.blockmap
             desktop/dist/latest.yml
+      # Microsoft-Store-Paket – nur wenn die Store-Identität als Repository-Variablen hinterlegt ist
+      # (siehe docs/STORE.md). Der Store signiert das Paket selbst; es landet nicht im GitHub-Release.
+      - name: Store-Paket bauen
+        if: ${{ vars.APPX_IDENTITY_NAME != '' }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          APPX_IDENTITY_NAME: ${{ vars.APPX_IDENTITY_NAME }}
+          APPX_PUBLISHER: ${{ vars.APPX_PUBLISHER }}
+          APPX_PUBLISHER_NAME: ${{ vars.APPX_PUBLISHER_NAME || 'ModPascii' }}
+        run: >-
+          npx electron-builder --win appx --publish never
+          "-c.appx.identityName=$env:APPX_IDENTITY_NAME"
+          "-c.appx.publisher=$env:APPX_PUBLISHER"
+          "-c.appx.publisherDisplayName=$env:APPX_PUBLISHER_NAME"
+      - uses: actions/upload-artifact@v4
+        if: ${{ vars.APPX_IDENTITY_NAME != '' }}
+        with:
+          name: microsoft-store
+          path: desktop/dist/RaspDeck-Store-*.appx
 
   publish:
     needs: [verify, pi, desktop]
@@ -103,6 +122,7 @@ jobs:
           TAG: ${{ needs.verify.outputs.tag }}
           PRERELEASE: ${{ needs.verify.outputs.prerelease }}
         run: |
+          rm -f out/*.appx   # Store-Paket geht an den Microsoft Store, nicht ins Release
           ls -la out
           cat > notes.md <<NOTES
           ## Installation

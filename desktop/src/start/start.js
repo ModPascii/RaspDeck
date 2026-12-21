@@ -88,9 +88,10 @@ function renderUpdate(u) {
     downloading: `Update ${u.version || ''} wird geladen${u.progress ? ` (${u.progress} %)` : ''} …`,
     downloaded: `Update ${u.version} bereit – wird beim Beenden installiert`,
     error: 'Update-Suche fehlgeschlagen',
+    store: 'Updates kommen automatisch über den Microsoft Store',
   }[u.state] || '';
   $('update-text').textContent = text;
-  $('update').hidden = !state?.packaged;
+  $('update').hidden = !state?.packaged || state?.store;
   $('update').disabled = u.state === 'checking' || u.state === 'downloading';
 }
 
@@ -98,6 +99,8 @@ async function refreshState() {
   state = await api.state();
   $('version').textContent = `v${state.version}`;
   $('autostart').checked = state.autostart;
+  // Store version: Windows manages the startup task (Settings → Apps → Startup)
+  $('autostart').closest('label').hidden = !!state.store;
   renderKnown();
   renderUpdate(state.update || {});
 }

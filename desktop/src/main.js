@@ -14,13 +14,15 @@ const APP_ID = 'io.github.modpascii.raspdeck';
 const START_PAGE = path.join(__dirname, 'start', 'index.html');
 const ICON = path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 const DEFAULT_PORT = 8080;
+// Installed from the Microsoft Store (MSIX/AppX): Windows updates the app and runs the startup task.
+const STORE = !!process.windowsStore;
 
 let win = null;
 let tray = null;
 let agent = null;
 let quitting = false;
 let updater = null;
-let updateState = { state: app.isPackaged ? 'idle' : 'dev', version: null };
+let updateState = { state: STORE ? 'store' : app.isPackaged ? 'idle' : 'dev', version: null };
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -222,24 +224,35 @@ function autostartEnabled() {
 }
 
 function setAutostart(on) {
+  if (STORE) return; // the package's startup task – switched in Windows settings → Apps → Startup
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!on, args: ['--hidden'] });
   settings.set({ autostart: !!on });
+}
+
+// The Store's startup task cannot pass --hidden: an app started right after logon goes to the tray.
+function startedAtLogin() {
+  if (process.argv.includes('--hidden')) return true;
+  return STORE && os.uptime() < 180;
 }
 
 function updateTray() {
   if (!tray) return;
   const label = statusLabel();
   tray.setToolTip(`RaspDeck – ${label.replace(/^● /, '')}`);
-  const updateItem = updateState.state === 'downloaded'
-    ? { label: `Update ${updateState.version} installieren`, click: () => installUpdate() }
-    : { label: 'Nach Updates suchen', enabled: app.isPackaged && updateState.state !== 'checking', click: () => checkUpdates(true) };
+  const updateItem = STORE ? { label: 'Updates über den Microsoft Store', enabled: false }
+    : updateState.state === 'downloaded'
+      ? { label: `Update ${updateState.version} installieren`, click: () => installUpdate() }
+      : { label: 'Nach Updates suchen', enabled: app.isPackaged && updateState.state !== 'checking', click: () => checkUpdates(true) };
+  const autostartItem = STORE
+    ? { label: 'Autostart einstellen …', click: () => shell.openExternal('ms-settings:startupapps') }
+    : { label: 'Mit Windows starten', type: 'checkbox', checked: app.isPackaged ? autostartEnabled() : !!settings.get().autostart, click: (item) => setAutostart(item.checked) };
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'RaspDeck öffnen', click: showWindow },
     { type: 'separator' },
     { label, enabled: false },
     { label: 'Deck wechseln …', click: () => { disconnect(); showWindow(); } },
     { type: 'separator' },
-    { label: 'Mit Windows starten', type: 'checkbox', checked: app.isPackaged ? autostartEnabled() : !!settings.get().autostart, click: (item) => setAutostart(item.checked) },
+    autostartItem,
     updateItem,
     { type: 'separator' },
     { label: 'Beenden', click: () => { quitting = true; app.quit(); } },
@@ -262,7 +275,7 @@ function setUpdateState(patch) {
 }
 
 function initUpdater() {
-  if (!app.isPackaged) return;
+  if (!app.isPackaged || STORE) return;
   try {
     ({ autoUpdater: updater } = require('electron-updater'));
   } catch {
@@ -353,7 +366,8 @@ ipcMain.handle('start:state', (e) => {
   return {
     version: app.getVersion(),
     packaged: app.isPackaged,
-    autostart: app.isPackaged ? autostartEnabled() : !!s.autostart,
+    store: STORE,
+    autostart: STORE || (app.isPackaged ? autostartEnabled() : !!s.autostart),
     platform: process.platform,
     decks: Object.values(s.decks).map((d) => ({ id: d.id, name: d.name, host: d.host, port: d.port, paired: !!d.token, lastSeen: d.lastSeen })),
     update: updateState,
@@ -420,7 +434,7 @@ app.whenReady().then(() => {
     settings.set({ firstRun: false });
     setAutostart(true);
   }
-  const hidden = process.argv.includes('--hidden');
+  const hidden = startedAtLogin();
   createTray();
   createWindow(!hidden);
   if (settings.currentDeck()) {

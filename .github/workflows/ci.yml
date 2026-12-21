@@ -66,8 +66,8 @@ jobs:
       - run: npm run check
       - name: Windows-Helfer testen (PowerShell + C#)
         run: node test/winhelper-selftest.js
-      - name: Installer bauen
-        run: npx electron-builder --win --publish never
+      - name: Installer und Store-Paket bauen
+        run: npx electron-builder --win nsis appx --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - uses: actions/upload-artifact@v4
@@ -75,5 +75,6 @@ jobs:
           name: raspdeck-windows
           path: |
             desktop/dist/RaspDeck-Setup-*.exe
+            desktop/dist/RaspDeck-Store-*.appx
             desktop/dist/latest.yml
           retention-days: 14
