@@ -382,7 +382,7 @@ function StatusBar({ profile, page, runtime, config, lang, multiProfile }) {
 function SleepClock({ lang }) {
   const now = useClock(1000);
   const loc = lang === 'en' ? 'en-GB' : 'de-DE';
-  return html`<div class="sleep-clock">
+  return html`<div class="saver-clock">
     <div class="sc-time">${now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })}</div>
     <div class="sc-date">${now.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
   </div>`;

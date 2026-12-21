@@ -156,11 +156,16 @@ html.kiosk, html.kiosk * { cursor: none !important; }
 .progress div { height: 100%; background: linear-gradient(90deg, #ff3d7f, #ff8db6); transition: width 300ms; }
 
 /* screensaver */
+/* The overlay itself never moves (it must cover the whole display); only the clock
+   drifts slowly to protect the panel from burn-in. */
 .sleep { position: fixed; inset: 0; z-index: 80; }
-.sleep-off { background: #000; }
+.sleep-off, .sleep-clock { background: #000; }
 .sleep-dim { background: rgba(0, 0, 0, .35); }
-.sleep-clock-wrap, .sleep-clock { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.sleep-clock { background: #000; color: #d8dae6; font-family: 'Inter', sans-serif; animation: drift 120s ease-in-out infinite alternate; }
+.saver-clock {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #d8dae6; font-family: 'Inter', sans-serif; pointer-events: none;
+  animation: drift 120s ease-in-out infinite alternate;
+}
 .sc-time { font-size: 150px; font-weight: 300; letter-spacing: -.04em; font-variant-numeric: tabular-nums; line-height: 1; }
 .sc-date { font-size: 22px; opacity: .55; margin-top: 10px; font-weight: 500; }
 @keyframes drift { from { transform: translate(-20px, -12px); } to { transform: translate(20px, 12px); } }
