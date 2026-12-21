@@ -30,8 +30,11 @@ const XDO_KEYS = { ctrl: 'ctrl', shift: 'shift', alt: 'alt', win: 'super', esc: 
   backspace: 'BackSpace', delete: 'Delete', pageup: 'Prior', pagedown: 'Next', printscreen: 'Print' };
 
 // ------------------------------------------------------ Windows helper
-class WinInput {
-  constructor() {
+// Long-running PowerShell process (see winhelper.ps1). Two instances: one injects input,
+// the other reads the PC state, so a slow state poll never delays a key press.
+class WinHelper {
+  constructor(name) {
+    this.name = name;
     this.proc = null;
     this.pending = new Map();
     this.seq = 0;
@@ -54,7 +57,7 @@ class WinInput {
         '-File', this.scriptPath()], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
       this.proc = proc;
       const rl = readline.createInterface({ input: proc.stdout });
-      const timeout = setTimeout(() => reject(new Error('PowerShell-Helfer startet nicht')), 15000);
+      const timeout = setTimeout(() => reject(new Error('PowerShell-Helfer startet nicht')), 20000);
       rl.on('line', (line) => {
         let msg;
         try { msg = JSON.parse(line.trim()); } catch { return; }
@@ -66,14 +69,19 @@ class WinInput {
         const p = this.pending.get(msg.id);
         if (!p) return;
         this.pending.delete(msg.id);
-        if (msg.ok) p.resolve();
-        else p.reject(new Error(msg.error || 'Eingabe fehlgeschlagen'));
+        clearTimeout(p.timer);
+        if (msg.ok) p.resolve(msg.result ?? undefined);
+        else p.reject(new Error(msg.error || 'Befehl fehlgeschlagen'));
       });
       let stderr = '';
-      proc.stderr.on('data', (d) => { stderr += d.toString(); });
+      proc.stderr.on('data', (d) => { stderr = (stderr + d.toString()).slice(-2000); });
+      proc.on('error', (e) => reject(e));
       proc.on('exit', () => {
         clearTimeout(timeout);
-        for (const p of this.pending.values()) p.reject(new Error(`Helfer beendet ${stderr.slice(-200)}`));
+        for (const p of this.pending.values()) {
+          clearTimeout(p.timer);
+          p.reject(new Error(`Helfer beendet ${stderr.slice(-200)}`));
+        }
         this.pending.clear();
         this.proc = null;
         this.ready = null;
@@ -83,18 +91,18 @@ class WinInput {
     return this.ready;
   }
 
-  async send(cmd) {
+  async send(cmd, timeoutMs = 10000) {
     await this.start();
     const id = ++this.seq;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.proc.stdin.write(`${JSON.stringify({ ...cmd, id })}\n`);
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         if (this.pending.has(id)) {
           this.pending.delete(id);
-          reject(new Error('Zeitüberschreitung bei der Tastatureingabe'));
+          reject(new Error('Zeitüberschreitung beim Windows-Helfer'));
         }
-      }, 10000);
+      }, timeoutMs);
+      this.pending.set(id, { resolve, reject, timer });
+      this.proc.stdin.write(`${JSON.stringify({ ...cmd, id })}\n`);
     });
   }
 
@@ -103,13 +111,17 @@ class WinInput {
   }
 }
 
-const win = process.platform === 'win32' ? new WinInput() : null;
+const isWin = process.platform === 'win32';
+const win = isWin ? new WinHelper('input') : null;
+const winState = isWin ? new WinHelper('state') : null;
 
 function run(cmd, args) {
   return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, { stdio: 'ignore' });
+    const p = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'ignore'] });
+    let out = '';
+    p.stdout.on('data', (d) => { out += d.toString(); });
     p.on('error', (e) => reject(new Error(e.code === 'ENOENT' ? `${cmd} ist nicht installiert` : e.message)));
-    p.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} beendet mit ${code}`))));
+    p.on('exit', (code) => (code === 0 ? resolve(out) : reject(new Error(`${cmd} beendet mit ${code}`))));
   });
 }
 
@@ -199,6 +211,50 @@ function command(cmd, showWindow) {
   });
 }
 
+// ------------------------------------------------------- volume & mute
+const clampPct = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+
+async function readVolume(flow) {
+  if (win) {
+    const st = await winState.send({ cmd: 'state' });
+    return flow === 1 ? st.micVolume : st.volume;
+  }
+  const out = await run('pactl', flow === 1 ? ['get-source-volume', '@DEFAULT_SOURCE@'] : ['get-sink-volume', '@DEFAULT_SINK@']);
+  const m = /(\d+)%/.exec(out);
+  return m ? Number(m[1]) : 50;
+}
+
+// {op:'volume', mode:'set'|'up'|'down', value, target:'speaker'|'mic'}
+async function volume(action) {
+  const flow = action.target === 'mic' ? 1 : 0;
+  const mode = action.mode || 'set';
+  let value = clampPct(action.value ?? 50);
+  if (mode === 'up' || mode === 'down') {
+    const step = Math.max(1, Math.min(50, Number(action.value) || 5));
+    const cur = await readVolume(flow);
+    value = clampPct((cur ?? 50) + (mode === 'up' ? step : -step));
+  }
+  if (win) return win.send({ cmd: 'volume', flow, value });
+  if (process.platform === 'linux') {
+    await run('pactl', flow === 1 ? ['set-source-volume', '@DEFAULT_SOURCE@', `${value}%`] : ['set-sink-volume', '@DEFAULT_SINK@', `${value}%`]);
+    return { volume: value };
+  }
+  throw new Error('Lautstärke wird auf diesem System nicht unterstützt');
+}
+
+// {op:'mute', target:'speaker'|'mic', mode:'toggle'|'mute'|'unmute'}
+async function mute(action) {
+  const flow = action.target === 'mic' ? 1 : 0;
+  const mode = ['mute', 'unmute'].includes(action.mode) ? action.mode : 'toggle';
+  if (win) return win.send({ cmd: 'mute', flow, mode });
+  if (process.platform === 'linux') {
+    const arg = mode === 'toggle' ? 'toggle' : mode === 'mute' ? '1' : '0';
+    await run('pactl', flow === 1 ? ['set-source-mute', '@DEFAULT_SOURCE@', arg] : ['set-sink-mute', '@DEFAULT_SINK@', arg]);
+    return undefined;
+  }
+  throw new Error('Stummschalten wird auf diesem System nicht unterstützt');
+}
+
 async function execute(action) {
   switch (action.op) {
     case 'hotkey': return hotkey(action.keys);
@@ -207,6 +263,8 @@ async function execute(action) {
     case 'launch': return launch(action.path, action.args);
     case 'url': return openUrl(action.url);
     case 'command': return command(action.command, action.showWindow);
+    case 'volume': return volume(action);
+    case 'mute': return mute(action);
     default: throw new Error(`Unbekannte PC-Aktion: ${action.op}`);
   }
 }
@@ -217,6 +275,7 @@ function warmUp() {
 
 function shutdown() {
   if (win) win.stop();
+  if (winState) winState.stop();
 }
 
-module.exports = { execute, warmUp, shutdown, VK, parseArgs };
+module.exports = { execute, warmUp, shutdown, VK, parseArgs, winState, WinHelper };

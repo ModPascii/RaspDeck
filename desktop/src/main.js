@@ -8,6 +8,7 @@ const settings = require('./settings');
 const { discover } = require('./discovery');
 const { Agent } = require('./agent');
 const pc = require('./pcactions');
+const { PcMonitor } = require('./pcstate');
 
 const APP_ID = 'io.github.modpascii.raspdeck';
 const START_PAGE = path.join(__dirname, 'start', 'index.html');
@@ -156,7 +157,8 @@ function startAgent() {
     updateTray();
     return;
   }
-  agent = new Agent({ host: deck.host, port: deck.port, token, version: app.getVersion(), execute: pc.execute });
+  agent = new Agent({ host: deck.host, port: deck.port, token, version: app.getVersion(), execute: pc.execute,
+    monitor: new PcMonitor() });
   agent.on('status', (s) => {
     if (s === 'unpaired') {
       settings.setToken(deck.id, null);

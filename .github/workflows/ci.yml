@@ -64,6 +64,8 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - run: npm run check
+      - name: Windows-Helfer testen (PowerShell + C#)
+        run: node test/winhelper-selftest.js
       - name: Installer bauen
         run: npx electron-builder --win --publish never
         env:
