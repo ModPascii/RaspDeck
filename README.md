@@ -100,7 +100,7 @@ Danach einmal `sudo reboot`. Optionen: `--port 8080`, `--user pi`, `--no-kiosk` 
 ### 2. Windows-App
 
 1. Lade **`RaspDeck-Setup-x.y.z.exe`** von der [Release-Seite](../../releases/latest) herunter und starte sie.
-   > Das Setup-Programm ist nicht signiert. Windows SmartScreen meldet deshalb „Der Computer wurde durch Windows geschützt“. Klicke auf **Weitere Informationen → Trotzdem ausführen**. Die Version aus dem Microsoft Store kommt ohne diese Warnung aus (Einrichtung siehe [docs/STORE.md](docs/STORE.md)).
+   > Das Setup-Programm ist nicht signiert. Windows SmartScreen meldet deshalb „Der Computer wurde durch Windows geschützt“. Klicke auf **Weitere Informationen → Trotzdem ausführen**.
 2. Die App findet dein Deck automatisch im Netzwerk. Alternativ gibst du die Adresse ein, z. B. `raspberrypi.local` oder `192.168.1.50:8080`.
 3. Klicke auf **Code auf dem Deck anzeigen** und gib den 6-stelligen Code vom Display ein. Fertig.
 
@@ -167,7 +167,7 @@ Unter **Knöpfe → Profil verwalten (⋯)** trägst du ein, bei welchen Program
 ## Updates
 
 - **Pi:** Unter **Gerät → Updates** im Editor, mit der Option *Updates automatisch installieren*. Vor dem Wechsel prüft RaspDeck die Prüfsumme. Startet die neue Version dreimal nicht, wird automatisch die vorherige wiederhergestellt.
-- **Windows-App:** Sie aktualisiert sich selbst und installiert neue Versionen beim Beenden. Über das Tray-Menü kannst du auch sofort suchen. Die Store-Version aktualisiert der Microsoft Store.
+- **Windows-App:** Sie aktualisiert sich selbst und installiert neue Versionen beim Beenden. Über das Tray-Menü kannst du auch sofort suchen.
 
 ## Fehlerbehebung
 
@@ -214,7 +214,7 @@ python tools/bump_version.py 0.2.0
 git commit -am "Version 0.2.0" && git tag v0.2.0 && git push --follow-tags
 ```
 
-Der Workflow *Release* testet, baut das Pi-Paket und den Windows-Installer und veröffentlicht beides als GitHub-Release. Decks und Apps finden das Update danach von selbst. Versionen mit Bindestrich (`0.2.0-beta.1`) erscheinen als Vorabversion. Ist die Store-Identität hinterlegt, entsteht zusätzlich das Microsoft-Store-Paket als Workflow-Artefakt ([docs/STORE.md](docs/STORE.md)).
+Der Workflow *Release* testet, baut das Pi-Paket und den Windows-Installer und veröffentlicht beides als GitHub-Release. Decks und Apps finden das Update danach von selbst. Versionen mit Bindestrich (`0.2.0-beta.1`) erscheinen als Vorabversion.
 
 ## Lizenz
 

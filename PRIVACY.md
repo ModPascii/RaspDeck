@@ -17,8 +17,7 @@ keine Nutzungsstatistik, keine Werbung, keine Tracker und kein Benutzerkonto.
   - CPU-, Arbeitsspeicher- und Grafikkarten-Auslastung
   - Name und Titel des Programms im Vordergrund, für den automatischen Profilwechsel
 - Sie führt Aktionen aus, die du selbst im Editor angelegt hast, z. B. Tastenkürzel, Programme oder Befehle.
-- Die Version aus dem Setup-Programm fragt bei GitHub (github.com) nach Updates. Die Store-Version
-  bekommt Updates über den Microsoft Store.
+- Sie fragt bei GitHub (github.com) nach Updates.
 
 ## Was der Raspberry Pi tut
 
