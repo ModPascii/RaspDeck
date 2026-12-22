@@ -12,7 +12,7 @@
     "start": "electron .",
     "dist": "electron-builder --win --publish never",
     "release": "electron-builder --win --publish always",
-    "check": "node test/ascii-check.js && node --check src/main.js && node --check src/agent.js && node --check src/pcactions.js && node --check src/pcstate.js && node --check src/settings.js && node --check src/discovery.js && node --check src/preload.js && node --check src/start/start.js"
+    "check": "node test/ascii-check.js && node --check src/main.js && node --check src/agent.js && node --check src/pcactions.js && node --check src/pcstate.js && node --check src/display.js && node --check src/displaysetup.js && node --check src/display/capture.js && node --check src/display/preload.js && node --check src/settings.js && node --check src/discovery.js && node --check src/preload.js && node --check src/start/start.js"
   },
   "dependencies": {
     "bonjour-service": "^1.4.4",

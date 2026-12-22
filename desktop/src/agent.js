@@ -5,9 +5,9 @@ const os = require('os');
 const WebSocket = require('ws');
 
 class Agent extends EventEmitter {
-  constructor({ host, port, token, version, execute, monitor }) {
+  constructor({ host, port, token, version, execute, monitor, display }) {
     super();
-    Object.assign(this, { host, port, token, version, execute, monitor });
+    Object.assign(this, { host, port, token, version, execute, monitor, display });
     this.lastState = null;
     this.lastCover = undefined;
     this.cover = undefined;
@@ -20,6 +20,12 @@ class Agent extends EventEmitter {
       };
       monitor.on('state', this.onState);
       monitor.on('focus', this.onFocus);
+    }
+    if (display) {
+      this.onSignal = (m) => this.sendJson({ type: 'display', op: 'signal', ...m });
+      this.onEnded = (m) => this.sendJson({ type: 'display', op: 'ended', ...m });
+      display.on('signal', this.onSignal);
+      display.on('ended', this.onEnded);
     }
     this.status = 'offline';
     this.ws = null;
@@ -65,9 +71,41 @@ class Agent extends EventEmitter {
     if (this.monitor) this.monitor.pollSoon();
   }
 
+  // Second screen: requests from the deck (start/stop), WebRTC signalling and touches.
+  async onDisplay(msg) {
+    const { display } = this;
+    if (!display) return;
+    if (msg.op === 'signal') {
+      display.signal(msg.session, msg.data);
+    } else if (msg.op === 'input') {
+      display.input(msg.session, msg);
+    } else if (msg.op === 'start') {
+      let reply;
+      try {
+        reply = { ok: true, result: await display.start(msg) };
+      } catch (err) {
+        reply = { ok: false, error: String(err?.message || err) };
+        this.reportDisplay();
+      }
+      this.sendJson({ type: 'result', id: msg.id, ...reply });
+    } else if (msg.op === 'stop') {
+      await display.stop();
+    }
+  }
+
+  /** ready | missing (driver not installed) | unsupported */
+  async reportDisplay() {
+    if (this.display) this.sendJson({ type: 'display', op: 'status', status: await this.display.status() });
+  }
+
   stop() {
     this.stopped = true;
     clearTimeout(this.timer);
+    if (this.display) {
+      this.display.stop();
+      this.display.off('signal', this.onSignal);
+      this.display.off('ended', this.onEnded);
+    }
     if (this.monitor) {
       this.monitor.stop();
       this.monitor.off('state', this.onState);
@@ -92,7 +130,8 @@ class Agent extends EventEmitter {
       this.failures = 0;
       this.setStatus('connected');
       ws.send(JSON.stringify({ type: 'hello', name: os.hostname(), platform: process.platform, version: this.version,
-        features: ['pcstate', 'focus'] }));
+        features: ['pcstate', 'focus', ...(this.display ? ['display'] : [])] }));
+      this.reportDisplay();
       this.lastState = null;
       this.lastCover = undefined;
       if (this.monitor) this.monitor.start();
@@ -108,6 +147,7 @@ class Agent extends EventEmitter {
     ws.on('close', (code) => {
       this.ws = null;
       if (this.monitor) this.monitor.stop();
+      if (this.display) this.display.stop();
       if (code === 4001) {
         this.stopped = true;
         this.setStatus('unpaired');
@@ -128,6 +168,10 @@ class Agent extends EventEmitter {
     try { msg = JSON.parse(raw.toString()); } catch { return; }
     if (msg.type === 'resync') {
       this.resync();
+      return;
+    }
+    if (msg.type === 'display') {
+      this.onDisplay(msg);
       return;
     }
     if (msg.type !== 'pc') return;

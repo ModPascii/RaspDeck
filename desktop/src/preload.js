@@ -10,6 +10,9 @@ contextBridge.exposeInMainWorld('raspdeckDesktop', {
   saveToken: (deckId, token) => ipcRenderer.invoke('token:save', deckId, token),
   pickFile: () => ipcRenderer.invoke('dialog:pickFile'),
   disconnect: () => ipcRenderer.invoke('deck:disconnect'),
+  displayStatus: () => ipcRenderer.invoke('display:status'),
+  displayInstall: () => ipcRenderer.invoke('display:install'),
+  displayUninstall: () => ipcRenderer.invoke('display:uninstall'),
 });
 
 // Only the local start page (file://) may discover and switch decks.

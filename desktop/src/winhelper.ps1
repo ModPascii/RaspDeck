@@ -7,6 +7,8 @@
 #   {"id":5,"cmd":"mute","flow":1,"mode":"toggle"}   mute | unmute | toggle
 #   {"id":6,"cmd":"state","media":true,"gpu":true}   volume, mute, foreground app, GPU load, now playing
 #   {"id":7,"cmd":"selftest"}                        used by CI
+#   {"id":8,"cmd":"display","op":"info"}             virtual second screen: info | attach (modes) | detach
+#   {"id":9,"cmd":"pointer","kind":"down","x":0.5,"y":0.5}   touch on it: down | move | up | wheel (dy)
 $ErrorActionPreference = 'Stop'
 [Console]::InputEncoding = [System.Text.Encoding]::UTF8
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -99,6 +101,221 @@ public static class RaspDeckInput {
             if (c == '\n') { Send(new INPUT[] { Key(0x0D, false), Key(0x0D, true) }); continue; }
             Send(new INPUT[] { Uni(c, false), Uni(c, true) });
             Thread.Sleep(2);
+        }
+    }
+
+    public static void Mouse(uint flags, int data) {
+        INPUT i = new INPUT();
+        i.type = 0;
+        i.U.mi.dwFlags = flags;
+        i.U.mi.mouseData = unchecked((uint)data);
+        Send(new INPUT[] { i });
+    }
+}
+
+// The virtual second screen: attach it to the desktop while the deck shows it, detach it
+// afterwards (no administrator rights needed), and turn touches on the deck into mouse input.
+public static class RaspDeckDisplay {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct DISPLAY_DEVICE {
+        public int cb;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceString;
+        public uint StateFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceID;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceKey;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct DEVMODE {
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+        public ushort dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra;
+        public uint dmFields;
+        public int dmPositionX, dmPositionY;
+        public uint dmDisplayOrientation, dmDisplayFixedOutput;
+        public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+        public ushort dmLogPixels;
+        public uint dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;
+        public uint dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;
+    }
+
+    [StructLayout(LayoutKind.Sequential)] struct POINT { public int X; public int Y; }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplayDevicesW(string device, uint num, ref DISPLAY_DEVICE dd, uint flags);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettingsW(string device, int mode, ref DEVMODE dm);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettingsExW(string device, ref DEVMODE dm, IntPtr hwnd, uint flags, IntPtr param);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "ChangeDisplaySettingsExW")] static extern int ApplyDisplaySettings(string device, IntPtr dm, IntPtr hwnd, uint flags, IntPtr param);
+    [DllImport("user32.dll")] static extern int SetDisplayConfig(uint paths, IntPtr path, uint modes, IntPtr mode, uint flags);
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr ctx);
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+
+    const uint ACTIVE = 1, PRIMARY = 4;
+    const uint UPDATEREGISTRY = 0x1, NORESET = 0x10000000;
+    const uint F_POSITION = 0x20, F_WIDTH = 0x80000, F_HEIGHT = 0x100000, F_FREQ = 0x400000;
+
+    static bool haveSaved;
+    static POINT saved;
+    static bool isDown;
+    static int[] rect;
+
+    static DEVMODE NewMode() {
+        DEVMODE dm = new DEVMODE();
+        dm.dmSize = (ushort)Marshal.SizeOf(typeof(DEVMODE));
+        return dm;
+    }
+
+    static List<DISPLAY_DEVICE> Devices() {
+        List<DISPLAY_DEVICE> list = new List<DISPLAY_DEVICE>();
+        for (uint i = 0; ; i++) {
+            DISPLAY_DEVICE dd = new DISPLAY_DEVICE();
+            dd.cb = Marshal.SizeOf(typeof(DISPLAY_DEVICE));
+            if (!EnumDisplayDevicesW(null, i, ref dd, 0)) return list;
+            list.Add(dd);
+        }
+    }
+
+    static bool IsOurs(DISPLAY_DEVICE d) {
+        return (d.DeviceID ?? "").IndexOf("MttVDD", StringComparison.OrdinalIgnoreCase) >= 0
+            || (d.DeviceString ?? "").IndexOf("Virtual Display Driver", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    static bool Find(out DISPLAY_DEVICE found) {
+        found = new DISPLAY_DEVICE();
+        bool any = false;
+        foreach (DISPLAY_DEVICE d in Devices()) {
+            if (!IsOurs(d)) continue;
+            if (!any || (d.StateFlags & ACTIVE) != 0) found = d;
+            any = true;
+            if ((d.StateFlags & ACTIVE) != 0) break;
+        }
+        return any;
+    }
+
+    // null = no driver, else [active, primary, x, y, width, height]
+    public static int[] Info() {
+        DISPLAY_DEVICE d;
+        if (!Find(out d)) return null;
+        bool active = (d.StateFlags & ACTIVE) != 0;
+        DEVMODE dm = NewMode();
+        if (!active || !EnumDisplaySettingsW(d.DeviceName, -1, ref dm)) return new int[] { 0, 0, 0, 0, 0, 0 };
+        return new int[] { 1, (d.StateFlags & PRIMARY) != 0 ? 1 : 0, dm.dmPositionX, dm.dmPositionY, (int)dm.dmPelsWidth, (int)dm.dmPelsHeight };
+    }
+
+    // all screens, for CI and troubleshooting
+    public static string[] Describe() {
+        List<string> list = new List<string>();
+        foreach (DISPLAY_DEVICE d in Devices()) list.Add(d.DeviceName + "|" + d.DeviceString + "|" + d.DeviceID + "|" + d.StateFlags);
+        return list.ToArray();
+    }
+
+    static Dictionary<long, bool> Modes(string device) {
+        Dictionary<long, bool> modes = new Dictionary<long, bool>();
+        DEVMODE dm = NewMode();
+        for (int i = 0; EnumDisplaySettingsW(device, i, ref dm); i++) modes[((long)dm.dmPelsWidth << 32) | dm.dmPelsHeight] = true;
+        return modes;
+    }
+
+    static int Apply(string device, int x, int y, int w, int h) {
+        DEVMODE dm = NewMode();
+        dm.dmFields = F_POSITION | F_WIDTH | F_HEIGHT;
+        dm.dmPositionX = x;
+        dm.dmPositionY = y;
+        dm.dmPelsWidth = (uint)w;
+        dm.dmPelsHeight = (uint)h;
+        int r = ChangeDisplaySettingsExW(device, ref dm, IntPtr.Zero, UPDATEREGISTRY | NORESET, IntPtr.Zero);
+        if (r != 0) return r;
+        return ApplyDisplaySettings(null, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero);
+    }
+
+    static bool WaitActive(bool active, int ms) {
+        for (int t = 0; t <= ms; t += 100) {
+            int[] i = Info();
+            if (i != null && (i[0] == 1) == active) return true;
+            Thread.Sleep(100);
+        }
+        return false;
+    }
+
+    // sizes = w1, h1, w2, h2, ... in order of preference
+    public static int[] Attach(int[] sizes) {
+        DISPLAY_DEVICE d;
+        if (!Find(out d)) throw new Exception("Der Bildschirm-Treiber ist nicht installiert");
+        int[] now = Info();
+        if (now[0] == 0) {
+            // Windows only lists the modes of a screen that has been active before - switch it on first.
+            if (Modes(d.DeviceName).Count == 0) {
+                SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, 0x80 | 0x4);
+                WaitActive(true, 4000);
+                Find(out d);
+                now = Info();
+            }
+        }
+        Dictionary<long, bool> modes = Modes(d.DeviceName);
+        int w = 0, h = 0;
+        for (int i = 0; i + 1 < sizes.Length; i += 2) {
+            if (modes.ContainsKey(((long)sizes[i] << 32) | (uint)sizes[i + 1])) { w = sizes[i]; h = sizes[i + 1]; break; }
+        }
+        if (w == 0) {
+            if (now[0] == 1) { rect = now; return now; }
+            throw new Exception("Keine passende Aufl\u00f6sung gefunden");
+        }
+        if (now[0] != 1 || now[4] != w || now[5] != h) {
+            int x = 0, y = 0;
+            if (now[0] == 1) { x = now[2]; y = now[3]; }
+            else {
+                foreach (DISPLAY_DEVICE o in Devices()) {
+                    if (IsOurs(o) || (o.StateFlags & ACTIVE) == 0) continue;
+                    DEVMODE dm = NewMode();
+                    if (EnumDisplaySettingsW(o.DeviceName, -1, ref dm)) x = Math.Max(x, dm.dmPositionX + (int)dm.dmPelsWidth);
+                }
+            }
+            int r = Apply(d.DeviceName, x, y, w, h);
+            if (r != 0) throw new Exception("Windows konnte den Bildschirm nicht einschalten (" + r + ")");
+            if (!WaitActive(true, 5000)) throw new Exception("Windows hat den Bildschirm nicht eingeschaltet");
+        }
+        rect = Info();
+        return rect;
+    }
+
+    public static bool Detach() {
+        Release();
+        rect = null;
+        DISPLAY_DEVICE d;
+        if (!Find(out d)) return true;
+        int[] now = Info();
+        if (now[0] == 0) return true;
+        if (now[1] == 1) return false;  // main screen (no other monitor connected): never switch it off
+        return Apply(d.DeviceName, 0, 0, 0, 0) == 0 && WaitActive(false, 3000);
+    }
+
+    static void Release() {
+        if (isDown) RaspDeckInput.Mouse(0x0004, 0);
+        isDown = false;
+        haveSaved = false;
+    }
+
+    // x, y = 0..1 on the virtual screen. The cursor returns to where it was after each touch.
+    public static void Pointer(string kind, double x, double y, int delta) {
+        if (rect == null || rect[0] == 0) throw new Exception("Der zweite Bildschirm ist nicht aktiv");
+        IntPtr old = IntPtr.Zero;
+        try { old = SetThreadDpiAwarenessContext(new IntPtr(-4)); } catch (EntryPointNotFoundException) { }
+        try {
+            int px = rect[2] + (int)Math.Min(rect[4] - 1, Math.Max(0, x * rect[4]));
+            int py = rect[3] + (int)Math.Min(rect[5] - 1, Math.Max(0, y * rect[5]));
+            if (!haveSaved && kind != "up") haveSaved = GetCursorPos(out saved);
+            SetCursorPos(px, py);
+            if (kind == "down") { Thread.Sleep(15); RaspDeckInput.Mouse(0x0002, 0); isDown = true; }
+            else if (kind == "wheel") { RaspDeckInput.Mouse(0x0800, delta); }
+            else if (kind == "up") {
+                if (isDown) { Thread.Sleep(15); RaspDeckInput.Mouse(0x0004, 0); isDown = false; }
+                Thread.Sleep(30);
+                if (haveSaved) SetCursorPos(saved.X, saved.Y);
+                haveSaved = false;
+            }
+        } finally {
+            if (old != IntPtr.Zero) SetThreadDpiAwarenessContext(old);
         }
     }
 }
@@ -435,6 +652,20 @@ function Get-State($m) {
     return $state
 }
 
+function Get-DisplayInfo($i) {
+    if ($null -eq $i) { return @{ installed = $false; active = $false } }
+    return @{ installed = $true; active = [bool]$i[0]; primary = [bool]$i[1]; x = $i[2]; y = $i[3]; width = $i[4]; height = $i[5] }
+}
+
+function Invoke-Display($m) {
+    switch ([string]$m.op) {
+        'attach' { return Get-DisplayInfo ([RaspDeckDisplay]::Attach([int[]]$m.modes)) }
+        'detach' { return @{ detached = [RaspDeckDisplay]::Detach() } }
+        'list' { return @{ screens = [RaspDeckDisplay]::Describe() } }
+        default { return Get-DisplayInfo ([RaspDeckDisplay]::Info()) }
+    }
+}
+
 function Get-Flow($m) {
     if (@('1', 'mic') -contains [string]$m.flow) { return 1 }
     return 0
@@ -465,6 +696,8 @@ while ($true) {
                 if ($r) { $result = @{ volume = $r[0]; muted = [bool]$r[1] } }
             }
             'state' { $result = Get-State $m }
+            'display' { $result = Invoke-Display $m }
+            'pointer' { [RaspDeckDisplay]::Pointer([string]$m.kind, [double]$m.x, [double]$m.y, [int]$m.dy) }
             'selftest' {
                 $s = Get-State ([pscustomobject]@{ gpu = $true; media = $true })
                 $result = @{ state = $s; mediaError = $script:mediaError }

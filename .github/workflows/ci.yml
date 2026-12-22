@@ -66,6 +66,26 @@ jobs:
       - run: npm run check
       - name: Windows-Helfer testen (PowerShell + C#)
         run: node test/winhelper-selftest.js
+      - name: Zweiter Bildschirm mit echtem Treiber testen
+        # Nur hier: dem Herausgeber vorab vertrauen, weil niemand die Windows-Rückfrage bestätigen kann.
+        shell: pwsh
+        run: |
+          $sig = Get-AuthenticodeSignature src/driver/MttVDD.cat
+          $sig | Format-List Status, StatusMessage, SignerCertificate
+          if ($sig.Status -ne 'Valid') { throw 'Treiber-Signatur ist nicht gültig' }
+          $store = [System.Security.Cryptography.X509Certificates.X509Store]::new('TrustedPublisher', 'LocalMachine')
+          $store.Open('ReadWrite'); $store.Add($sig.SignerCertificate); $store.Close()
+          npx electron test/display-e2e.js | Out-Host
+          exit $LASTEXITCODE
+        env:
+          E2E_SHOT: ${{ runner.temp }}/zweiter-bildschirm.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zweiter-bildschirm-test
+          path: ${{ runner.temp }}/zweiter-bildschirm.jpg
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Installer bauen
         run: npx electron-builder --win --publish never
         env:
