@@ -525,6 +525,14 @@ function ButtonInspector({ button: b, prof, page }) {
     // media, weather and calendar want room: grow when there is space next to / below the button
     if (WIDE_WIDGETS.includes(v) && x.w === 1 && fits(page, prof.grid, { x: x.x, y: x.y, w: 2, h: x.h }, x.id)) x.w = 2;
     if (v === 'calendar' && x.h === 1 && fits(page, prof.grid, { x: x.x, y: x.y, w: x.w, h: 2 }, x.id)) x.h = 2;
+    if (v === 'display') {
+      // a picture needs room: take the largest usual size that is free
+      const size = [[3, 3], [3, 2], [2, 2], [2, 1]].find(([w, h]) => w * h > x.w * x.h && fits(page, prof.grid, { x: x.x, y: x.y, w, h }, x.id));
+      if (size) [x.w, x.h] = size;
+      delete x.action;
+      delete x.longAction;
+      delete x.confirm;
+    }
     if (v === 'media' && (!x.action || x.action.type === 'none')) x.action = { type: 'pc', op: 'media', media: 'playpause' };
     if (v === 'slider' && (!x.action || x.action.type === 'none')) {
       const w = x.widget;
@@ -554,7 +562,7 @@ function ButtonInspector({ button: b, prof, page }) {
     <div class="insp-head">
       <${IconPreview} icon=${b.icon} color=${style.iconColor} />
       <div class="grow"><div class="insp-kicker">Knopf · ${b.w}×${b.h}</div><h2>${b.label || (wtype !== 'button' && WIDGET_TYPES.find((x) => x.value === wtype)?.label) || '(ohne Beschriftung)'}</h2></div>
-      <${IconButton} icon="play-circle-outline" title="Testen (führt die Aktion aus)" onClick=${() => testAction(b.action)} />
+      <${IconButton} icon="play-circle-outline" title="Testen (führt die Aktion aus)" disabled=${wtype === 'display'} onClick=${() => testAction(b.action)} />
       <${IconButton} icon="content-copy" title="Duplizieren (Strg+D)" onClick=${() => duplicate(b)} />
       <${IconButton} icon="delete-outline" danger title="Löschen (Entf)" onClick=${() => removeButton(b.id)} />
     </div>
@@ -589,7 +597,7 @@ function ButtonInspector({ button: b, prof, page }) {
       <${ToggleSettings} b=${b} up=${up} onPickIcon=${() => setPicker('icon2')} />
     <//>`}
 
-    ${wtype !== 'slider' && html`<${Section} title="Lang drücken" icon="gesture-tap-hold" open=${hasLong}>
+    ${wtype !== 'slider' && wtype !== 'display' && html`<${Section} title="Lang drücken" icon="gesture-tap-hold" open=${hasLong}>
       ${wtype === 'timer' ? html`<p class="hint">Beim Timer setzt langes Drücken die Zeit zurück.</p>` : html`
       <${Toggle} label="Eigene Aktion beim langen Drücken" value=${hasLong}
         onChange=${(v) => up((x) => { if (v) x.longAction = { type: 'page', page: '__home' }; else delete x.longAction; })} />
@@ -633,7 +641,7 @@ function ButtonInspector({ button: b, prof, page }) {
       ${statusSource === 'pc' && html`<${Field} label="Wert"><${Select} value=${b.status?.key || 'mic'}
         onChange=${(v) => up((x) => { x.status = { source: 'pc', key: v }; })} options=${[
           { value: 'mic', label: 'Mikrofon stumm' }, { value: 'mute', label: 'Lautsprecher stumm' }, { value: 'volume', label: 'Lautstärke' },
-          { value: 'media', label: 'Wiedergabe läuft' }, { value: 'load', label: 'CPU-Auslastung' }]} /><//>`}
+          { value: 'media', label: 'Wiedergabe läuft' }, { value: 'load', label: 'CPU-Auslastung' }, { value: 'display', label: 'Zweiter Bildschirm aktiv' }]} /><//>`}
       <${Toggle} label="Wert unter der Beschriftung anzeigen" hint="z. B. „An“, „65 %“, „21,4 °C“" value=${style.showState} onChange=${(v) => setStyle({ showState: v || null })} />
       <${Toggle} label="Hervorheben, wenn eingeschaltet" value=${style.highlight !== false} onChange=${(v) => setStyle({ highlight: v ? null : false })} />
       <${Toggle} label="Helligkeitsbalken" value=${style.showBar !== false} onChange=${(v) => setStyle({ showBar: v ? null : false })} />

@@ -12,8 +12,8 @@ from typing import Any, Awaitable, Callable
 
 log = logging.getLogger(__name__)
 
-PC_KEYS = ("volume", "mute", "mic", "media", "load")
-WIDGET_KEYS = {"media": "pc:media", "pcload": "pc:load", "weather": "weather", "calendar": "calendar"}
+PC_KEYS = ("volume", "mute", "mic", "media", "load", "display")
+WIDGET_KEYS = {"media": "pc:media", "pcload": "pc:load", "display": "pc:display", "weather": "weather", "calendar": "calendar"}
 MEDIA_KEYS = {"playpause": "pc:media", "mute": "pc:mute", "volup": "pc:volume", "voldown": "pc:volume"}
 
 
@@ -34,6 +34,8 @@ def action_key(action: dict | None) -> str | None:
             return "pc:mic" if a.get("target") == "mic" else "pc:volume"
         if op == "mute":
             return "pc:mic" if a.get("target") == "mic" else "pc:mute"
+        if op == "display":
+            return "pc:display"
     if t == "deck" and str(op or "").startswith("brightness"):
         return "deck:brightness"
     return None

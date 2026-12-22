@@ -255,6 +255,25 @@ async function mute(action) {
   throw new Error('Stummschalten wird auf diesem System nicht unterstützt');
 }
 
+// Backend of the second screen (display.js). Linux has no virtual screen: there the main
+// screen is shared, which is enough to develop and test the rest.
+const linuxScreen = () => {
+  const { bounds } = require('electron').screen.getPrimaryDisplay();
+  return { installed: true, active: true, primary: true, ...bounds };
+};
+const secondScreen = {
+  info: async () => (win ? win.send({ cmd: 'display', op: 'info' }) : process.platform === 'linux' ? linuxScreen() : null),
+  attach: async (modes) => (win ? win.send({ cmd: 'display', op: 'attach', modes: modes.flat() }, 20000) : linuxScreen()),
+  detach: async () => (win ? win.send({ cmd: 'display', op: 'detach' }) : undefined),
+  pointer: async (kind, x, y, dy) => {
+    if (win) return win.send({ cmd: 'pointer', kind, x, y, dy: dy || 0 });
+    const s = linuxScreen();
+    const move = ['mousemove', String(Math.round(s.x + x * s.width)), String(Math.round(s.y + y * s.height))];
+    const button = { down: ['mousedown', '1'], up: ['mouseup', '1'], wheel: ['click', dy > 0 ? '4' : '5'] }[kind] || [];
+    return run('xdotool', [...move, ...button]);
+  },
+};
+
 async function execute(action) {
   switch (action.op) {
     case 'hotkey': return hotkey(action.keys);
@@ -278,4 +297,4 @@ function shutdown() {
   if (winState) winState.stop();
 }
 
-module.exports = { execute, warmUp, shutdown, VK, parseArgs, winState, WinHelper };
+module.exports = { execute, warmUp, shutdown, VK, parseArgs, winState, WinHelper, secondScreen, helperSend: (cmd) => win.send(cmd) };

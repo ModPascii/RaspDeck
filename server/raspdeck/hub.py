@@ -30,6 +30,7 @@ class Client:
             "name": self.info.get("name") or (self.device or {}).get("name") or self.role,
             "platform": self.info.get("platform"),
             "version": self.info.get("version"),
+            "display": self.info.get("display"),  # second screen: ready | missing | unsupported
         }
 
 

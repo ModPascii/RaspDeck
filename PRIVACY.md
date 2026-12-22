@@ -16,6 +16,9 @@ keine Nutzungsstatistik, keine Werbung, keine Tracker und kein Benutzerkonto.
   - Titel, Interpret und Cover der gerade laufenden Wiedergabe
   - CPU-, Arbeitsspeicher- und Grafikkarten-Auslastung
   - Name und Titel des Programms im Vordergrund, für den automatischen Profilwechsel
+- Nutzt du den zweiten Bildschirm, überträgt sie dessen Bild verschlüsselt direkt an dein Deck, solange er dort
+  angezeigt wird. Übertragen wird nur dieser zusätzliche Bildschirm, nicht dein Hauptbildschirm. Nichts davon
+  wird aufgezeichnet.
 - Sie führt Aktionen aus, die du selbst im Editor angelegt hast, z. B. Tastenkürzel, Programme oder Befehle.
 - Sie fragt bei GitHub (github.com) nach Updates.
 
@@ -44,6 +47,7 @@ Fragen gerne als Issue auf <https://github.com/ModPascii/RaspDeck/issues>.
 
 RaspDeck does not collect, sell or share any personal data, and contains no analytics, ads or tracking.
 The Windows app only talks to your own RaspDeck device on your local network. It sends volume, media,
-load and foreground-app information there to show it on the deck. The setup version also checks
+load and foreground-app information there to show it on the deck, and the picture of the additional
+screen while you use the second-screen feature. The setup version also checks
 GitHub for updates. The Raspberry Pi connects only to services you set up yourself: your Hue bridge and
 Home Assistant, GitHub for updates, Open-Meteo for weather, and your iCal calendar URLs.

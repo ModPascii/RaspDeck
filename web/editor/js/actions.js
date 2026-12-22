@@ -4,6 +4,7 @@ import {
   Field, Select, TextInput, TextArea, NumberInput, Slider, ColorField, Toggle, Button, Combo, I, IconButton, Segmented,
 } from './ui.js';
 import { S, api, desk, isDesktop, currentProfile, toast, set } from './store.js';
+import { DisplayNotice, DisplayFields } from './display.js';
 
 // --------------------------------------------------------- data caches
 const cache = { hue: null, ha: null };
@@ -71,6 +72,7 @@ export function describeAction(a) {
     else if (a.op === 'media') detail = label(MEDIA, a.media || 'playpause');
     else if (a.op === 'volume') detail = `${a.target === 'mic' ? 'Mikrofon' : 'Lautstärke'} ${a.mode === 'up' ? `+${a.value ?? 5}` : a.mode === 'down' ? `−${a.value ?? 5}` : `${a.value ?? 50} %`}`;
     else if (a.op === 'mute') detail = `${a.target === 'mic' ? 'Mikrofon' : 'Lautsprecher'} ${label(MUTE_MODES, a.mode || 'toggle')}`;
+    else if (a.op === 'display') detail = `Zweiter Bildschirm ${a.mode === 'stop' ? 'beenden' : 'zeigen'}`;
     else detail = label(PC_OPS, a.op) || '';
   } else if (a.type === 'page') detail = { __back: 'Zurück', __home: 'Erste Seite', __next: 'Nächste Seite', __prev: 'Vorherige Seite' }[a.page] || '';
   else if (a.type === 'multi') detail = `${(a.steps || []).length} Schritte`;
@@ -218,6 +220,7 @@ const PC_OPS = [
   { value: 'volume', label: 'Lautstärke setzen', icon: 'volume-high' },
   { value: 'mute', label: 'Stumm / Mikro aus', icon: 'microphone-off' },
   { value: 'command', label: 'Befehl ausführen', icon: 'console' },
+  { value: 'display', label: 'Zweiter Bildschirm', icon: 'monitor-share' },
 ];
 const AUDIO_TARGETS = [
   { value: 'speaker', label: 'Lautsprecher', icon: 'volume-high' },
@@ -240,6 +243,7 @@ function PcAction({ a, patch }) {
       <div><strong>Gerade ist kein PC verbunden.</strong><div>PC-Aktionen werden von der RaspDeck-Desktop-App ausgeführt. Starte sie auf deinem PC.</div></div></div>`}
     <div class="pc-ops">${PC_OPS.map((o) => html`<button type="button" class=${a.op === o.value ? 'is-on' : ''}
       onClick=${() => patch({ op: o.value, ...(o.value === 'volume' && a.op !== 'volume' ? { mode: 'set', value: 50, target: 'speaker' } : {}),
+        ...(o.value === 'display' && a.op !== 'display' ? { mode: 'show' } : {}),
         ...(o.value === 'mute' && a.op !== 'mute' ? { mode: 'toggle', target: a.target || 'mic' } : {}) })}>${I(o.icon)}<span>${o.label}</span></button>`)}</div>
     ${a.op === 'hotkey' && html`<${Field} label="Tastenkombination" hint="Feld anklicken und Kombination drücken. Windows-Taste per Schalter.">
       <${HotkeyInput} keys=${a.keys || []} onChange=${(keys) => patch({ keys })} /><//>`}
@@ -269,7 +273,14 @@ function PcAction({ a, patch }) {
     ${a.op === 'command' && html`<${Field} label="Befehl" hint="Wird über cmd.exe ausgeführt, z. B. shutdown /s /t 60">
       <${TextInput} mono value=${a.command} onInput=${(v) => patch({ command: v })} /><//>
       <${Toggle} label="Fenster anzeigen" value=${a.showWindow} onChange=${(v) => patch({ showWindow: v })} />`}
-    ${devices.length > 1 && html`<${Field} label="Auf welchem PC?">
+    ${a.op === 'display' && html`<${Field} label="Funktion"><${Segmented} value=${a.mode || 'show'} onChange=${(v) => patch({ mode: v })}
+        options=${[{ value: 'show', label: 'Zeigen' }, { value: 'stop', label: 'Beenden' }]} /><//>
+      ${(a.mode || 'show') === 'show' && html`
+        ${agents.length > 0 && html`<${DisplayNotice} />`}
+        <p class="hint">Zeigt den zusätzlichen Windows-Bildschirm im Vollbild. Liegt auf der Seite ein Feld „PC-Bildschirm“, erscheint er dort,
+          und nochmaliges Drücken wechselt zwischen Feld und Vollbild.</p>
+        <${DisplayFields} value=${a} onChange=${patch} />`}`}
+    ${a.op !== 'display' && devices.length > 1 && html`<${Field} label="Auf welchem PC?">
       <${Select} value=${a.device || 'any'} onChange=${(v) => patch({ device: v })}
         options=${[{ value: 'any', label: 'Alle verbundenen PCs' }, ...devices.map((d) => ({ value: d.id, label: d.name }))]} /><//>`}
   `;

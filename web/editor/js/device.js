@@ -2,6 +2,7 @@
 import { html, useState, useEffect } from '../../shared/js/core.js';
 import { S, api, update, toast } from './store.js';
 import { Card, Button, Field, TextInput, Select, Slider, Toggle, StatusPill, I, Segmented } from './ui.js';
+import { DisplayCard } from './display.js';
 
 function fmtUptime(s) {
   if (!s && s !== 0) return '–';
@@ -21,6 +22,7 @@ export function DeviceView() {
     <div class="cards">
       <${DeckCard} />
       <${ScreensaverCard} />
+      <${DisplayCard} />
       <${PinCard} />
       <${UpdateCard} />
       <${DevicesCard} />

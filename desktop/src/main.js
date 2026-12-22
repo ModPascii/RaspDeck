@@ -9,6 +9,8 @@ const { discover } = require('./discovery');
 const { Agent } = require('./agent');
 const pc = require('./pcactions');
 const { PcMonitor } = require('./pcstate');
+const { DisplayShare } = require('./display');
+const { setupDriver } = require('./displaysetup');
 
 const APP_ID = 'io.github.modpascii.raspdeck';
 const START_PAGE = path.join(__dirname, 'start', 'index.html');
@@ -19,6 +21,7 @@ let win = null;
 let tray = null;
 let agent = null;
 let quitting = false;
+let displayShare = null;
 let updater = null;
 let updateState = { state: app.isPackaged ? 'idle' : 'dev', version: null };
 
@@ -26,6 +29,10 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
   process.exit(0);
 }
+
+// The deck connects directly to this PC for the second screen. By default Chromium hides the
+// local address behind a random .local name, which the Pi often cannot resolve.
+app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
 
 // --------------------------------------------------------------- helpers
 const deckOrigin = (deck) => (deck ? `http://${deck.host}:${deck.port}` : null);
@@ -158,7 +165,7 @@ function startAgent() {
     return;
   }
   agent = new Agent({ host: deck.host, port: deck.port, token, version: app.getVersion(), execute: pc.execute,
-    monitor: new PcMonitor() });
+    monitor: new PcMonitor(), display: displayShare });
   agent.on('status', (s) => {
     if (s === 'unpaired') {
       settings.setToken(deck.id, null);
@@ -343,6 +350,46 @@ ipcMain.handle('deck:disconnect', (e) => {
   return true;
 });
 
+ipcMain.handle('display:status', async (e) => (senderIsCurrentDeck(e) ? displayShare.status() : null));
+
+let setupRunning = false;
+async function runDriverSetup(e, mode) {
+  if (!senderIsCurrentDeck(e) || setupRunning) return { ok: false, error: 'Die Einrichtung läuft schon' };
+  setupRunning = true;
+  try {
+    // The page comes from the deck: ask here, so that only the user can start this.
+    const install = mode === 'install';
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'question',
+      title: 'RaspDeck',
+      message: install ? 'Bildschirm-Treiber installieren?' : 'Bildschirm-Treiber entfernen?',
+      detail: install
+        ? 'RaspDeck richtet den kostenlosen „Virtual Display Driver“ ein. Windows fragt gleich nach Administrator-Rechten und danach, ob du der Software von „SignPath Foundation“ vertraust. Der Bildschirm kann dabei kurz flackern.'
+        : 'Danach gibt es den zweiten Bildschirm nicht mehr. Windows fragt gleich nach Administrator-Rechten.',
+      buttons: [install ? 'Installieren' : 'Entfernen', 'Abbrechen'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (response !== 0) return { ok: false, cancelled: true };
+    await displayShare.stop();
+    const res = await setupDriver(mode, path.join(app.getPath('userData'), 'display-driver'));
+    // Windows switches a new screen on by itself; it should only be there while the deck shows it.
+    if (install && !res.foreign) {
+      await new Promise((r) => { setTimeout(r, 3000); });
+      await displayShare.stop(true);
+    }
+    return { ok: true, reboot: res.reboot };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  } finally {
+    setupRunning = false;
+    if (agent) agent.reportDisplay();
+  }
+}
+ipcMain.handle('display:install', (e) => runDriverSetup(e, 'install'));
+ipcMain.handle('display:uninstall', (e) => runDriverSetup(e, 'uninstall'));
+
 function fromStartPage(e) {
   return (e.senderFrame?.url || '').startsWith('file:');
 }
@@ -407,9 +454,21 @@ ipcMain.handle('start:checkUpdates', async (e) => {
 app.on('second-instance', showWindow);
 app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => { /* keep running in the tray */ });
-app.on('will-quit', () => {
+app.on('will-quit', (e) => {
+  if (!displayShare?.active) {
+    stopAgent();
+    pc.shutdown();
+    return;
+  }
+  // Switch the second screen off before the helper goes, otherwise windows stay on it.
+  e.preventDefault();
+  const share = displayShare;
+  displayShare = null;
   stopAgent();
-  pc.shutdown();
+  Promise.race([share.stop(), new Promise((r) => { setTimeout(r, 4000); })]).finally(() => {
+    pc.shutdown();
+    app.quit();
+  });
 });
 
 app.whenReady().then(() => {
@@ -421,6 +480,11 @@ app.whenReady().then(() => {
     setAutostart(true);
   }
   const hidden = process.argv.includes('--hidden');
+  displayShare = new DisplayShare(pc.secondScreen, {
+    get: () => !!settings.get().displayOn,
+    set: (on) => settings.set({ displayOn: !!on }),
+  });
+  displayShare.stop(); // left over from a crash or restart
   createTray();
   createWindow(!hidden);
   if (settings.currentDeck()) {

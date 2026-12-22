@@ -4,12 +4,14 @@ import { S, set } from './store.js';
 import { Field, Segmented, Toggle, NumberInput, Combo, I } from './ui.js';
 import { EntityCombo, useHue, ActionEditor } from './actions.js';
 import { IconPreview } from './iconpicker.js';
+import { DisplayNotice, DisplayFields } from './display.js';
 
 export const WIDGET_TYPES = [
   { value: 'button', label: 'Knopf', icon: 'gesture-tap-button' },
   { value: 'slider', label: 'Regler', icon: 'tune-vertical' },
   { value: 'media', label: 'Wiedergabe', icon: 'music-box-outline' },
   { value: 'pcload', label: 'PC-Auslastung', icon: 'chip' },
+  { value: 'display', label: 'PC-Bildschirm', icon: 'monitor-share' },
   { value: 'weather', label: 'Wetter', icon: 'weather-partly-cloudy' },
   { value: 'timer', label: 'Timer', icon: 'timer-outline' },
   { value: 'calendar', label: 'Termine', icon: 'calendar-month-outline' },
@@ -21,7 +23,7 @@ export const WIDGET_TYPES = [
 // Widgets that are best at two cells wide (and the calendar two cells high).
 export const WIDE_WIDGETS = ['media', 'weather', 'calendar'];
 // Widgets that use the tap for themselves or show nothing an action could change.
-export const NO_ACTION_WIDGETS = ['timer'];
+export const NO_ACTION_WIDGETS = ['timer', 'display'];
 // Widgets that show no label on their face.
 export const NO_LABEL_WIDGETS = ['media', 'pcload', 'weather'];
 // Widgets whose face shows an icon the user may pick.
@@ -71,6 +73,10 @@ export function WidgetSettings({ b, up }) {
       ${!(S.runtime?.agents || []).length && html`<${PcHint} />`}`;
     case 'pcload': return html`<p class="hint">Zeigt CPU-, Arbeitsspeicher- und Grafikkarten-Auslastung des PCs live an.</p>
       ${!(S.runtime?.agents || []).length && html`<${PcHint} />`}`;
+    case 'display': return html`<${DisplayNotice} />
+      <p class="hint">Zeigt den zusätzlichen Windows-Bildschirm live in diesem Feld, daneben bleiben deine Knöpfe. Ziehe das Feld an der Ecke
+        so groß, wie du möchtest: Der Bildschirm nimmt die passende Form an. Antippen startet ihn, danach klickst du damit direkt am PC.</p>
+      <${DisplayFields} value=${w} onChange=${patchW} />`;
     case 'weather': return html`<${WeatherHint} />`;
     case 'calendar': return html`<${CalendarHint} />`;
     default: return null;

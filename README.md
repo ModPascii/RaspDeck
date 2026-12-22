@@ -39,6 +39,7 @@ RaspDeck verwandelt einen Raspberry Pi mit Touch-Display in ein frei belegbares 
 | 💡 **Philips Hue** | Bridge wird automatisch gefunden. Räume, Zonen, Lampen und Szenen schalten oder dimmen, Farbe und Farbtemperatur setzen. Der Status ist live (Eventstream) |
 | 🏠 **Home Assistant** | Beliebige Entitäten schalten, Dienste aufrufen, Sensorwerte als große Anzeige, Live-Status über die WebSocket-API |
 | 🖥️ **PC-Aktionen** | Tastenkombinationen, Text tippen, Medientasten, Lautstärke und Mikrofon stummschalten, Programme oder Dateien öffnen, Webseiten, Befehle |
+| 📺 **Zweiter Bildschirm** | Das Deck wird zum echten zweiten Windows-Monitor, im Vollbild oder als Feld im Raster mit Knöpfen daneben. Ideal für ein YouTube-Video nebenbei. Tippen klickt, zwei Finger scrollen |
 | 🎚️ **Regler** | Schieberegler für Hue-Helligkeit, Home Assistant (Dimmer, Rollläden, Lautstärke, Thermostate), PC-Lautstärke, Mikrofon und Display-Helligkeit. Antippen ohne Ziehen schaltet z. B. das Licht an oder aus |
 | 🔁 **Zwei Zustände** | Umschalt-Knöpfe mit zweitem Symbol, zweiter Beschriftung und eigener Aktion für „aus“, z. B. Mikro an/aus oder Aufnahme starten/stoppen. Der Zustand kommt live vom PC, von Hue oder von Home Assistant |
 | 📊 **Widgets** | Wiedergabe mit Cover (Spotify, Browser …), PC-Auslastung (CPU/RAM/GPU), Wetter mit Vorschau, Timer und Stoppuhr, nächste Termine aus Google-, Outlook- oder iCloud-Kalendern, Uhr, Datum, Sensorwerte |
@@ -154,6 +155,18 @@ Das Skript verwendet nur Geräte, die wirklich verbunden sind, also Philips Hue 
 - **Wetter:** Unter **Integrationen → Wetter** den Ort suchen. Die Daten kommen von [Open-Meteo](https://open-meteo.com), kostenlos und ohne Konto.
 - **Kalender:** Unter **Integrationen → Kalender** die iCal-Adresse eintragen. Bei Google heißt sie „Privatadresse im iCal-Format“, bei Outlook „Kalender veröffentlichen → ICS“, bei iCloud „Öffentlicher Kalender“. Mehrere Kalender mit eigenen Farben sind möglich.
 
+### Deck als zweiter Bildschirm
+
+1. In der Windows-App unter **Gerät → Zweiter Bildschirm** einmalig auf **Bildschirm-Treiber installieren** klicken. Windows fragt nach Administrator-Rechten und ob du der Software von „SignPath Foundation“ vertraust. RaspDeck bringt dafür den quelloffenen [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) mit (MIT-Lizenz).
+2. Dann gibt es zwei Möglichkeiten, die sich auch kombinieren lassen:
+   - **Feld im Raster:** Bei einem Knopf als Inhalt **PC-Bildschirm** wählen und das Feld so groß ziehen, wie du möchtest. Daneben bleiben deine Knöpfe. Der Bildschirm nimmt die passende Form an.
+   - **Vollbild:** Einen Knopf mit der Aktion **PC → Zweiter Bildschirm** anlegen.
+3. Starten und am PC ein Fenster nach rechts auf den neuen Bildschirm schieben. Mit `Win + Umschalt + →` springt das aktive Fenster direkt hinüber.
+
+Tippen auf dem Deck wirkt wie ein Mausklick, Ziehen wie Ziehen mit der Maus, zwei Finger scrollen. Über die kleine Lasche am linken Rand wechselst du zwischen Feld und Vollbild oder beendest die Anzeige. Der Bildschirm ist in Windows nur da, solange das Deck ihn zeigt. Danach wandern offene Fenster zurück auf den Hauptbildschirm.
+
+Der Ton bleibt am PC. Für Spiele ist die Verzögerung zu groß, und kopiergeschützte Videos (z. B. Netflix) bleiben schwarz. Bild und Eingaben gehen direkt vom PC zum Deck und verlassen dein Heimnetz nicht.
+
 ### Profil automatisch wechseln
 
 Unter **Knöpfe → Profil verwalten (⋯)** trägst du ein, bei welchen Programmen ein Profil erscheinen soll, z. B. `obs64` oder `spotify`. Die zuletzt am PC benutzten Programme stehen dort als Vorschlag zum Anklicken. Verlässt du das Programm, kehrt das Deck zur vorherigen Seite zurück. Abschalten lässt sich das unter **Gerät → Deck**.
@@ -178,6 +191,8 @@ Unter **Knöpfe → Profil verwalten (⋯)** trägst du ein, bei welchen Program
 | Display bleibt schwarz | `journalctl -u raspdeck -f` prüfen. Mit Desktop: Ist die automatische Anmeldung aktiv? (`sudo raspi-config` → System → Boot/Auto Login) |
 | Helligkeit lässt sich nicht ändern | Einmal neu starten, damit die udev-Regel greift |
 | Tastenkürzel wirken nicht in einem Programm | Programme, die als Administrator laufen, nehmen keine Eingaben von normalen Programmen an. Starte RaspDeck dann ebenfalls als Administrator |
+| Zweiter Bildschirm: „Keine Bildverbindung zum PC“ | PC und Pi müssen im selben Netz sein. Falls die Windows-Firewall fragt, RaspDeck für private Netzwerke zulassen |
+| Bildschirm-Treiber entfernen | In der Windows-App unter **Gerät → Zweiter Bildschirm → Treiber entfernen**, am besten vor dem Deinstallieren der App |
 | Deinstallieren | `sudo /opt/raspdeck/bin/raspdeck-uninstall` (mit `--purge` auch die Einstellungen löschen) |
 
 ## Entwicklung
@@ -223,4 +238,4 @@ RaspDeck ist kostenlos, quelloffen und ohne Werbung. Wenn es dir gefällt und du
 
 ## Lizenz
 
-[MIT](LICENSE) © 2026 ModPascii. Enthält [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0), die Schrift [Inter](https://rsms.me/inter/) (OFL 1.1), [Preact](https://preactjs.com) (MIT) und [htm](https://github.com/developit/htm) (Apache 2.0).
+[MIT](LICENSE) © 2026 ModPascii. Enthält [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0), die Schrift [Inter](https://rsms.me/inter/) (OFL 1.1), [Preact](https://preactjs.com) (MIT), [htm](https://github.com/developit/htm) (Apache 2.0) und den [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) (MIT).

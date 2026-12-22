@@ -52,6 +52,9 @@ class ActionRunner:
         await self.ctx.ha.command(action)
 
     async def _do_pc(self, action, depth):
+        if action.get("op") == "display":
+            await self.ctx.display.action(action)
+            return
         hub = self.ctx.hub
         agents = hub.agents(action.get("device"))
         if not agents:

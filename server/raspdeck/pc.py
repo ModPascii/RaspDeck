@@ -52,7 +52,8 @@ class PcStates:
             return
         self.primary = None
         self.cover = None
-        self.hub.clear_states("pc:")
+        for key in ("volume", "mute", "mic", "media", "load"):  # "display" may belong to another PC
+            self.hub.set_state(f"pc:{key}", None)
         self.focus = None
         for c in sorted(self.hub.agents(), key=lambda c: c.id):
             if c is not client and "pcstate" in (c.info.get("features") or []):
