@@ -93,8 +93,8 @@ export function findTheme(config, id) {
 
 // ------------------------------------------------------------ live states
 // Mirror of status_key() in server/raspdeck/controls.py – keep both in sync.
-const PC_KEYS = ['volume', 'mute', 'mic', 'media', 'load'];
-const WIDGET_KEYS = { media: 'pc:media', pcload: 'pc:load', weather: 'weather', calendar: 'calendar' };
+const PC_KEYS = ['volume', 'mute', 'mic', 'media', 'load', 'display'];
+const WIDGET_KEYS = { media: 'pc:media', pcload: 'pc:load', display: 'pc:display', weather: 'weather', calendar: 'calendar' };
 const MEDIA_KEYS = { playpause: 'pc:media', mute: 'pc:mute', volup: 'pc:volume', voldown: 'pc:volume' };
 
 export function actionKey(a) {
@@ -105,6 +105,7 @@ export function actionKey(a) {
     if (a.op === 'media') return MEDIA_KEYS[a.media || 'playpause'] || null;
     if (a.op === 'volume') return a.target === 'mic' ? 'pc:mic' : 'pc:volume';
     if (a.op === 'mute') return a.target === 'mic' ? 'pc:mic' : 'pc:mute';
+    if (a.op === 'display') return 'pc:display';
   }
   if (a.type === 'deck' && String(a.op || '').startsWith('brightness')) return 'deck:brightness';
   return null;
@@ -395,8 +396,15 @@ function CalendarWidget({ state, lang, button }) {
   </div>`;
 }
 
+// The live picture only exists on the deck itself (web/deck/display.js), the editor shows this.
+function DisplayPlaceholder({ button, state, lang }) {
+  return html`<div class="rd-widget rd-display is-empty"><${Icon} icon=${mdi('monitor-share')} />
+    <div class="rd-display-name">${button.label || (lang === 'en' ? 'PC screen' : 'PC-Bildschirm')}</div>
+    ${state?.on ? html`<div class="rd-dim">${lang === 'en' ? 'Running on the deck' : 'Läuft auf dem Deck'}</div>` : null}</div>`;
+}
+
 // ---------------------------------------------------------------- button
-export function DeckButton({ button, state, theme, lang, pressed, feedback, selected, editing, local, timer, dragging, handlers = {} }) {
+export function DeckButton({ button, state, theme, lang, pressed, feedback, selected, editing, local, timer, dragging, renderDisplay, handlers = {} }) {
   const s = button.style || {};
   const on = !!(state && state.on) && s.highlight !== false;
   const alt = button.mode === 'toggle' && !!state?.on;
@@ -412,13 +420,13 @@ export function DeckButton({ button, state, theme, lang, pressed, feedback, sele
   const labelPos = s.labelPosition || theme.labelPosition || 'bottom';
   const widget = button.widget?.type;
   const display = button.display || (widget === 'sensor' ? 'value' : 'icon');
-  const isWidget = ['slider', 'media', 'pcload', 'weather', 'timer', 'calendar'].includes(widget);
+  const isWidget = ['slider', 'media', 'pcload', 'weather', 'timer', 'calendar', 'display'].includes(widget);
   const cls = [
     'rd-btn',
     widget && `w-${widget}`,
     `style-${theme.button?.style || 'flat'}`,
     `label-${labelPos}`,
-    on && widget !== 'slider' && widget !== 'media' && 'is-on',
+    on && !['slider', 'media', 'display'].includes(widget) && 'is-on',
     pressed && 'is-pressed',
     dragging && 'is-dragging',
     feedback && `fb-${feedback}`,
@@ -438,6 +446,7 @@ export function DeckButton({ button, state, theme, lang, pressed, feedback, sele
   else if (widget === 'weather') body = html`<${WeatherWidget} state=${state} lang=${lang} />`;
   else if (widget === 'timer') body = html`<${TimerWidget} button=${button} timer=${timer} lang=${lang} />`;
   else if (widget === 'calendar') body = html`<${CalendarWidget} state=${state} lang=${lang} button=${button} />`;
+  else if (widget === 'display') body = renderDisplay ? renderDisplay(button) : html`<${DisplayPlaceholder} button=${button} state=${state} lang=${lang} />`;
   else {
     const showValue = state && state.text != null && (display === 'value' || s.showState);
     const bar = state?.bar != null ? state.bar : (state?.on && state?.brightness != null ? state.brightness : null);
@@ -463,7 +472,7 @@ export function DeckButton({ button, state, theme, lang, pressed, feedback, sele
 
 // ------------------------------------------------------------------ grid
 export function DeckGrid({ profile, page, theme, states = {}, lang, pressedId, feedbacks = {}, selectedId,
-  editing = false, buttonHandlers, renderEmpty, locals = {}, draggingId = null, children }) {
+  editing = false, buttonHandlers, renderEmpty, locals = {}, draggingId = null, renderDisplay, children }) {
   const timerStates = useTimers();
   const grid = profile.grid || { cols: 5, rows: 3, gap: 12, padding: 14 };
   const style = {
@@ -499,6 +508,7 @@ export function DeckGrid({ profile, page, theme, states = {}, lang, pressedId, f
       editing=${editing}
       local=${locals[b.id]}
       dragging=${draggingId === b.id}
+      renderDisplay=${renderDisplay}
       timer=${b.widget?.type === 'timer' ? timerStates[b.id] : undefined}
       handlers=${buttonHandlers ? buttonHandlers(b) : undefined} />`)}
     ${children}

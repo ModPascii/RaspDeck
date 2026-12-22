@@ -17,6 +17,7 @@ from . import APP_ROOT, DATA_DIR, __version__, system
 from .actions import ActionError, ActionRunner
 from .controls import SLIDER_INTERVAL, PinGuard, Throttle, Toggles, is_action, slider_key, slider_range, status_key
 from .discovery import Announcer
+from .display import DisplayRelay
 from .homeassistant import HomeAssistantClient
 from .hub import Client, Hub
 from .hue import HueClient
@@ -117,6 +118,7 @@ class RaspDeck:
         self.sliders = Throttle()
         self.sliders.on_error = self._slider_error
         self.pc = PcStates(self.store, self.hub, self.runtime_changed)
+        self.display = DisplayRelay(self.hub, self.runtime_changed)
         self.weather = Weather(self.store, self.hub, self.session, on_status=self.runtime_changed)
         self.weather.enabled = enable_network
         self.calendars = Calendars(self.store, self.hub, self.session, on_status=self.runtime_changed)
@@ -663,12 +665,18 @@ async def ws_handler(request):
     ws = web.WebSocketResponse(heartbeat=25, max_msg_size=8 * 1024 * 1024)
     await ws.prepare(request)
     client = Client(ws, role, device)
+    client.info["local"] = local
+    sock = request.transport.get_extra_info("sockname") if request.transport else None
+    if role == "agent" and sock:
+        client.info["serverIp"] = str(sock[0]).removeprefix("::ffff:")
     rd.hub.add(client)
     hello = {"type": "hello", "version": __version__, "config": rd.store.public(),
              "runtime": rd.runtime(), "states": rd.hub.states, "clientId": client.id}
     if role == "deck":
         hello["pair"] = rd.pairing.active()
     await rd.hub.send(client, hello)
+    if role == "deck":
+        await rd.display.deck_connected(client)
     try:
         async for msg in ws:
             if msg.type != aiohttp.WSMsgType.TEXT:
@@ -680,6 +688,7 @@ async def ws_handler(request):
             await _ws_message(rd, client, data)
     finally:
         rd.hub.remove(client)
+        rd.display.client_gone(client)
         if role == "deck":
             rd.runtime_changed()
         elif role == "agent":
@@ -707,6 +716,14 @@ async def _ws_message(rd: RaspDeck, client: Client, data: dict):
                 rd.store.data["deck"]["activeProfile"] = data["profile"]
                 rd.store.save_soon()
         rd.runtime_changed()
+    elif mtype == "display" and client.role == "deck":
+        # starting takes a few seconds – keep reading messages meanwhile
+        if data.get("op") == "start":
+            asyncio.ensure_future(rd.display.from_deck(client, data))
+        else:
+            await rd.display.from_deck(client, data)
+    elif mtype == "display" and client.role == "agent":
+        await rd.display.from_agent(client, data)
     elif mtype == "screen" and client.role == "deck":
         await rd.screen(str(data.get("state", "on")))
     elif mtype == "pairCancel" and client.role == "deck":

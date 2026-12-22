@@ -315,3 +315,7 @@
   .rd-cal-day { font-size: min(calc(var(--label-size) * .75), 10cqh); }
   .rd-cal-head { font-size: min(var(--label-size), 14cqh); }
 }
+
+/* PC screen (the live picture itself: web/deck/deck.css) */
+.rd-display { gap: 3cqmin; }
+.rd-display-name { font-weight: 700; }

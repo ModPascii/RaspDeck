@@ -5,6 +5,9 @@ import {
   timerOf, timerElapsed, timerToggle, timerReset, timerFinish,
 } from '../shared/js/core.js';
 import { t, setLang } from '../shared/js/i18n.js';
+import {
+  DisplayField, DisplayFull, displayState, hideDisplay, initDisplay, onDisplayMessage, resizeDisplay, startDisplay, useDisplay,
+} from './display.js';
 
 const params = new URLSearchParams(location.search);
 const TOKEN = params.get('token');
@@ -70,6 +73,13 @@ function beep(times = 3) {
   } catch { /* ignore */ }
 }
 
+// shape of an element for the second screen, so that the PC picture fills it
+function aspectOf(el) {
+  const r = el?.getBoundingClientRect();
+  return r && r.width > 40 && r.height > 40 ? r.width / r.height : innerWidth / innerHeight;
+}
+const displayField = () => document.querySelector('.rd-btn.w-display');
+
 function allButtons(cfg) {
   return (cfg?.profiles || []).flatMap((p) => p.pages.flatMap((pg) => pg.buttons.map((b) => ({ b, profile: p.id }))));
 }
@@ -92,6 +102,7 @@ function App() {
   const [confirmReq, setConfirmReq] = useState(null);
   const [locals, setLocals] = useState({});
   const [dragId, setDragId] = useState(null);
+  const display = useDisplay();
 
   const cfgRef = useRef(null);
   const viewRef = useRef(view);
@@ -170,6 +181,21 @@ function App() {
     if (next) setView({ profile: prof.id, page: next, dir });
   }, []);
 
+  // "Second screen" button: start in the field of this page if there is one, else full screen.
+  // While it is running the same button switches between field and full screen.
+  const showDisplay = (msg) => {
+    const field = displayField();
+    const st = displayState();
+    if (st.status !== 'off') {
+      if (st.full && field) resizeDisplay(false, aspectOf(field));
+      else resizeDisplay(true, innerWidth / innerHeight);
+      return;
+    }
+    const w = field && currentWidget(field.dataset.id);
+    startDisplay({ aspect: aspectOf(field), space: w?.space || msg.space || 'normal', device: w?.device || msg.device || 'any' }, !field);
+  };
+  const currentWidget = (id) => allButtons(cfgRef.current).find((x) => x.b.id === id)?.b.widget;
+
   const switchProfile = useCallback((pid, pageId) => {
     const cfg = cfgRef.current;
     const prof = cfg.profiles.find((p) => p.id === pid);
@@ -236,7 +262,17 @@ function App() {
           }), msg.ok ? 450 : 900);
           if (!msg.ok && msg.error) showToast(msg.error, 'error');
           break;
+        case 'display':
+          if (msg.op === 'show') {
+            wake();
+            showDisplay(msg);
+          } else {
+            onDisplayMessage(msg);
+          }
+          break;
         case 'nav':
+          // a click into the second screen changes the program in front – stay on this page
+          if (msg.auto && displayState().status !== 'off' && (displayState().full || displayField())) break;
           // automatic profile switches (program on the PC) do not wake the screen
           if (!msg.auto) wake();
           if (msg.profile) switchProfile(msg.profile, msg.page);
@@ -265,6 +301,7 @@ function App() {
       }
     };
     listeners.add(onMsg);
+    initDisplay({ send, onError: (text) => showToast(text, 'error') });
     connect(setConn);
     return () => listeners.delete(onMsg);
   }, []);
@@ -290,6 +327,10 @@ function App() {
     const tm = setInterval(() => {
       const ss = cfgRef.current?.deck?.screensaver;
       if (!ss?.enabled || sleepingRef.current || pair) return;
+      if (displayState().status !== 'off' && (displayState().full || displayField())) {
+        lastActivity.current = Date.now(); // a video is on
+        return;
+      }
       if (Date.now() - lastActivity.current > (ss.timeout || 300) * 1000) goSleep();
     }, 2000);
     return () => clearInterval(tm);
@@ -412,7 +453,7 @@ function App() {
     setPressedId(null);
   };
 
-  const buttonHandlers = (b) => (b.widget?.type === 'slider' ? sliderHandlers(b) : {
+  const buttonHandlers = (b) => (b.widget?.type === 'slider' ? sliderHandlers(b) : b.widget?.type === 'display' ? {} : {
     onPointerDown: (e) => {
       lastActivity.current = Date.now();
       const longMs = cfgRef.current?.deck?.longPressMs || 550;
@@ -461,6 +502,11 @@ function App() {
     }
   };
 
+  const renderDisplay = (b) => html`<${DisplayField} button=${b}
+    onStart=${(el) => startDisplay({ aspect: aspectOf(el), space: b.widget.space || 'normal', device: b.widget.device || 'any' }, false)}
+    onFull=${() => resizeDisplay(true, innerWidth / innerHeight)} />`;
+  const hasField = !!page?.buttons.some((b) => b.widget?.type === 'display');
+
   // ------------------------------------------------ render
   if (!config || !theme) {
     return html`<div class="splash"><img src="/brand/raspdeck-mark.svg" alt="" /><div>${t('Verbinde …')}</div></div>`;
@@ -478,7 +524,7 @@ function App() {
           config=${config} lang=${lang} multiProfile=${profiles.length > 1} />`}
         <div class=${`deck-page dir-${view.dir < 0 ? 'back' : 'fwd'}`} key=${`${profile.id}/${page.id}`}>
           <${DeckGrid} profile=${profile} page=${page} theme=${theme} states=${states} lang=${lang} locals=${locals}
-            pressedId=${pressedId} feedbacks=${feedbacks} buttonHandlers=${buttonHandlers} draggingId=${dragId} />
+            pressedId=${pressedId} feedbacks=${feedbacks} buttonHandlers=${buttonHandlers} draggingId=${dragId} renderDisplay=${renderDisplay} />
           ${page.buttons.length === 0 && html`<div class="empty-hint">
             <img src="/brand/raspdeck-mark.svg" alt="" />
             <strong>${t('Diese Seite ist noch leer')}</strong>
@@ -491,6 +537,8 @@ function App() {
         </div>`}
       </div>
     <//>
+    ${display.status !== 'off' && display.full && html`<${DisplayFull} shrinkLabel=${hasField ? t('Verkleinern') : t('Zum Deck')}
+      onShrink=${() => (hasField ? resizeDisplay(false, aspectOf(displayField())) : hideDisplay())} />`}
     ${toast && html`<div class=${`toast toast-${toast.level}`} key=${toast.id}>${toast.text}</div>`}
     ${confirmReq && confirmReq.mode === 'ask' && html`<${ConfirmOverlay} req=${confirmReq}
       onCancel=${() => setConfirmReq(null)} onOk=${() => { setConfirmReq(null); run(confirmReq.b, confirmReq.long); }} />`}

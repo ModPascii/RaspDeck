@@ -198,3 +198,25 @@ html.kiosk, html.kiosk * { cursor: none !important; }
 .pin-key svg { width: 100%; height: 100%; fill: currentColor; }
 .pin-ok { background: #ff3d7f; }
 .pin-ok:disabled { opacity: .35; }
+
+/* second PC screen */
+.pcd { overflow: hidden; background: #000; color: #fff; touch-action: none; }
+.pcd-full { position: fixed; inset: 0; z-index: 30; }
+.pcd-field { position: absolute; inset: 0; border-radius: inherit; }
+.pcd video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.pcd-wait {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 12px; text-align: center; font-size: 15px; font-weight: 600; background: rgba(0, 0, 0, .6); pointer-events: none;
+}
+.pcd-wait i { width: 34px; height: 34px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .2); border-top-color: #ff3d7f; animation: pcd-spin 900ms linear infinite; }
+@keyframes pcd-spin { to { transform: rotate(360deg); } }
+/* sits at the left edge, where neither window buttons nor the taskbar are */
+.pcd-controls { position: absolute; left: 0; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; }
+.pcd-controls.is-open { left: 8px; }
+.pcd-controls button {
+  display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px 0 12px; border: 0; border-radius: 14px;
+  font: inherit; font-size: 15px; font-weight: 700; color: #fff; background: rgba(20, 22, 34, .86); box-shadow: 0 2px 12px rgba(0, 0, 0, .5);
+}
+.pcd-controls .rd-icon { width: 24px; height: 24px; }
+.pcd-controls .pcd-handle { width: 26px; min-height: 64px; padding: 0; justify-content: center; border-radius: 0 12px 12px 0; opacity: .5; box-shadow: none; }
+.pcd-controls .pcd-handle .rd-icon { width: 20px; height: 20px; }
