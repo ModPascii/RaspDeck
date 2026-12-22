@@ -114,6 +114,8 @@ jobs:
           Bereits installierte Decks aktualisieren sich über den Editor (Gerät → Updates).
 
           **Windows:** \`RaspDeck-Setup-${VERSION}.exe\` herunterladen und ausführen. Die App aktualisiert sich danach selbst.
+
+          ♥ RaspDeck ist kostenlos und ohne Werbung. Wenn es dir gefällt, kannst du die Weiterentwicklung über [GitHub Sponsors](https://github.com/sponsors/ModPascii) unterstützen.
           NOTES
           flags=()
           [ "$PRERELEASE" = "true" ] && flags+=(--prerelease)

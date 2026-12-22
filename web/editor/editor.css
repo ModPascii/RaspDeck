@@ -129,6 +129,9 @@ kbd { display: inline-block; padding: 2px 8px; border-radius: 6px; background: v
 .deck-card-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; }
 .deck-card-meta span { display: flex; align-items: center; gap: 4px; }
 .deck-card-meta .ui-ico { width: 14px; height: 14px; }
+.sponsor-link { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; padding: 7px; border-radius: 8px; color: var(--muted); font-size: 12px; text-decoration: none; }
+.sponsor-link:hover { color: var(--accent-2); background: var(--accent-soft); }
+.sponsor-link .ui-ico { width: 15px; height: 15px; }
 .conn-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); flex: 0 0 auto; box-shadow: 0 0 0 3px rgba(255, 176, 32, .15); }
 .conn-dot.conn-open { background: var(--ok); box-shadow: 0 0 0 3px rgba(61, 220, 132, .15); }
 .conn-dot.conn-closed { background: var(--bad); box-shadow: 0 0 0 3px rgba(255, 84, 112, .15); }
@@ -525,7 +528,7 @@ details.notes pre { white-space: pre-wrap; font: 12.5px/1.5 'Inter', sans-serif;
 @media (max-width: 1180px) {
   .inspector { width: 330px; flex-basis: 330px; }
   .sidebar { width: 76px; flex-basis: 76px; }
-  .sidebar .nav span, .brand img, .deck-card small, .deck-card-meta, .deck-card .link-btn { display: none; }
+  .sidebar .nav span, .brand img, .deck-card small, .deck-card-meta, .deck-card .link-btn, .sponsor-text { display: none; }
   .brand { padding: 0 0 14px; display: flex; justify-content: center; }
   .brand::before { content: ''; width: 40px; height: 40px; background: url('/brand/raspdeck-icon.svg') center / contain no-repeat; }
   .nav button { justify-content: center; }

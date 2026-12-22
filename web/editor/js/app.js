@@ -13,6 +13,9 @@ import { DeviceView } from './device.js';
 loadMdi();
 if (isDesktop) document.documentElement.classList.add('is-desktop');
 
+// RaspDeck is free and ad-free: a small, always-visible way to support it.
+const SPONSOR_URL = 'https://github.com/sponsors/ModPascii';
+
 const NAV = [
   { value: 'buttons', label: 'Knöpfe', icon: 'view-grid-outline' },
   { value: 'themes', label: 'Designs', icon: 'palette-outline' },
@@ -82,6 +85,9 @@ function Sidebar() {
       </div>
       ${isDesktop && desk.disconnect && html`<button type="button" class="link-btn" onClick=${() => desk.disconnect()}>${I('swap-horizontal')}Anderes Deck</button>`}
     </div>
+    <a class="sponsor-link" href=${SPONSOR_URL} target="_blank" rel="noopener"
+      title="RaspDeck ist kostenlos und ohne Werbung. Mit einer Spende unterstützt du die Weiterentwicklung.">
+      ${I('hand-heart-outline')}<span class="sponsor-text">RaspDeck unterstützen</span></a>
   </nav>`;
 }
 

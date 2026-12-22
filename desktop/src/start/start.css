@@ -143,6 +143,8 @@ footer {
 }
 .grow { flex: 1; }
 .muted { color: var(--muted); }
+.sponsor { color: var(--muted); text-decoration: none; }
+.sponsor:hover { color: var(--accent); }
 
 .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
 .switch input { display: none; }

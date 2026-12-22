@@ -14,6 +14,7 @@
   <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/ModPascii/RaspDeck?label=Version&color=ff3d7f"></a>
   <a href="../../actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ModPascii/RaspDeck/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Lizenz" src="https://img.shields.io/badge/Lizenz-MIT-blue">
+  <a href="https://github.com/sponsors/ModPascii"><img alt="Unterstützen" src="https://img.shields.io/badge/Unterst%C3%BCtzen-%E2%99%A5-ff3d7f?logo=githubsponsors&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -215,6 +216,10 @@ git commit -am "Version 0.2.0" && git tag v0.2.0 && git push --follow-tags
 ```
 
 Der Workflow *Release* testet, baut das Pi-Paket und den Windows-Installer und veröffentlicht beides als GitHub-Release. Decks und Apps finden das Update danach von selbst. Versionen mit Bindestrich (`0.2.0-beta.1`) erscheinen als Vorabversion.
+
+## Unterstützen
+
+RaspDeck ist kostenlos, quelloffen und ohne Werbung. Wenn es dir gefällt und du die Weiterentwicklung unterstützen möchtest, freue ich mich über eine Spende über [GitHub Sponsors](https://github.com/sponsors/ModPascii). Fehlermeldungen und Ideen als [Issue](../../issues) helfen genauso.
 
 ## Lizenz
 
