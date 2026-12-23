@@ -3,6 +3,7 @@ import {
   html, useState, useEffect, useRef, useLayoutEffect, useCallback,
   DeckGrid, DeckSurface, findTheme, allThemes, uid, clone,
 } from '../../shared/js/core.js';
+import { t } from '../../shared/js/i18n.js';
 import {
   S, update, updateButton, updatePage, updateProfile, select, currentProfile, currentPage, currentButton,
   wsSend, toast, undo, canUndo, set,
@@ -11,6 +12,7 @@ import {
   Button, IconButton, Field, TextInput, Select, Segmented, Toggle, Slider, ColorField, Section, I, Modal, NumberInput,
 } from './ui.js';
 import { ActionEditor, testAction, EntityCombo, useHue, describeAction } from './actions.js';
+import { TemplatesModal, ShareModal } from './templates.js';
 import { IconPicker, IconPreview, uploadImage } from './iconpicker.js';
 import {
   WIDGET_TYPES, WIDE_WIDGETS, NO_ACTION_WIDGETS, ICON_WIDGETS, NO_LABEL_WIDGETS, widgetDefaults, defaultLabel,
@@ -88,6 +90,7 @@ function Toolbar({ prof, page }) {
       <${Select} value=${prof.id} onChange=${(v) => select({ profile: v, page: null, button: null })}
         options=${S.config.profiles.map((p) => ({ value: p.id, label: p.name }))} />
       <${IconButton} icon="dots-horizontal" title="Profil verwalten" onClick=${() => setModal('profile')} />
+      <${Button} small icon="view-grid-plus-outline" onClick=${() => setModal('templates')}>${t('Vorlagen')}<//>
     </div>
     <div class="tb-group">
       <span class="tb-label">Design</span>
@@ -110,7 +113,9 @@ function Toolbar({ prof, page }) {
     <${IconButton} icon=${onDeck ? 'cast-connected' : 'cast'} active=${onDeck} disabled=${!S.runtime?.decksOnline}
       title=${!S.runtime?.decksOnline ? 'Deck-Display ist nicht verbunden' : onDeck ? 'Diese Seite wird gerade auf dem Deck angezeigt' : 'Diese Seite auf dem Deck anzeigen'}
       onClick=${() => wsSend({ type: 'nav', profile: prof.id, page: page.id })} />
-    ${modal === 'profile' && html`<${ProfileModal} prof=${prof} onClose=${() => setModal(null)} />`}
+    ${modal === 'profile' && html`<${ProfileModal} prof=${prof} onClose=${() => setModal(null)} onShare=${() => setModal('share')} />`}
+    ${modal === 'templates' && html`<${TemplatesModal} onClose=${() => setModal(null)} />`}
+    ${modal === 'share' && html`<${ShareModal} prof=${prof} onClose=${() => setModal(null)} />`}
   </div>`;
 }
 
@@ -122,7 +127,7 @@ function Stepper({ value, min, max, onChange }) {
   </div>`;
 }
 
-function ProfileModal({ prof, onClose }) {
+function ProfileModal({ prof, onClose, onShare }) {
   const [name, setName] = useState(prof.name);
   const addProfile = (copyFrom) => {
     const id = uid('prof-');
@@ -157,6 +162,7 @@ function ProfileModal({ prof, onClose }) {
     <div class="row gap wrap">
       <${Button} icon="plus" onClick=${() => addProfile(null)}>Neues Profil<//>
       <${Button} icon="content-copy" onClick=${() => addProfile(prof)}>Duplizieren<//>
+      <${Button} icon="share-variant-outline" onClick=${onShare}>${t('Teilen')} …<//>
       <${Button} icon="star-outline" disabled=${S.config.deck.activeProfile === prof.id}
         onClick=${() => { update('deck', (d) => { d.activeProfile = prof.id; }); onClose(); }}>Als Start-Profil<//>
       <div class="spacer"></div>

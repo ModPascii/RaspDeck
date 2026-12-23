@@ -1,0 +1,507 @@
+{
+ "app": "raspdeck",
+ "kind": "profile",
+ "format": 1,
+ "id": "obs",
+ "info": {
+  "name": "OBS",
+  "description": "Szenen wechseln, Aufnahme und Stream starten, Mikro und Ton im Blick.",
+  "icon": "video-outline",
+  "note": "Verbinde OBS vorher unter Integrationen. Die Szenen-Knöpfe folgen der Reihenfolge deiner Szenenliste in OBS."
+ },
+ "profile": {
+  "name": "OBS",
+  "theme": "midnight",
+  "grid": {
+   "cols": 5,
+   "rows": 3,
+   "gap": 12,
+   "padding": 14
+  },
+  "apps": [
+   "obs64"
+  ],
+  "pages": [
+   {
+    "id": "l",
+    "name": "Live",
+    "buttons": [
+     {
+      "id": "l1",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Aufnahme",
+      "icon": {
+       "type": "mdi",
+       "value": "record-circle-outline"
+      },
+      "action": {
+       "type": "obs",
+       "op": "record",
+       "mode": "toggle"
+      },
+      "style": {
+       "showState": true
+      }
+     },
+     {
+      "id": "l2",
+      "x": 1,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Pause",
+      "icon": {
+       "type": "mdi",
+       "value": "pause"
+      },
+      "action": {
+       "type": "obs",
+       "op": "pause"
+      }
+     },
+     {
+      "id": "l3",
+      "x": 2,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Stream",
+      "icon": {
+       "type": "mdi",
+       "value": "broadcast"
+      },
+      "action": {
+       "type": "obs",
+       "op": "stream",
+       "mode": "toggle"
+      },
+      "confirm": "ask",
+      "style": {
+       "showState": true
+      }
+     },
+     {
+      "id": "l4",
+      "x": 3,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Mikro an",
+      "icon": {
+       "type": "mdi",
+       "value": "microphone"
+      },
+      "action": {
+       "type": "pc",
+       "op": "mute",
+       "target": "mic",
+       "mode": "toggle"
+      },
+      "mode": "toggle",
+      "label2": "Mikro aus",
+      "icon2": {
+       "type": "mdi",
+       "value": "microphone-off"
+      },
+      "style": {
+       "activeBg": "#E5384F"
+      }
+     },
+     {
+      "id": "l5",
+      "x": 4,
+      "y": 0,
+      "w": 1,
+      "h": 2,
+      "label": "Lautstärke",
+      "action": {
+       "type": "pc",
+       "op": "mute",
+       "target": "speaker",
+       "mode": "toggle"
+      },
+      "widget": {
+       "type": "slider",
+       "source": "pc",
+       "target": "speaker"
+      }
+     },
+     {
+      "id": "l6",
+      "x": 0,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Szene 1",
+      "icon": {
+       "type": "mdi",
+       "value": "numeric-1-box-outline"
+      },
+      "action": {
+       "type": "obs",
+       "op": "scene",
+       "index": 1
+      },
+      "style": {
+       "showState": true
+      }
+     },
+     {
+      "id": "l7",
+      "x": 1,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Szene 2",
+      "icon": {
+       "type": "mdi",
+       "value": "numeric-2-box-outline"
+      },
+      "action": {
+       "type": "obs",
+       "op": "scene",
+       "index": 2
+      },
+      "style": {
+       "showState": true
+      }
+     },
+     {
+      "id": "l8",
+      "x": 2,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Szene 3",
+      "icon": {
+       "type": "mdi",
+       "value": "numeric-3-box-outline"
+      },
+      "action": {
+       "type": "obs",
+       "op": "scene",
+       "index": 3
+      },
+      "style": {
+       "showState": true
+      }
+     },
+     {
+      "id": "l9",
+      "x": 3,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Szene 4",
+      "icon": {
+       "type": "mdi",
+       "value": "numeric-4-box-outline"
+      },
+      "action": {
+       "type": "obs",
+       "op": "scene",
+       "index": 4
+      },
+      "style": {
+       "showState": true
+      }
+     },
+     {
+      "id": "l10",
+      "x": 0,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Szene 5",
+      "icon": {
+       "type": "mdi",
+       "value": "numeric-5-box-outline"
+      },
+      "action": {
+       "type": "obs",
+       "op": "scene",
+       "index": 5
+      },
+      "style": {
+       "showState": true
+      }
+     },
+     {
+      "id": "l11",
+      "x": 1,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Szene 6",
+      "icon": {
+       "type": "mdi",
+       "value": "numeric-6-box-outline"
+      },
+      "action": {
+       "type": "obs",
+       "op": "scene",
+       "index": 6
+      },
+      "style": {
+       "showState": true
+      }
+     },
+     {
+      "id": "l12",
+      "x": 2,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Ton an",
+      "icon": {
+       "type": "mdi",
+       "value": "volume-high"
+      },
+      "action": {
+       "type": "pc",
+       "op": "mute",
+       "target": "speaker",
+       "mode": "toggle"
+      },
+      "mode": "toggle",
+      "label2": "Ton aus",
+      "icon2": {
+       "type": "mdi",
+       "value": "volume-off"
+      },
+      "style": {
+       "activeBg": "#E5384F"
+      }
+     },
+     {
+      "id": "l13",
+      "x": 3,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Mehr",
+      "icon": {
+       "type": "mdi",
+       "value": "dots-horizontal"
+      },
+      "action": {
+       "type": "page",
+       "page": "m"
+      }
+     },
+     {
+      "id": "l14",
+      "x": 4,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Zurück",
+      "icon": {
+       "type": "mdi",
+       "value": "arrow-left"
+      },
+      "action": {
+       "type": "profile",
+       "profile": "__home"
+      }
+     }
+    ]
+   },
+   {
+    "id": "m",
+    "name": "Mehr",
+    "buttons": [
+     {
+      "id": "m1",
+      "x": 0,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "PC-Auslastung",
+      "action": {
+       "type": "none"
+      },
+      "widget": {
+       "type": "pcload"
+      }
+     },
+     {
+      "id": "m2",
+      "x": 2,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "Wiedergabe",
+      "action": {
+       "type": "pc",
+       "op": "media",
+       "media": "playpause"
+      },
+      "widget": {
+       "type": "media"
+      }
+     },
+     {
+      "id": "m3",
+      "x": 4,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Weiter",
+      "icon": {
+       "type": "mdi",
+       "value": "skip-next"
+      },
+      "action": {
+       "type": "pc",
+       "op": "media",
+       "media": "next"
+      }
+     },
+     {
+      "id": "m4",
+      "x": 0,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "Gleich geht's los",
+      "action": {
+       "type": "none"
+      },
+      "widget": {
+       "type": "timer",
+       "mode": "countdown",
+       "seconds": 300
+      }
+     },
+     {
+      "id": "m5",
+      "x": 2,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "Pause",
+      "action": {
+       "type": "none"
+      },
+      "widget": {
+       "type": "timer",
+       "mode": "countdown",
+       "seconds": 600
+      }
+     },
+     {
+      "id": "m6",
+      "x": 4,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Screenshot",
+      "icon": {
+       "type": "mdi",
+       "value": "camera-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "win",
+        "printscreen"
+       ]
+      }
+     },
+     {
+      "id": "m7",
+      "x": 0,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Live",
+      "icon": {
+       "type": "mdi",
+       "value": "arrow-left"
+      },
+      "action": {
+       "type": "page",
+       "page": "__back"
+      }
+     },
+     {
+      "id": "m8",
+      "x": 1,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "",
+      "action": {
+       "type": "none"
+      },
+      "widget": {
+       "type": "clock"
+      }
+     },
+     {
+      "id": "m9",
+      "x": 3,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Dunkler",
+      "icon": {
+       "type": "mdi",
+       "value": "brightness-5"
+      },
+      "action": {
+       "type": "deck",
+       "op": "brightness_down"
+      }
+     },
+     {
+      "id": "m10",
+      "x": 4,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Heller",
+      "icon": {
+       "type": "mdi",
+       "value": "brightness-7"
+      },
+      "action": {
+       "type": "deck",
+       "op": "brightness_up"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "en": {
+  "Aufnahme": "Record",
+  "Mikro an": "Mic on",
+  "Mikro aus": "Mic off",
+  "Lautstärke": "Volume",
+  "Szene 1": "Scene 1",
+  "Szene 2": "Scene 2",
+  "Szene 3": "Scene 3",
+  "Szene 4": "Scene 4",
+  "Szene 5": "Scene 5",
+  "Szene 6": "Scene 6",
+  "Ton an": "Sound on",
+  "Ton aus": "Sound off",
+  "Mehr": "More",
+  "Zurück": "Back",
+  "PC-Auslastung": "PC load",
+  "Wiedergabe": "Now playing",
+  "Weiter": "Next",
+  "Gleich geht's los": "Starting soon",
+  "Pause": "Break",
+  "Dunkler": "Dimmer",
+  "Heller": "Brighter",
+  "Szenen wechseln, Aufnahme und Stream starten, Mikro und Ton im Blick.": "Switch scenes, start recording and streaming, keep an eye on mic and sound.",
+  "Verbinde OBS vorher unter Integrationen. Die Szenen-Knöpfe folgen der Reihenfolge deiner Szenenliste in OBS.": "Connect OBS under Integrations first. The scene buttons follow the order of your scene list in OBS."
+ }
+}
