@@ -1,5 +1,6 @@
 // Action editor: everything a button can do.
 import { html, useState, useEffect, clone } from '../../shared/js/core.js';
+import { t, tl, tx } from '../../shared/js/i18n.js';
 import {
   Field, Select, TextInput, TextArea, NumberInput, Slider, ColorField, Toggle, Button, Combo, I, IconButton, Segmented,
 } from './ui.js';
@@ -60,22 +61,22 @@ const DEFAULTS = {
 };
 
 export function describeAction(a) {
-  if (!a || a.type === 'none') return 'Keine Aktion';
-  const t = ACTION_TYPES.find((x) => x.value === a.type);
-  const base = t ? t.label : a.type;
-  const label = (list, v) => list.find((x) => x.value === v)?.label;
+  if (!a || a.type === 'none') return t('Keine Aktion');
+  const known = ACTION_TYPES.find((x) => x.value === a.type);
+  const base = known ? t(known.label) : a.type;
+  const label = (list, v) => { const o = list.find((x) => x.value === v); return o && t(o.label); };
   let detail = '';
   if (a.type === 'hue') detail = [label(HUE_OPS, a.op), a.op === 'scene' ? a.sceneName : a.target?.name].filter(Boolean).join(' · ');
   else if (a.type === 'ha') detail = [label(HA_OPS, a.op), a.op === 'service' ? a.service : null, a.entityName || a.entity].filter(Boolean).join(' · ');
   else if (a.type === 'pc') {
-    if (a.op === 'hotkey') detail = formatKeys(a.keys) || 'Tastenkombination';
+    if (a.op === 'hotkey') detail = formatKeys(a.keys) || t('Tastenkombination');
     else if (a.op === 'media') detail = label(MEDIA, a.media || 'playpause');
-    else if (a.op === 'volume') detail = `${a.target === 'mic' ? 'Mikrofon' : 'Lautstärke'} ${a.mode === 'up' ? `+${a.value ?? 5}` : a.mode === 'down' ? `−${a.value ?? 5}` : `${a.value ?? 50} %`}`;
-    else if (a.op === 'mute') detail = `${a.target === 'mic' ? 'Mikrofon' : 'Lautsprecher'} ${label(MUTE_MODES, a.mode || 'toggle')}`;
-    else if (a.op === 'display') detail = `Zweiter Bildschirm ${a.mode === 'stop' ? 'beenden' : 'zeigen'}`;
+    else if (a.op === 'volume') detail = `${a.target === 'mic' ? t('Mikrofon') : t('Lautstärke')} ${a.mode === 'up' ? `+${a.value ?? 5}` : a.mode === 'down' ? `−${a.value ?? 5}` : `${a.value ?? 50} %`}`;
+    else if (a.op === 'mute') detail = `${a.target === 'mic' ? t('Mikrofon') : t('Lautsprecher')} ${label(MUTE_MODES, a.mode || 'toggle')}`;
+    else if (a.op === 'display') detail = a.mode === 'stop' ? t('Zweiter Bildschirm beenden') : t('Zweiter Bildschirm zeigen');
     else detail = label(PC_OPS, a.op) || '';
-  } else if (a.type === 'page') detail = { __back: 'Zurück', __home: 'Erste Seite', __next: 'Nächste Seite', __prev: 'Vorherige Seite' }[a.page] || '';
-  else if (a.type === 'multi') detail = `${(a.steps || []).length} Schritte`;
+  } else if (a.type === 'page') detail = { __back: t('Zurück'), __home: t('Erste Seite'), __next: t('Nächste Seite'), __prev: t('Vorherige Seite') }[a.page] || '';
+  else if (a.type === 'multi') detail = t('{n} Schritte', { n: (a.steps || []).length });
   return detail ? `${base}: ${detail}` : base;
 }
 
@@ -88,7 +89,7 @@ export function ActionEditor({ action, onChange, depth = 0 }) {
   return html`<div class="action-editor">
     <div class="action-types">
       ${types.map((x) => html`<button type="button" class=${a.type === x.value ? 'is-on' : ''} onClick=${() => setType(x.value)}
-        title=${x.label}>${I(x.icon)}<span>${x.label}</span></button>`)}
+        title=${t(x.label)}>${I(x.icon)}<span>${t(x.label)}</span></button>`)}
     </div>
     ${a.type === 'page' && html`<${PageAction} a=${a} patch=${patch} />`}
     ${a.type === 'profile' && html`<${ProfileAction} a=${a} patch=${patch} />`}
@@ -104,7 +105,7 @@ export function ActionEditor({ action, onChange, depth = 0 }) {
 export async function testAction(action) {
   try {
     const res = await api('POST', '/api/action', { action });
-    if (res.ok) toast('Aktion ausgeführt', 'ok');
+    if (res.ok) toast(t('Aktion ausgeführt'), 'ok');
     else toast(res.error, 'error');
   } catch (e) {
     toast(e.message, 'error');
@@ -115,21 +116,21 @@ export async function testAction(action) {
 function PageAction({ a, patch }) {
   const prof = currentProfile();
   const options = [
-    { group: 'Spezial', options: [
-      { value: '__back', label: '← Zurück (vorherige Seite)' },
-      { value: '__home', label: '⌂ Erste Seite' },
-      { value: '__next', label: '→ Nächste Seite' },
-      { value: '__prev', label: '← Vorherige Seite' },
+    { group: t('Spezial'), options: [
+      { value: '__back', label: t('← Zurück (vorherige Seite)') },
+      { value: '__home', label: t('⌂ Erste Seite') },
+      { value: '__next', label: t('→ Nächste Seite') },
+      { value: '__prev', label: t('← Vorherige Seite') },
     ] },
-    { group: 'Seiten', options: prof.pages.map((p) => ({ value: p.id, label: p.name })) },
+    { group: t('Seiten'), options: prof.pages.map((p) => ({ value: p.id, label: p.name })) },
   ];
-  return html`<${Field} label="Ziel"><${Select} value=${a.page} onChange=${(v) => patch({ page: v })} options=${options} /><//>
-    <p class="hint">Tipp: Mit „Ordner anlegen“ im Inspektor entsteht automatisch eine neue Seite mit Zurück-Knopf.</p>`;
+  return html`<${Field} label=${t('Ziel')}><${Select} value=${a.page} onChange=${(v) => patch({ page: v })} options=${options} /><//>
+    <p class="hint">${t('Tipp: Mit „Ordner anlegen“ im Inspektor entsteht automatisch eine neue Seite mit Zurück-Knopf.')}</p>`;
 }
 
 function ProfileAction({ a, patch }) {
-  return html`<${Field} label="Profil">
-    <${Select} value=${a.profile} placeholder="Profil wählen" onChange=${(v) => patch({ profile: v })}
+  return html`<${Field} label=${t('Profil')}>
+    <${Select} value=${a.profile} placeholder=${t('Profil wählen')} onChange=${(v) => patch({ profile: v })}
       options=${S.config.profiles.map((p) => ({ value: p.id, label: p.name }))} />
   <//>`;
 }
@@ -144,8 +145,8 @@ const HUE_OPS = [
 function NotConnected({ what, status }) {
   return html`<div class="notice">
     ${I('link-variant-off')}
-    <div><strong>${what} ist ${status === 'error' ? 'gerade nicht erreichbar' : 'noch nicht eingerichtet'}.</strong>
-      <div>Unter <a href="#" onClick=${(e) => { e.preventDefault(); set({ view: 'integrations' }); }}>Integrationen</a> verbinden.</div></div>
+    <div><strong>${status === 'error' ? t('{what} ist gerade nicht erreichbar.', { what }) : t('{what} ist noch nicht eingerichtet.', { what })}</strong>
+      <div>${tx('Unter {link} verbinden.', { link: html`<a href="#" onClick=${(e) => { e.preventDefault(); set({ view: 'integrations' }); }}>${t('Integrationen')}</a>` })}</div></div>
   </div>`;
 }
 
@@ -154,25 +155,25 @@ function HueAction({ a, patch }) {
   const status = S.runtime?.hue?.status;
   const targets = [
     ...(hue?.groups || []).map((g) => ({ value: `grouped_light:${g.id}`, label: g.name,
-      sub: g.kind === 'zone' ? 'Zone' : g.kind === 'home' ? 'Alle' : 'Raum' })),
-    ...(hue?.lights || []).map((l) => ({ value: `light:${l.id}`, label: l.name, sub: 'Lampe' })),
+      sub: g.kind === 'zone' ? t('Zone') : g.kind === 'home' ? t('Alle') : t('Raum') })),
+    ...(hue?.lights || []).map((l) => ({ value: `light:${l.id}`, label: l.name, sub: t('Lampe') })),
   ];
   const tv = a.target ? `${a.target.type}:${a.target.id}` : '';
   return html`
     ${status !== 'connected' && html`<${NotConnected} what="Philips Hue" status=${status} />`}
-    <${Field} label="Aktion"><${Select} value=${a.op} onChange=${(v) => patch({ op: v })} options=${HUE_OPS} /><//>
+    <${Field} label=${t('Aktion')}><${Select} value=${a.op} onChange=${(v) => patch({ op: v })} options=${tl(HUE_OPS)} /><//>
     ${a.op === 'scene'
-    ? html`<${Field} label="Szene"><${Combo} value=${a.scene} onChange=${(v, it) => patch({ scene: v, sceneName: it.label })}
-        items=${(hue?.scenes || []).map((s) => ({ value: s.id, label: s.name, sub: s.group }))} emptyText="Keine Szenen gefunden" /><//>`
-    : html`<${Field} label="Raum, Zone oder Lampe"><${Combo} value=${tv}
+    ? html`<${Field} label=${t('Szene')}><${Combo} value=${a.scene} onChange=${(v, it) => patch({ scene: v, sceneName: it.label })}
+        items=${(hue?.scenes || []).map((s) => ({ value: s.id, label: s.name, sub: s.group }))} emptyText=${t('Keine Szenen gefunden')} /><//>`
+    : html`<${Field} label=${t('Raum, Zone oder Lampe')}><${Combo} value=${tv}
         onChange=${(v, it) => { const [type, id] = v.split(':'); patch({ target: { type, id, name: it.label } }); }}
-        items=${targets} emptyText="Keine Lampen gefunden" /><//>`}
-    ${a.op === 'brightness' && html`<${Field} label="Helligkeit"><${Slider} value=${a.value ?? 100} min=${1} max=${100} suffix=" %" onInput=${(v) => patch({ value: v })} /><//>`}
-    ${(a.op === 'brighter' || a.op === 'darker') && html`<${Field} label="Schritt"><${Slider} value=${a.value ?? 15} min=${5} max=${50} suffix=" %" onInput=${(v) => patch({ value: v })} /><//>`}
-    ${a.op === 'color' && html`<${Field} label="Farbe"><${ColorField} value=${a.color || '#FF8040'} onInput=${(v) => patch({ color: v || '#FFFFFF' })} /><//>
+        items=${targets} emptyText=${t('Keine Lampen gefunden')} /><//>`}
+    ${a.op === 'brightness' && html`<${Field} label=${t('Helligkeit')}><${Slider} value=${a.value ?? 100} min=${1} max=${100} suffix=" %" onInput=${(v) => patch({ value: v })} /><//>`}
+    ${(a.op === 'brighter' || a.op === 'darker') && html`<${Field} label=${t('Schritt')}><${Slider} value=${a.value ?? 15} min=${5} max=${50} suffix=" %" onInput=${(v) => patch({ value: v })} /><//>`}
+    ${a.op === 'color' && html`<${Field} label=${t('Farbe')}><${ColorField} value=${a.color || '#FF8040'} onInput=${(v) => patch({ color: v || '#FFFFFF' })} /><//>
       <div class="swatches">${['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#00C7BE', '#007AFF', '#5856D6', '#AF52DE', '#FF2D55', '#FFFFFF']
     .map((c) => html`<button type="button" style=${{ background: c }} onClick=${() => patch({ color: c })} title=${c}></button>`)}</div>`}
-    ${a.op === 'temperature' && html`<${Field} label="Farbtemperatur" hint="warm ← → kalt">
+    ${a.op === 'temperature' && html`<${Field} label=${t('Farbtemperatur')} hint=${t('kalt ← → warm')}>
       <${Slider} value=${a.value ?? 366} min=${153} max=${500} onInput=${(v) => patch({ value: v })} suffix=" mired" /><//>`}
   `;
 }
@@ -188,7 +189,7 @@ export function EntityCombo({ value, onChange, filter }) {
   const items = (ha?.entities || []).filter((e) => !filter || filter(e))
     .map((e) => ({ value: e.id, label: e.name, sub: `${e.id} · ${e.state}` }));
   return html`<${Combo} value=${value} onChange=${onChange} items=${items}
-    placeholder="Entität suchen (Name oder ID) …" emptyText="Keine Entitäten – ist Home Assistant verbunden?" />`;
+    placeholder=${t('Entität suchen (Name oder ID) …')} emptyText=${t('Keine Entitäten – ist Home Assistant verbunden?')} />`;
 }
 
 function HaAction({ a, patch }) {
@@ -196,15 +197,15 @@ function HaAction({ a, patch }) {
   const status = S.runtime?.ha?.status;
   return html`
     ${status !== 'connected' && html`<${NotConnected} what="Home Assistant" status=${status} />`}
-    <${Field} label="Aktion"><${Select} value=${a.op} onChange=${(v) => patch({ op: v })} options=${HA_OPS} /><//>
-    ${a.op === 'service' && html`<${Field} label="Dienst" hint="z. B. light.turn_on, script.turn_on, notify.mobile_app">
+    <${Field} label=${t('Aktion')}><${Select} value=${a.op} onChange=${(v) => patch({ op: v })} options=${tl(HA_OPS)} /><//>
+    ${a.op === 'service' && html`<${Field} label=${t('Dienst')} hint=${t('z. B. light.turn_on, script.turn_on, notify.mobile_app')}>
       <${TextInput} mono value=${a.service} onInput=${(v) => patch({ service: v })} list="ha-services" placeholder="domain.service" />
       <datalist id="ha-services">${(ha?.services || []).map((s) => html`<option value=${s} />`)}</datalist><//>`}
-    <${Field} label=${a.op === 'service' ? 'Entität (optional)' : 'Entität'}>
+    <${Field} label=${a.op === 'service' ? t('Entität (optional)') : t('Entität')}>
       <${EntityCombo} value=${a.entity} onChange=${(v, it) => patch({ entity: v, entityName: it.label })} /><//>
-    ${a.op === 'turn_on' && (a.entity || '').startsWith('light.') && html`<${Field} label="Helligkeit (optional)">
+    ${a.op === 'turn_on' && (a.entity || '').startsWith('light.') && html`<${Field} label=${t('Helligkeit (optional)')}>
       <${Slider} value=${a.brightness ?? 100} min=${1} max=${100} suffix=" %" onInput=${(v) => patch({ brightness: v })} /><//>`}
-    ${a.op === 'service' && html`<${Field} label="Daten (JSON, optional)">
+    ${a.op === 'service' && html`<${Field} label=${t('Daten (JSON, optional)')}>
       <${TextArea} rows=${3} value=${typeof a.data === 'string' ? a.data : a.data ? JSON.stringify(a.data, null, 1) : ''}
         onInput=${(v) => patch({ data: v })} placeholder='{"brightness_pct": 50}' /><//>`}
   `;
@@ -240,49 +241,48 @@ function PcAction({ a, patch }) {
   const devices = S.config.devices.filter((d) => d.kind === 'desktop');
   return html`
     ${!agents.length && html`<div class="notice notice-soft">${I('monitor-off')}
-      <div><strong>Gerade ist kein PC verbunden.</strong><div>PC-Aktionen werden von der RaspDeck-Desktop-App ausgeführt. Starte sie auf deinem PC.</div></div></div>`}
+      <div><strong>${t('Gerade ist kein PC verbunden.')}</strong><div>${t('PC-Aktionen werden von der RaspDeck-Desktop-App ausgeführt. Starte sie auf deinem PC.')}</div></div></div>`}
     <div class="pc-ops">${PC_OPS.map((o) => html`<button type="button" class=${a.op === o.value ? 'is-on' : ''}
       onClick=${() => patch({ op: o.value, ...(o.value === 'volume' && a.op !== 'volume' ? { mode: 'set', value: 50, target: 'speaker' } : {}),
         ...(o.value === 'display' && a.op !== 'display' ? { mode: 'show' } : {}),
-        ...(o.value === 'mute' && a.op !== 'mute' ? { mode: 'toggle', target: a.target || 'mic' } : {}) })}>${I(o.icon)}<span>${o.label}</span></button>`)}</div>
-    ${a.op === 'hotkey' && html`<${Field} label="Tastenkombination" hint="Feld anklicken und Kombination drücken. Windows-Taste per Schalter.">
+        ...(o.value === 'mute' && a.op !== 'mute' ? { mode: 'toggle', target: a.target || 'mic' } : {}) })}>${I(o.icon)}<span>${t(o.label)}</span></button>`)}</div>
+    ${a.op === 'hotkey' && html`<${Field} label=${t('Tastenkombination')} hint=${t('Feld anklicken und Kombination drücken. Windows-Taste per Schalter.')}>
       <${HotkeyInput} keys=${a.keys || []} onChange=${(keys) => patch({ keys })} /><//>`}
     ${a.op === 'launch' && html`
-      <${Field} label="Programm, Datei oder Ordner" hint="z. B. C:\\Program Files\\OBS\\obs64.exe – oder ein Explorer-Pfad">
-        <div class="row gap"><${TextInput} mono value=${a.path} onInput=${(v) => patch({ path: v })} placeholder="C:\\…\\programm.exe" />
-        ${isDesktop && html`<${Button} icon="folder-open-outline" onClick=${async () => { const p = await desk.pickFile(); if (p) patch({ path: p }); }}>Durchsuchen<//>`}</div><//>
-      <${Field} label="Argumente (optional)"><${TextInput} mono value=${a.args} onInput=${(v) => patch({ args: v })} /><//>`}
-    ${a.op === 'url' && html`<${Field} label="Adresse"><${TextInput} mono value=${a.url} onInput=${(v) => patch({ url: v })} placeholder="https://…" /><//>`}
-    ${a.op === 'text' && html`<${Field} label="Text" hint="Wird an der aktuellen Cursorposition getippt.">
+      <${Field} label=${t('Programm, Datei oder Ordner')} hint=${t('z. B. {path} – oder ein Explorer-Pfad', { path: 'C:\\Program Files\\OBS\\obs64.exe' })}>
+        <div class="row gap"><${TextInput} mono value=${a.path} onInput=${(v) => patch({ path: v })} placeholder=${t('C:\\…\\programm.exe')} />
+        ${isDesktop && html`<${Button} icon="folder-open-outline" onClick=${async () => { const p = await desk.pickFile(); if (p) patch({ path: p }); }}>${t('Durchsuchen')}<//>`}</div><//>
+      <${Field} label=${t('Argumente (optional)')}><${TextInput} mono value=${a.args} onInput=${(v) => patch({ args: v })} /><//>`}
+    ${a.op === 'url' && html`<${Field} label=${t('Adresse')}><${TextInput} mono value=${a.url} onInput=${(v) => patch({ url: v })} placeholder="https://…" /><//>`}
+    ${a.op === 'text' && html`<${Field} label="Text" hint=${t('Wird an der aktuellen Cursorposition getippt.')}>
       <${TextArea} mono=${false} rows=${3} value=${a.text} onInput=${(v) => patch({ text: v })} /><//>
-      <${Toggle} label="Danach Enter drücken" value=${a.enter} onChange=${(v) => patch({ enter: v })} />`}
-    ${a.op === 'media' && html`<${Field} label="Funktion"><${Select} value=${a.media || 'playpause'} onChange=${(v) => patch({ media: v })} options=${MEDIA} /><//>
-      ${(a.media === 'volup' || a.media === 'voldown') && html`<${Field} label="Schritte"><${Slider} value=${a.steps ?? 2} min=${1} max=${10} onInput=${(v) => patch({ steps: v })} /><//>`}`}
-    ${(a.op === 'volume' || a.op === 'mute') && html`<${Field} label="Gerät">
-      <${Segmented} value=${a.target || 'speaker'} onChange=${(v) => patch({ target: v })} options=${AUDIO_TARGETS} /><//>`}
-    ${a.op === 'volume' && html`<${Field} label="Funktion"><${Segmented} value=${a.mode || 'set'}
+      <${Toggle} label=${t('Danach Enter drücken')} value=${a.enter} onChange=${(v) => patch({ enter: v })} />`}
+    ${a.op === 'media' && html`<${Field} label=${t('Funktion')}><${Select} value=${a.media || 'playpause'} onChange=${(v) => patch({ media: v })} options=${tl(MEDIA)} /><//>
+      ${(a.media === 'volup' || a.media === 'voldown') && html`<${Field} label=${t('Schritte')}><${Slider} value=${a.steps ?? 2} min=${1} max=${10} onInput=${(v) => patch({ steps: v })} /><//>`}`}
+    ${(a.op === 'volume' || a.op === 'mute') && html`<${Field} label=${t('Gerät')}>
+      <${Segmented} value=${a.target || 'speaker'} onChange=${(v) => patch({ target: v })} options=${tl(AUDIO_TARGETS)} /><//>`}
+    ${a.op === 'volume' && html`<${Field} label=${t('Funktion')}><${Segmented} value=${a.mode || 'set'}
         onChange=${(v) => patch({ mode: v, value: v === 'set' ? 50 : 5 })}
-        options=${[{ value: 'set', label: 'Fester Wert' }, { value: 'up', label: 'Lauter' }, { value: 'down', label: 'Leiser' }]} /><//>
+        options=${[{ value: 'set', label: t('Fester Wert') }, { value: 'up', label: t('Lauter') }, { value: 'down', label: t('Leiser') }]} /><//>
       ${(a.mode || 'set') === 'set'
-    ? html`<${Field} label="Lautstärke"><${Slider} value=${a.value ?? 50} min=${0} max=${100} suffix=" %" onInput=${(v) => patch({ value: v })} /><//>`
-    : html`<${Field} label="Schritt"><${Slider} value=${a.value ?? 5} min=${1} max=${25} suffix=" %" onInput=${(v) => patch({ value: v })} /><//>`}
-      <p class="hint">Für stufenloses Regeln: Inhalt „Regler“ mit Quelle „PC-Lautstärke“ verwenden.</p>`}
-    ${a.op === 'mute' && html`<${Field} label="Funktion"><${Segmented} value=${a.mode || 'toggle'} onChange=${(v) => patch({ mode: v })}
-      options=${[{ value: 'toggle', label: 'Umschalten' }, { value: 'mute', label: 'Stumm' }, { value: 'unmute', label: 'Wieder an' }]} /><//>
-      <p class="hint">Der Knopf zeigt den Zustand live an (hervorgehoben = stumm), sobald die Desktop-App verbunden ist.</p>`}
-    ${a.op === 'command' && html`<${Field} label="Befehl" hint="Wird über cmd.exe ausgeführt, z. B. shutdown /s /t 60">
+    ? html`<${Field} label=${t('Lautstärke')}><${Slider} value=${a.value ?? 50} min=${0} max=${100} suffix=" %" onInput=${(v) => patch({ value: v })} /><//>`
+    : html`<${Field} label=${t('Schritt')}><${Slider} value=${a.value ?? 5} min=${1} max=${25} suffix=" %" onInput=${(v) => patch({ value: v })} /><//>`}
+      <p class="hint">${t('Für stufenloses Regeln: Inhalt „Regler“ mit Quelle „PC-Lautstärke“ verwenden.')}</p>`}
+    ${a.op === 'mute' && html`<${Field} label=${t('Funktion')}><${Segmented} value=${a.mode || 'toggle'} onChange=${(v) => patch({ mode: v })}
+      options=${[{ value: 'toggle', label: t('Umschalten') }, { value: 'mute', label: t('Stumm') }, { value: 'unmute', label: t('Wieder an') }]} /><//>
+      <p class="hint">${t('Der Knopf zeigt den Zustand live an (hervorgehoben = stumm), sobald die Desktop-App verbunden ist.')}</p>`}
+    ${a.op === 'command' && html`<${Field} label=${t('Befehl')} hint=${t('Wird über cmd.exe ausgeführt, z. B. shutdown /s /t 60')}>
       <${TextInput} mono value=${a.command} onInput=${(v) => patch({ command: v })} /><//>
-      <${Toggle} label="Fenster anzeigen" value=${a.showWindow} onChange=${(v) => patch({ showWindow: v })} />`}
-    ${a.op === 'display' && html`<${Field} label="Funktion"><${Segmented} value=${a.mode || 'show'} onChange=${(v) => patch({ mode: v })}
-        options=${[{ value: 'show', label: 'Zeigen' }, { value: 'stop', label: 'Beenden' }]} /><//>
+      <${Toggle} label=${t('Fenster anzeigen')} value=${a.showWindow} onChange=${(v) => patch({ showWindow: v })} />`}
+    ${a.op === 'display' && html`<${Field} label=${t('Funktion')}><${Segmented} value=${a.mode || 'show'} onChange=${(v) => patch({ mode: v })}
+        options=${[{ value: 'show', label: t('Zeigen') }, { value: 'stop', label: t('Beenden') }]} /><//>
       ${(a.mode || 'show') === 'show' && html`
         ${agents.length > 0 && html`<${DisplayNotice} />`}
-        <p class="hint">Zeigt den zusätzlichen Windows-Bildschirm im Vollbild. Liegt auf der Seite ein Feld „PC-Bildschirm“, erscheint er dort,
-          und nochmaliges Drücken wechselt zwischen Feld und Vollbild.</p>
+        <p class="hint">${t('Zeigt den zusätzlichen Windows-Bildschirm im Vollbild. Liegt auf der Seite ein Feld „PC-Bildschirm“, erscheint er dort, und nochmaliges Drücken wechselt zwischen Feld und Vollbild.')}</p>
         <${DisplayFields} value=${a} onChange=${patch} />`}`}
-    ${a.op !== 'display' && devices.length > 1 && html`<${Field} label="Auf welchem PC?">
+    ${a.op !== 'display' && devices.length > 1 && html`<${Field} label=${t('Auf welchem PC?')}>
       <${Select} value=${a.device || 'any'} onChange=${(v) => patch({ device: v })}
-        options=${[{ value: 'any', label: 'Alle verbundenen PCs' }, ...devices.map((d) => ({ value: d.id, label: d.name }))]} /><//>`}
+        options=${[{ value: 'any', label: t('Alle verbundenen PCs') }, ...devices.map((d) => ({ value: d.id, label: d.name }))]} /><//>`}
   `;
 }
 
@@ -291,6 +291,7 @@ const KEY_NAMES = {
   backspace: '⌫', delete: 'Entf', tab: 'Tab', up: '↑', down: '↓', left: '←', right: '→', pageup: 'Bild↑',
   pagedown: 'Bild↓', home: 'Pos1', end: 'Ende', insert: 'Einfg', printscreen: 'Druck',
 };
+const keyName = (k) => (KEY_NAMES[k] ? t(KEY_NAMES[k]) : k.toUpperCase());
 const MOD_ORDER = ['ctrl', 'shift', 'alt', 'win'];
 
 function keyFromEvent(e) {
@@ -314,7 +315,7 @@ function keyFromEvent(e) {
 }
 
 export function formatKeys(keys) {
-  return (keys || []).map((k) => KEY_NAMES[k] || k.toUpperCase()).join(' + ');
+  return (keys || []).map(keyName).join(' + ');
 }
 
 function HotkeyInput({ keys, onChange }) {
@@ -343,11 +344,11 @@ function HotkeyInput({ keys, onChange }) {
   return html`<div class="hotkey">
     <button type="button" class=${`hotkey-field${rec ? ' is-rec' : ''}`} onFocus=${() => setRec(true)} onBlur=${() => setRec(false)}
       onKeyDown=${onKeyDown}>
-      ${rec ? html`<span class="muted">Drücke die Tastenkombination …</span>`
-    : keys.length ? keys.map((k) => html`<kbd>${KEY_NAMES[k] || k.toUpperCase()}</kbd>`) : html`<span class="muted">Klicken zum Aufnehmen</span>`}
+      ${rec ? html`<span class="muted">${t('Drücke die Tastenkombination …')}</span>`
+    : keys.length ? keys.map((k) => html`<kbd>${keyName(k)}</kbd>`) : html`<span class="muted">${t('Klicken zum Aufnehmen')}</span>`}
     </button>
     <${Toggle} label="Win" value=${mods.includes('win')} onChange=${toggleWin} />
-    ${keys.length > 0 && html`<${IconButton} icon="close" title="Leeren" onClick=${() => onChange([])} />`}
+    ${keys.length > 0 && html`<${IconButton} icon="close" title=${t('Leeren')} onClick=${() => onChange([])} />`}
   </div>`;
 }
 
@@ -355,14 +356,14 @@ function HotkeyInput({ keys, onChange }) {
 function HttpAction({ a, patch }) {
   return html`
     <div class="row gap">
-      <div style="width:110px"><${Field} label="Methode"><${Select} value=${a.method || 'POST'} onChange=${(v) => patch({ method: v })}
+      <div style="width:110px"><${Field} label=${t('Methode')}><${Select} value=${a.method || 'POST'} onChange=${(v) => patch({ method: v })}
         options=${['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((m) => ({ value: m, label: m }))} /><//></div>
       <div class="grow"><${Field} label="URL"><${TextInput} mono value=${a.url} onInput=${(v) => patch({ url: v })} placeholder="http://…" /><//></div>
     </div>
-    <${Field} label="Header (JSON, optional)"><${TextArea} rows=${2} value=${typeof a.headers === 'string' ? a.headers : a.headers ? JSON.stringify(a.headers) : ''}
+    <${Field} label=${t('Header (JSON, optional)')}><${TextArea} rows=${2} value=${typeof a.headers === 'string' ? a.headers : a.headers ? JSON.stringify(a.headers) : ''}
       onInput=${(v) => patch({ headers: v })} placeholder='{"Authorization": "Bearer …"}' /><//>
     ${a.method !== 'GET' && html`<${Field} label="Body (optional)"><${TextArea} rows=${3} value=${a.body} onInput=${(v) => patch({ body: v })} /><//>`}
-    <p class="hint">Wird vom Raspberry Pi aus gesendet – ideal für Node-RED, IFTTT, OBS-Websocket-Proxys u. v. m.</p>`;
+    <p class="hint">${t('Wird vom Raspberry Pi aus gesendet – ideal für Node-RED, IFTTT, OBS-Websocket-Proxys u. v. m.')}</p>`;
 }
 
 // --------------------------------------------------------------- multi
@@ -380,18 +381,18 @@ function MultiAction({ a, patch, depth }) {
     ${steps.map((st, i) => html`<div class="multi-step" key=${i}>
       <div class="multi-head">
         <span class="multi-num">${i + 1}</span>
-        <span class="muted">Warten</span>
+        <span class="muted">${t('Warten')}</span>
         <div style="width:110px"><${NumberInput} value=${st.delay || 0} min=${0} max=${60000} step=${100} suffix="ms" onInput=${(v) => upd(i, { delay: v })} /></div>
         <div class="spacer"></div>
-        <${IconButton} icon="arrow-up" title="Nach oben" disabled=${i === 0} onClick=${() => move(i, -1)} />
-        <${IconButton} icon="arrow-down" title="Nach unten" disabled=${i === steps.length - 1} onClick=${() => move(i, 1)} />
-        <${IconButton} icon="delete-outline" danger title="Schritt löschen" onClick=${() => setSteps(steps.filter((_, j) => j !== i))} />
+        <${IconButton} icon="arrow-up" title=${t('Nach oben')} disabled=${i === 0} onClick=${() => move(i, -1)} />
+        <${IconButton} icon="arrow-down" title=${t('Nach unten')} disabled=${i === steps.length - 1} onClick=${() => move(i, 1)} />
+        <${IconButton} icon="delete-outline" danger title=${t('Schritt löschen')} onClick=${() => setSteps(steps.filter((_, j) => j !== i))} />
       </div>
       <${ActionEditor} action=${st.action} depth=${depth + 1} onChange=${(act) => upd(i, { action: act })} />
     </div>`)}
     <div class="row gap">
-      <${Button} icon="plus" onClick=${() => setSteps([...steps, { delay: steps.length ? 200 : 0, action: { type: 'hue', op: 'toggle' } }])}>Schritt hinzufügen<//>
-      <${Toggle} label="Bei Fehler abbrechen" value=${a.stopOnError} onChange=${(v) => patch({ stopOnError: v })} />
+      <${Button} icon="plus" onClick=${() => setSteps([...steps, { delay: steps.length ? 200 : 0, action: { type: 'hue', op: 'toggle' } }])}>${t('Schritt hinzufügen')}<//>
+      <${Toggle} label=${t('Bei Fehler abbrechen')} value=${a.stopOnError} onChange=${(v) => patch({ stopOnError: v })} />
     </div>
   </div>`;
 }
@@ -399,12 +400,12 @@ function MultiAction({ a, patch, depth }) {
 // ---------------------------------------------------------------- deck
 function DeckAction({ a, patch }) {
   return html`
-    <${Field} label="Funktion"><${Select} value=${a.op} onChange=${(v) => patch({ op: v })} options=${[
-      { value: 'brightness_up', label: 'Display heller' }, { value: 'brightness_down', label: 'Display dunkler' },
-      { value: 'brightness_set', label: 'Helligkeit setzen' }, { value: 'sleep', label: 'Bildschirmschoner starten' },
-      { value: 'info', label: 'Info (IP-Adresse) anzeigen' }, { value: 'reload', label: 'Oberfläche neu laden' }]} /><//>
-    ${a.op === 'brightness_set' && html`<${Field} label="Helligkeit"><${Slider} value=${a.value ?? 80} min=${5} max=${100} suffix=" %" onInput=${(v) => patch({ value: v })} /><//>`}
-    ${(a.op === 'brightness_up' || a.op === 'brightness_down') && html`<${Field} label="Schritt"><${Slider} value=${a.value ?? 15} min=${5} max=${50} suffix=" %" onInput=${(v) => patch({ value: v })} /><//>`}
+    <${Field} label=${t('Funktion')}><${Select} value=${a.op} onChange=${(v) => patch({ op: v })} options=${[
+      { value: 'brightness_up', label: t('Display heller') }, { value: 'brightness_down', label: t('Display dunkler') },
+      { value: 'brightness_set', label: t('Helligkeit setzen') }, { value: 'sleep', label: t('Bildschirmschoner starten') },
+      { value: 'info', label: t('Info (IP-Adresse) anzeigen') }, { value: 'reload', label: t('Oberfläche neu laden') }]} /><//>
+    ${a.op === 'brightness_set' && html`<${Field} label=${t('Helligkeit')}><${Slider} value=${a.value ?? 80} min=${5} max=${100} suffix=" %" onInput=${(v) => patch({ value: v })} /><//>`}
+    ${(a.op === 'brightness_up' || a.op === 'brightness_down') && html`<${Field} label=${t('Schritt')}><${Slider} value=${a.value ?? 15} min=${5} max=${50} suffix=" %" onInput=${(v) => patch({ value: v })} /><//>`}
   `;
 }
 

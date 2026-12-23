@@ -5,7 +5,10 @@ set -euo pipefail
 HOME_DIR=/opt/raspdeck
 PURGE=0
 [ "${1:-}" = "--purge" ] && PURGE=1
-[ "$(id -u)" -eq 0 ] || { echo "Bitte mit sudo ausführen" >&2; exit 1; }
+UI_LANG=de
+grep -qs 'RASPDECK_LANG=en' /etc/systemd/system/raspdeck.service && UI_LANG=en
+L() { if [ "$UI_LANG" = "de" ]; then echo "$1"; else echo "$2"; fi; }
+[ "$(id -u)" -eq 0 ] || { L "Bitte mit sudo ausführen" "Please run with sudo" >&2; exit 1; }
 
 systemctl disable --now raspdeck-kiosk.service 2>/dev/null || true
 systemctl disable --now raspdeck.service 2>/dev/null || true
@@ -23,9 +26,9 @@ done
 
 if [ "$PURGE" = "1" ]; then
   rm -rf "$HOME_DIR"
-  echo "RaspDeck wurde vollständig entfernt."
+  L "RaspDeck wurde vollständig entfernt." "RaspDeck was removed completely."
 else
   find "$HOME_DIR" -mindepth 1 -maxdepth 1 ! -name data -exec rm -rf {} +
-  echo "RaspDeck wurde entfernt. Deine Einstellungen liegen weiter in $HOME_DIR/data"
-  echo "(komplett löschen: sudo rm -rf $HOME_DIR)."
+  L "RaspDeck wurde entfernt. Deine Einstellungen liegen weiter in $HOME_DIR/data" "RaspDeck was removed. Your settings are still in $HOME_DIR/data"
+  L "(komplett löschen: sudo rm -rf $HOME_DIR)." "(delete everything: sudo rm -rf $HOME_DIR)."
 fi

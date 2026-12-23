@@ -107,15 +107,25 @@ jobs:
           cat > notes.md <<NOTES
           ## Installation
 
-          **Raspberry Pi** (neu installieren oder aktualisieren):
+          **Raspberry Pi** (new installation or update):
           \`\`\`bash
           curl -fsSL https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/pi/install.sh | sudo bash
           \`\`\`
-          Bereits installierte Decks aktualisieren sich über den Editor (Gerät → Updates).
+          Decks that are already installed update from the editor (Device → Updates).
+
+          **Windows:** download and run \`RaspDeck-Setup-${VERSION}.exe\`. After that the app updates itself.
+
+          ♥ RaspDeck is free and has no ads. If you like it, you can support its development through [GitHub Sponsors](https://github.com/sponsors/ModPascii).
+
+          <details><summary>Deutsch</summary>
+
+          **Raspberry Pi:** denselben Befehl zum Installieren oder Aktualisieren ausführen. Bereits installierte Decks aktualisieren sich über den Editor (Gerät → Updates).
 
           **Windows:** \`RaspDeck-Setup-${VERSION}.exe\` herunterladen und ausführen. Die App aktualisiert sich danach selbst.
 
           ♥ RaspDeck ist kostenlos und ohne Werbung. Wenn es dir gefällt, kannst du die Weiterentwicklung über [GitHub Sponsors](https://github.com/sponsors/ModPascii) unterstützen.
+
+          </details>
           NOTES
           flags=()
           [ "$PRERELEASE" = "true" ] && flags+=(--prerelease)

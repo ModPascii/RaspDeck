@@ -3,6 +3,7 @@ import {
   html, useState, useEffect, useRef, useLayoutEffect, useCallback,
   DeckGrid, DeckSurface, findTheme, allThemes, uid, clone,
 } from '../../shared/js/core.js';
+import { t, isText, locale } from '../../shared/js/i18n.js';
 import {
   S, update, updateButton, updatePage, updateProfile, select, currentProfile, currentPage, currentButton,
   wsSend, toast, undo, canUndo, set,
@@ -13,7 +14,7 @@ import {
 import { ActionEditor, testAction, EntityCombo, useHue, describeAction } from './actions.js';
 import { IconPicker, IconPreview, uploadImage } from './iconpicker.js';
 import {
-  WIDGET_TYPES, WIDE_WIDGETS, NO_ACTION_WIDGETS, ICON_WIDGETS, NO_LABEL_WIDGETS, widgetDefaults, defaultLabel,
+  WIDGET_TYPES, WIDE_WIDGETS, NO_ACTION_WIDGETS, ICON_WIDGETS, NO_LABEL_WIDGETS, widgetDefaults, defaultLabel, isDefaultLabel,
   WidgetSettings, ToggleSettings, ConfirmSettings,
 } from './widgets.js';
 
@@ -44,7 +45,7 @@ function firstFree(page, grid, w = 1, h = 1) {
 }
 
 export function newButton(x, y, extra = {}) {
-  return { id: uid('b'), x, y, w: 1, h: 1, label: 'Knopf', icon: { type: 'mdi', value: 'gesture-tap-button' },
+  return { id: uid('b'), x, y, w: 1, h: 1, label: t('Knopf'), icon: { type: 'mdi', value: 'gesture-tap-button' },
     style: {}, action: { type: 'none' }, ...extra };
 }
 
@@ -77,38 +78,38 @@ function Toolbar({ prof, page }) {
     return prof.pages.some((pg) => pg.buttons.some((b) => b.x + b.w > g.cols || b.y + b.h > g.rows));
   };
   const changeGrid = (p) => {
-    if (shrinkWouldDrop(p) && !confirm('Einige Knöpfe liegen außerhalb des neuen Rasters und werden entfernt bzw. verkleinert. Fortfahren?')) return;
+    if (shrinkWouldDrop(p) && !confirm(t('Einige Knöpfe liegen außerhalb des neuen Rasters und werden entfernt bzw. verkleinert. Fortfahren?'))) return;
     setGrid(p);
   };
   const dv = S.runtime?.deckView;
   const onDeck = !!S.runtime?.decksOnline && dv?.profile === prof.id && dv?.page === page.id;
   return html`<div class="toolbar">
     <div class="tb-group">
-      <span class="tb-label">Profil</span>
+      <span class="tb-label">${t('Profil')}</span>
       <${Select} value=${prof.id} onChange=${(v) => select({ profile: v, page: null, button: null })}
         options=${S.config.profiles.map((p) => ({ value: p.id, label: p.name }))} />
-      <${IconButton} icon="dots-horizontal" title="Profil verwalten" onClick=${() => setModal('profile')} />
+      <${IconButton} icon="dots-horizontal" title=${t('Profil verwalten')} onClick=${() => setModal('profile')} />
     </div>
     <div class="tb-group">
-      <span class="tb-label">Design</span>
+      <span class="tb-label">${t('Design')}</span>
       <${Select} value=${prof.theme} onChange=${(v) => updateProfile((p) => { p.theme = v; })}
-        options=${themes.map((t) => ({ value: t.id, label: t.name }))} />
+        options=${themes.map((x) => ({ value: x.id, label: x.name }))} />
     </div>
-    <div class="tb-group tb-grid" title="Raster">
+    <div class="tb-group tb-grid" title=${t('Raster')}>
       ${I('grid')}
       <${Stepper} value=${grid.cols} min=${1} max=${12} onChange=${(v) => changeGrid({ cols: v })} />
       <span class="tb-x">×</span>
       <${Stepper} value=${grid.rows} min=${1} max=${8} onChange=${(v) => changeGrid({ rows: v })} />
     </div>
     <div class="spacer"></div>
-    <${IconButton} icon="undo" title="Rückgängig (Strg+Z)" disabled=${!canUndo()} onClick=${undo} />
+    <${IconButton} icon="undo" title=${t('Rückgängig (Strg+Z)')} disabled=${!canUndo()} onClick=${undo} />
     <${IconButton} icon=${S.followDeck ? 'link-variant' : 'link-variant-off'} active=${S.followDeck}
-      title="Deck synchron: Seitenwechsel im Editor und auf dem Deck folgen einander" onClick=${() => {
+      title=${t('Deck synchron: Seitenwechsel im Editor und auf dem Deck folgen einander')} onClick=${() => {
         set({ followDeck: !S.followDeck });
         if (S.followDeck) wsSend({ type: 'nav', profile: prof.id, page: page.id });
       }} />
     <${IconButton} icon=${onDeck ? 'cast-connected' : 'cast'} active=${onDeck} disabled=${!S.runtime?.decksOnline}
-      title=${!S.runtime?.decksOnline ? 'Deck-Display ist nicht verbunden' : onDeck ? 'Diese Seite wird gerade auf dem Deck angezeigt' : 'Diese Seite auf dem Deck anzeigen'}
+      title=${!S.runtime?.decksOnline ? t('Deck-Display ist nicht verbunden') : onDeck ? t('Diese Seite wird gerade auf dem Deck angezeigt') : t('Diese Seite auf dem Deck anzeigen')}
       onClick=${() => wsSend({ type: 'nav', profile: prof.id, page: page.id })} />
     ${modal === 'profile' && html`<${ProfileModal} prof=${prof} onClose=${() => setModal(null)} />`}
   </div>`;
@@ -128,11 +129,11 @@ function ProfileModal({ prof, onClose }) {
     const id = uid('prof-');
     update('profiles', (profiles) => {
       const base = copyFrom ? clone(copyFrom) : {
-        name: 'Neues Profil', theme: prof.theme, grid: { ...prof.grid },
-        pages: [{ id: uid('p'), name: 'Start', buttons: [] }],
+        name: t('Neues Profil'), theme: prof.theme, grid: { ...prof.grid },
+        pages: [{ id: uid('p'), name: t('Start'), buttons: [] }],
       };
       base.id = id;
-      base.name = copyFrom ? `${copyFrom.name} (Kopie)` : 'Neues Profil';
+      base.name = copyFrom ? t('{name} (Kopie)', { name: copyFrom.name }) : t('Neues Profil');
       base.pages.forEach((p) => { p.buttons.forEach((b) => { b.id = uid('b'); }); });
       profiles.push(base);
     });
@@ -140,27 +141,27 @@ function ProfileModal({ prof, onClose }) {
     onClose();
   };
   const remove = () => {
-    if (S.config.profiles.length < 2) return toast('Das letzte Profil kann nicht gelöscht werden', 'error');
-    if (!confirm(`Profil „${prof.name}“ mit allen Seiten löschen?`)) return undefined;
+    if (S.config.profiles.length < 2) return toast(t('Das letzte Profil kann nicht gelöscht werden'), 'error');
+    if (!confirm(t('Profil „{name}“ mit allen Seiten löschen?', { name: prof.name }))) return undefined;
     update('profiles', (profiles) => profiles.filter((p) => p.id !== prof.id));
     select({ profile: null, page: null, button: null });
     return onClose();
   };
-  return html`<${Modal} title="Profile" onClose=${onClose}>
-    <p class="muted">Profile sind komplette Layouts mit eigenen Seiten, Raster und Design – z. B. „Streaming“, „Arbeit“, „Wohnzimmer“. Wechseln per Knopf-Aktion „Profil wechseln“.</p>
-    <${Field} label="Name dieses Profils">
+  return html`<${Modal} title=${t('Profile')} onClose=${onClose}>
+    <p class="muted">${t('Profile sind komplette Layouts mit eigenen Seiten, Raster und Design – z. B. „Streaming“, „Arbeit“, „Wohnzimmer“. Wechseln per Knopf-Aktion „Profil wechseln“.')}</p>
+    <${Field} label=${t('Name dieses Profils')}>
       <div class="row gap"><${TextInput} value=${name} onInput=${setName} />
       <${Button} kind="primary" disabled=${!name.trim() || name === prof.name}
-        onClick=${() => { updateProfile((p) => { p.name = name.trim(); }); onClose(); }}>Umbenennen<//></div>
+        onClick=${() => { updateProfile((p) => { p.name = name.trim(); }); onClose(); }}>${t('Umbenennen')}<//></div>
     <//>
     <${ProfileApps} prof=${prof} />
     <div class="row gap wrap">
-      <${Button} icon="plus" onClick=${() => addProfile(null)}>Neues Profil<//>
-      <${Button} icon="content-copy" onClick=${() => addProfile(prof)}>Duplizieren<//>
+      <${Button} icon="plus" onClick=${() => addProfile(null)}>${t('Neues Profil')}<//>
+      <${Button} icon="content-copy" onClick=${() => addProfile(prof)}>${t('Duplizieren')}<//>
       <${Button} icon="star-outline" disabled=${S.config.deck.activeProfile === prof.id}
-        onClick=${() => { update('deck', (d) => { d.activeProfile = prof.id; }); onClose(); }}>Als Start-Profil<//>
+        onClick=${() => { update('deck', (d) => { d.activeProfile = prof.id; }); onClose(); }}>${t('Als Start-Profil')}<//>
       <div class="spacer"></div>
-      <${Button} icon="delete-outline" kind="danger" onClick=${remove}>Löschen<//>
+      <${Button} icon="delete-outline" kind="danger" onClick=${remove}>${t('Löschen')}<//>
     </div>
   <//>`;
 }
@@ -182,23 +183,23 @@ function ProfileApps({ prof }) {
   const recent = (S.runtime?.pc?.recentApps || []).filter((r) => !has(r.id)).slice(0, 12);
   const auto = S.config.deck.autoProfile !== false;
   return html`<div class="profile-apps">
-    <${Field} label="Automatisch aktivieren, wenn dieses Programm vorne ist"
-      hint="Wechselt das Deck zu diesem Profil, sobald das Programm am PC im Vordergrund ist – und zurück, wenn es wieder weg ist.">
+    <${Field} label=${t('Automatisch aktivieren, wenn dieses Programm vorne ist')}
+      hint=${t('Wechselt das Deck zu diesem Profil, sobald das Programm am PC im Vordergrund ist – und zurück, wenn es wieder weg ist.')}>
       <div class="chips">
         ${apps.map((a) => html`<span class="chip">${I('application-outline')}${a}
-          ${owner(a) && html`<small class="text-bad" title="Auch einem anderen Profil zugeordnet">auch „${owner(a).name}“</small>`}
-          <button type="button" title="Entfernen" onClick=${() => remove(a)}>${I('close')}</button></span>`)}
-        <input class="ui-input chip-input" value=${text} placeholder=${apps.length ? 'weiteres Programm …' : 'z. B. obs64 oder spotify'}
+          ${owner(a) && html`<small class="text-bad" title=${t('Auch einem anderen Profil zugeordnet')}>${t('auch „{name}“', { name: owner(a).name })}</small>`}
+          <button type="button" title=${t('Entfernen')} onClick=${() => remove(a)}>${I('close')}</button></span>`)}
+        <input class="ui-input chip-input" value=${text} placeholder=${apps.length ? t('weiteres Programm …') : t('z. B. obs64 oder spotify')}
           onInput=${(e) => setText(e.currentTarget.value)}
           onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); add(text); } }} />
-        ${text.trim() && html`<${Button} small icon="plus" onClick=${() => add(text)}>Hinzufügen<//>`}
+        ${text.trim() && html`<${Button} small icon="plus" onClick=${() => add(text)}>${t('Hinzufügen')}<//>`}
       </div>
     <//>
-    ${recent.length ? html`<div class="recent-apps"><span class="muted">Zuletzt am PC benutzt:</span>
+    ${recent.length ? html`<div class="recent-apps"><span class="muted">${t('Zuletzt am PC benutzt:')}</span>
       ${recent.map((r) => html`<button type="button" class="chip chip-add" title=${r.exe} onClick=${() => add(r.id)}>${I('plus')}${r.desc || r.id}</button>`)}</div>`
-    : html`<p class="hint">${(S.runtime?.agents || []).length ? 'Wechsle am PC kurz in das gewünschte Programm – es erscheint dann hier als Vorschlag.'
-      : 'Ist die Desktop-App verbunden, erscheinen hier die zuletzt benutzten Programme als Vorschlag.'}</p>`}
-    ${!auto && apps.length > 0 && html`<div class="notice notice-soft">${I('information-outline')}<div>Der automatische Profilwechsel ist unter Gerät → Deck ausgeschaltet.</div></div>`}
+    : html`<p class="hint">${(S.runtime?.agents || []).length ? t('Wechsle am PC kurz in das gewünschte Programm – es erscheint dann hier als Vorschlag.')
+      : t('Ist die Desktop-App verbunden, erscheinen hier die zuletzt benutzten Programme als Vorschlag.')}</p>`}
+    ${!auto && apps.length > 0 && html`<div class="notice notice-soft">${I('information-outline')}<div>${t('Der automatische Profilwechsel ist unter Gerät → Deck ausgeschaltet.')}</div></div>`}
   </div>`;
 }
 
@@ -208,7 +209,7 @@ function PageTabs({ prof, page }) {
   const [menu, setMenu] = useState(null);
   const addPage = () => {
     const id = uid('p');
-    updateProfile((p) => { p.pages.push({ id, name: `Seite ${p.pages.length + 1}`, buttons: [] }); });
+    updateProfile((p) => { p.pages.push({ id, name: t('Seite {n}', { n: p.pages.length + 1 }), buttons: [] }); });
     select({ page: id, button: null });
   };
   const rename = (id, name) => {
@@ -224,7 +225,7 @@ function PageTabs({ prof, page }) {
       updateProfile((p) => {
         const c = clone(pg);
         c.id = id;
-        c.name = `${pg.name} (Kopie)`;
+        c.name = t('{name} (Kopie)', { name: pg.name });
         c.buttons.forEach((b) => { b.id = uid('b'); });
         p.pages.splice(idx + 1, 0, c);
       });
@@ -237,8 +238,8 @@ function PageTabs({ prof, page }) {
       });
     }
     if (what === 'delete') {
-      if (prof.pages.length < 2) return toast('Ein Profil braucht mindestens eine Seite', 'error');
-      if (pg.buttons.length && !confirm(`Seite „${pg.name}“ mit ${pg.buttons.length} Knöpfen löschen?`)) return undefined;
+      if (prof.pages.length < 2) return toast(t('Ein Profil braucht mindestens eine Seite'), 'error');
+      if (pg.buttons.length && !confirm(t('Seite „{name}“ mit {n} Knöpfen löschen?', { name: pg.name, n: pg.buttons.length }))) return undefined;
       updateProfile((p) => { p.pages = p.pages.filter((x) => x.id !== pg.id); });
       select({ page: null, button: null });
     }
@@ -254,14 +255,14 @@ function PageTabs({ prof, page }) {
           <span class="page-num">${i + 1}</span>${pg.name}</button>`}
       ${pg.id === page.id && editing !== pg.id && html`<button type="button" class="page-tab-menu" onClick=${() => setMenu(menu ? null : pg.id)}>${I('chevron-down')}</button>`}
       ${menu === pg.id && html`<div class="menu" onMouseLeave=${() => setMenu(null)}>
-        <button onClick=${() => act('rename', pg)}>${I('pencil-outline')}Umbenennen</button>
-        <button onClick=${() => act('dup', pg)}>${I('content-copy')}Duplizieren</button>
-        <button disabled=${i === 0} onClick=${() => act('left', pg)}>${I('arrow-left')}Nach links</button>
-        <button disabled=${i === prof.pages.length - 1} onClick=${() => act('right', pg)}>${I('arrow-right')}Nach rechts</button>
-        <button class="danger" onClick=${() => act('delete', pg)}>${I('delete-outline')}Löschen</button>
+        <button onClick=${() => act('rename', pg)}>${I('pencil-outline')}${t('Umbenennen')}</button>
+        <button onClick=${() => act('dup', pg)}>${I('content-copy')}${t('Duplizieren')}</button>
+        <button disabled=${i === 0} onClick=${() => act('left', pg)}>${I('arrow-left')}${t('Nach links')}</button>
+        <button disabled=${i === prof.pages.length - 1} onClick=${() => act('right', pg)}>${I('arrow-right')}${t('Nach rechts')}</button>
+        <button class="danger" onClick=${() => act('delete', pg)}>${I('delete-outline')}${t('Löschen')}</button>
       </div>`}
     </div>`)}
-    <button type="button" class="page-add" onClick=${addPage} title="Neue Seite">${I('plus')}</button>
+    <button type="button" class="page-add" onClick=${addPage} title=${t('Neue Seite')}>${I('plus')}</button>
   </div>`;
 }
 
@@ -364,7 +365,7 @@ function Canvas({ prof, page }) {
   const buttonHandlers = (b) => ({
     onPointerDown: (e) => startDrag(e, b, e.target.closest('.resize-handle') ? 'resize' : 'move'),
     onDblClick: () => wsSend({ type: 'press', button: b.id, profile: prof.id }),
-    title: `${b.label || ''} – ${describeAction(b.action)}\nDoppelklick: auf dem Deck auslösen`,
+    title: `${b.label || ''} – ${describeAction(b.action)}\n${t('Doppelklick: auf dem Deck auslösen')}`,
   });
 
   const addAt = (x, y) => {
@@ -385,7 +386,7 @@ function Canvas({ prof, page }) {
         return;
       }
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeButton(b.id); }
-      else if (ctrl && e.key.toLowerCase() === 'c') { clipboard = clone(b); toast('Knopf kopiert'); }
+      else if (ctrl && e.key.toLowerCase() === 'c') { clipboard = clone(b); toast(t('Knopf kopiert')); }
       else if (ctrl && e.key.toLowerCase() === 'v' && clipboard) { e.preventDefault(); paste(); }
       else if (ctrl && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(b); }
       else if (e.key === 'Escape') select({ button: null });
@@ -418,7 +419,7 @@ function Canvas({ prof, page }) {
         select({ button: b.id });
       }
     } catch (err) {
-      toast(`Upload fehlgeschlagen: ${err.message}`, 'error');
+      toast(t('Upload fehlgeschlagen: {error}', { error: err.message }), 'error');
     }
   };
 
@@ -430,14 +431,14 @@ function Canvas({ prof, page }) {
         <${DeckSurface} theme=${theme} className=${S.config.deck.statusBar ? 'with-status' : ''}>
           <div class="deck-root">
             ${S.config.deck.statusBar && html`<div class="statusbar"><div class="sb-title">${page.name}</div>
-              <div class="sb-right">${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</div></div>`}
+              <div class="sb-right">${new Date().toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}</div></div>`}
             <div class="deck-page">
               <${DeckGrid} profile=${prof} page=${page} theme=${theme} states=${S.states} lang=${S.config.deck.language}
                 editing selectedId=${S.sel.button} buttonHandlers=${buttonHandlers}
                 renderEmpty=${(x, y) => html`<button type="button" class="rd-empty" key=${`e${x},${y}`}
-                  style=${{ gridColumn: `${x + 1}`, gridRow: `${y + 1}` }} onClick=${() => addAt(x, y)} title="Knopf anlegen">${I('plus')}</button>`}>
+                  style=${{ gridColumn: `${x + 1}`, gridRow: `${y + 1}` }} onClick=${() => addAt(x, y)} title=${t('Knopf anlegen')}>${I('plus')}</button>`}>
                 ${selected && !drag && html`<div class="sel-box" style=${{ gridColumn: `${selected.x + 1} / span ${selected.w}`, gridRow: `${selected.y + 1} / span ${selected.h}` }}>
-                  <div class="resize-handle" title="Größe ändern" onPointerDown=${(e) => startDrag(e, selected, 'resize')}></div></div>`}
+                  <div class="resize-handle" title=${t('Größe ändern')} onPointerDown=${(e) => startDrag(e, selected, 'resize')}></div></div>`}
                 ${drag && html`<div class=${`ghost ghost-${drag.kind}`} style=${{ gridColumn: `${drag.rect.x + 1} / span ${drag.rect.w}`, gridRow: `${drag.rect.y + 1} / span ${drag.rect.h}` }}></div>`}
               <//>
             </div>
@@ -446,7 +447,7 @@ function Canvas({ prof, page }) {
       </div>
     </div>
     <div class="canvas-hint">
-      ${I('gesture-tap')} Leeres Feld anklicken = neuer Knopf · Ziehen = verschieben/tauschen · Ecke ziehen = Größe · Doppelklick = auf dem Deck auslösen · Bilder hierher ziehen
+      ${I('gesture-tap')} ${t('Leeres Feld anklicken = neuer Knopf · Ziehen = verschieben/tauschen · Ecke ziehen = Größe · Doppelklick = auf dem Deck auslösen · Bilder hierher ziehen')}
     </div>
   </div>`;
 }
@@ -460,7 +461,7 @@ function duplicate(b) {
   const prof = currentProfile();
   const page = currentPage();
   const spot = firstFree(page, prof.grid, b.w, b.h) || firstFree(page, prof.grid);
-  if (!spot) return toast('Kein freier Platz auf dieser Seite', 'error');
+  if (!spot) return toast(t('Kein freier Platz auf dieser Seite'), 'error');
   const c = { ...clone(b), id: uid('b'), ...spot };
   if (!fits(page, prof.grid, c)) { c.w = 1; c.h = 1; }
   updatePage((pg) => { pg.buttons.push(c); });
@@ -479,27 +480,27 @@ function PageInspector({ prof, page }) {
   const setGrid = (p) => updateProfile((pr) => { pr.grid = { ...pr.grid, ...p }; }, { coalesce: true });
   return html`<div class="insp">
     <div class="insp-head"><div class="insp-icon">${I('file-outline')}</div>
-      <div><div class="insp-kicker">Seite</div><h2>${page.name}</h2></div></div>
-    <${Section} title="Seite" icon="file-document-outline">
+      <div><div class="insp-kicker">${t('Seite')}</div><h2>${page.name}</h2></div></div>
+    <${Section} title=${t('Seite')} icon="file-document-outline">
       <${Field} label="Name"><${TextInput} value=${page.name} onInput=${(v) => updatePage((p) => { p.name = v.slice(0, 40); }, { coalesce: true })} /><//>
-      <p class="hint">${page.buttons.length} Knöpfe · Wische auf dem Deck nach links/rechts, um zwischen Seiten zu wechseln.</p>
+      <p class="hint">${t('{n} Knöpfe · Wische auf dem Deck nach links/rechts, um zwischen Seiten zu wechseln.', { n: page.buttons.length })}</p>
     <//>
-    <${Section} title="Raster (gilt für das ganze Profil)" icon="grid">
+    <${Section} title=${t('Raster (gilt für das ganze Profil)')} icon="grid">
       <div class="row gap">
-        <${Field} label="Spalten"><${NumberInput} value=${grid.cols} min=${1} max=${12} onInput=${(v) => setGrid({ cols: Math.max(1, Math.min(12, v)) })} /><//>
-        <${Field} label="Zeilen"><${NumberInput} value=${grid.rows} min=${1} max=${8} onInput=${(v) => setGrid({ rows: Math.max(1, Math.min(8, v)) })} /><//>
+        <${Field} label=${t('Spalten')}><${NumberInput} value=${grid.cols} min=${1} max=${12} onInput=${(v) => setGrid({ cols: Math.max(1, Math.min(12, v)) })} /><//>
+        <${Field} label=${t('Zeilen')}><${NumberInput} value=${grid.rows} min=${1} max=${8} onInput=${(v) => setGrid({ rows: Math.max(1, Math.min(8, v)) })} /><//>
       </div>
-      <${Field} label="Abstand zwischen Knöpfen"><${Slider} value=${grid.gap} min=${0} max=${40} suffix=" px" onInput=${(v) => setGrid({ gap: v })} /><//>
-      <${Field} label="Rand"><${Slider} value=${grid.padding} min=${0} max=${48} suffix=" px" onInput=${(v) => setGrid({ padding: v })} /><//>
+      <${Field} label=${t('Abstand zwischen Knöpfen')}><${Slider} value=${grid.gap} min=${0} max=${40} suffix=" px" onInput=${(v) => setGrid({ gap: v })} /><//>
+      <${Field} label=${t('Rand')}><${Slider} value=${grid.padding} min=${0} max=${48} suffix=" px" onInput=${(v) => setGrid({ padding: v })} /><//>
       <div class="presets">
         ${[[3, 2], [4, 3], [5, 3], [6, 4], [8, 4]].map(([c, r]) => html`<button type="button" class=${grid.cols === c && grid.rows === r ? 'is-on' : ''}
           onClick=${() => setGrid({ cols: c, rows: r })}><span class="preset-grid" style=${{ '--c': c, '--r': r }}>${Array.from({ length: c * r }, () => html`<i></i>`)}</span>${c}×${r}</button>`)}
       </div>
     <//>
-    <${Section} title="Tastenkürzel" icon="keyboard-outline" open=${false}>
+    <${Section} title=${t('Tastenkürzel')} icon="keyboard-outline" open=${false}>
       <dl class="shortcuts">
-        <dt>Entf</dt><dd>Knopf löschen</dd><dt>Strg + C / V</dt><dd>Kopieren / Einfügen</dd>
-        <dt>Strg + D</dt><dd>Duplizieren</dd><dt>Strg + Z</dt><dd>Rückgängig</dd><dt>Pfeiltasten</dt><dd>Verschieben</dd>
+        <dt>${t('Entf')}</dt><dd>${t('Knopf löschen')}</dd><dt>${t('Strg')} + C / V</dt><dd>${t('Kopieren / Einfügen')}</dd>
+        <dt>${t('Strg')} + D</dt><dd>${t('Duplizieren')}</dd><dt>${t('Strg')} + Z</dt><dd>${t('Rückgängig')}</dd><dt>${t('Pfeiltasten')}</dt><dd>${t('Verschieben')}</dd>
       </dl>
     <//>
   </div>`;
@@ -517,11 +518,11 @@ function ButtonInspector({ button: b, prof, page }) {
   const setWidget = (v) => up((x) => {
     const prev = x.widget?.type || 'button';
     if (v === prev) return;
-    const oldDefault = prev === 'button' ? 'Knopf' : defaultLabel(prev, x.widget || {});
+    const wasDefault = prev === 'button' ? isText(x.label, 'Knopf') : isDefaultLabel(x.label, prev, x.widget || {});
     if (v === 'button') delete x.widget;
     else x.widget = widgetDefaults(v, x);
     if (v !== 'button' && v !== 'sensor') { delete x.mode; delete x.action2; delete x.label2; delete x.icon2; }
-    if (!x.label || x.label === oldDefault) x.label = v === 'button' ? 'Knopf' : defaultLabel(v, x.widget);
+    if (!x.label || wasDefault) x.label = v === 'button' ? t('Knopf') : defaultLabel(v, x.widget);
     // media, weather and calendar want room: grow when there is space next to / below the button
     if (WIDE_WIDGETS.includes(v) && x.w === 1 && fits(page, prof.grid, { x: x.x, y: x.y, w: 2, h: x.h }, x.id)) x.w = 2;
     if (v === 'calendar' && x.h === 1 && fits(page, prof.grid, { x: x.x, y: x.y, w: x.w, h: 2 }, x.id)) x.h = 2;
@@ -544,16 +545,16 @@ function ButtonInspector({ button: b, prof, page }) {
   const twoStates = wtype === 'button' || wtype === 'sensor';
   const makeFolder = () => {
     const id = uid('p');
-    const name = b.label && b.label !== 'Knopf' ? b.label : `Ordner ${prof.pages.length}`;
+    const name = b.label && !isText(b.label, 'Knopf') ? b.label : t('Ordner {n}', { n: prof.pages.length });
     updateProfile((p) => {
-      p.pages.push({ id, name, buttons: [newButton(0, 0, { label: 'Zurück', icon: { type: 'mdi', value: 'arrow-left' },
+      p.pages.push({ id, name, buttons: [newButton(0, 0, { label: t('Zurück'), icon: { type: 'mdi', value: 'arrow-left' },
         action: { type: 'page', page: '__back' } })] });
       const btn = p.pages.find((pg) => pg.id === page.id).buttons.find((x) => x.id === b.id);
       btn.action = { type: 'page', page: id };
       if (!btn.icon || btn.icon.value === 'gesture-tap-button') btn.icon = { type: 'mdi', value: 'folder-outline' };
-      if (btn.label === 'Knopf') btn.label = name;
+      if (isText(btn.label, 'Knopf')) btn.label = name;
     });
-    toast(`Seite „${name}“ angelegt`, 'ok');
+    toast(t('Seite „{name}“ angelegt', { name }), 'ok');
   };
   const hasLong = b.longAction && b.longAction.type !== 'none';
   const statusSource = b.status?.source || 'auto';
@@ -561,90 +562,90 @@ function ButtonInspector({ button: b, prof, page }) {
   return html`<div class="insp">
     <div class="insp-head">
       <${IconPreview} icon=${b.icon} color=${style.iconColor} />
-      <div class="grow"><div class="insp-kicker">Knopf · ${b.w}×${b.h}</div><h2>${b.label || (wtype !== 'button' && WIDGET_TYPES.find((x) => x.value === wtype)?.label) || '(ohne Beschriftung)'}</h2></div>
-      <${IconButton} icon="play-circle-outline" title="Testen (führt die Aktion aus)" disabled=${wtype === 'display'} onClick=${() => testAction(b.action)} />
-      <${IconButton} icon="content-copy" title="Duplizieren (Strg+D)" onClick=${() => duplicate(b)} />
-      <${IconButton} icon="delete-outline" danger title="Löschen (Entf)" onClick=${() => removeButton(b.id)} />
+      <div class="grow"><div class="insp-kicker">${t('Knopf')} · ${b.w}×${b.h}</div><h2>${b.label || (wtype !== 'button' && t(WIDGET_TYPES.find((x) => x.value === wtype)?.label || '')) || t('(ohne Beschriftung)')}</h2></div>
+      <${IconButton} icon="play-circle-outline" title=${t('Testen (führt die Aktion aus)')} disabled=${wtype === 'display'} onClick=${() => testAction(b.action)} />
+      <${IconButton} icon="content-copy" title=${t('Duplizieren (Strg+D)')} onClick=${() => duplicate(b)} />
+      <${IconButton} icon="delete-outline" danger title=${t('Löschen (Entf)')} onClick=${() => removeButton(b.id)} />
     </div>
 
-    <${Section} title="Inhalt" icon="text-box-outline">
+    <${Section} title=${t('Inhalt')} icon="text-box-outline">
       <div class="action-types widget-types">
         ${WIDGET_TYPES.map((x) => html`<button type="button" class=${wtype === x.value ? 'is-on' : ''} onClick=${() => setWidget(x.value)}
-          title=${x.label}>${I(x.icon)}<span>${x.label}</span></button>`)}
+          title=${t(x.label)}>${I(x.icon)}<span>${t(x.label)}</span></button>`)}
       </div>
-      ${!NO_LABEL_WIDGETS.includes(wtype) && html`<${Field} label=${wtype === 'calendar' ? 'Überschrift' : 'Beschriftung'}>
-        <${TextInput} value=${b.label} placeholder=${wtype === 'button' ? 'z. B. Licht Wohnzimmer' : ''}
+      ${!NO_LABEL_WIDGETS.includes(wtype) && html`<${Field} label=${wtype === 'calendar' ? t('Überschrift') : t('Beschriftung')}>
+        <${TextInput} value=${b.label} placeholder=${wtype === 'button' ? t('z. B. Licht Wohnzimmer') : ''}
         onInput=${(v) => up((x) => { x.label = v.slice(0, 48); }, true)} /><//>`}
-      ${ICON_WIDGETS.includes(wtype) ? html`<${Field} label="Symbol">
+      ${ICON_WIDGETS.includes(wtype) ? html`<${Field} label=${t('Symbol')}>
         <div class="row gap">
           <button type="button" class="icon-choose" onClick=${() => setPicker(true)}>
-            <${IconPreview} icon=${b.icon} color=${style.iconColor} /><span>${b.icon?.value ? 'Ändern …' : 'Symbol wählen …'}</span></button>
-          ${b.icon && html`<${IconButton} icon="close" title="Symbol entfernen" onClick=${() => up((x) => { x.icon = null; })} />`}
+            <${IconPreview} icon=${b.icon} color=${style.iconColor} /><span>${b.icon?.value ? t('Ändern …') : t('Symbol wählen …')}</span></button>
+          ${b.icon && html`<${IconButton} icon="close" title=${t('Symbol entfernen')} onClick=${() => up((x) => { x.icon = null; })} />`}
         </div><//>` : null}
-      ${wtype === 'sensor' && html`<${Field} label="Home-Assistant-Entität" hint="Zeigt den aktuellen Wert groß an, z. B. Temperatur.">
+      ${wtype === 'sensor' && html`<${Field} label=${t('Home-Assistant-Entität')} hint=${t('Zeigt den aktuellen Wert groß an, z. B. Temperatur.')}>
         <${EntityCombo} value=${b.widget?.entity} onChange=${(v) => up((x) => { x.widget = { ...x.widget, entity: v }; })} /><//>`}
-      ${wtype === 'clock' && html`<${Toggle} label="Sekunden anzeigen" value=${b.widget?.seconds} onChange=${(v) => up((x) => { x.widget = { ...x.widget, seconds: v }; })} />`}
+      ${wtype === 'clock' && html`<${Toggle} label=${t('Sekunden anzeigen')} value=${b.widget?.seconds} onChange=${(v) => up((x) => { x.widget = { ...x.widget, seconds: v }; })} />`}
       <${WidgetSettings} b=${b} up=${up} />
     <//>
 
-    ${showAction && html`<${Section} title=${wtype === 'slider' ? 'Aktion beim Antippen' : 'Aktion'} icon="lightning-bolt-outline"
-      right=${html`<${Button} small icon="play" onClick=${() => testAction(b.action)}>Testen<//>`}>
+    ${showAction && html`<${Section} title=${wtype === 'slider' ? t('Aktion beim Antippen') : t('Aktion')} icon="lightning-bolt-outline"
+      right=${html`<${Button} small icon="play" onClick=${() => testAction(b.action)}>${t('Testen')}<//>`}>
       <${ActionEditor} action=${b.action} onChange=${(a) => up((x) => { x.action = a; }, true)} />
-      ${wtype === 'button' && (!b.action || b.action.type === 'none' || b.action.type === 'page') && html`<${Button} small icon="folder-plus-outline" onClick=${makeFolder}>Als Ordner anlegen (neue Seite)<//>`}
+      ${wtype === 'button' && (!b.action || b.action.type === 'none' || b.action.type === 'page') && html`<${Button} small icon="folder-plus-outline" onClick=${makeFolder}>${t('Als Ordner anlegen (neue Seite)')}<//>`}
     <//>`}
 
-    ${twoStates && html`<${Section} title="Zwei Zustände" icon="toggle-switch-outline" open=${b.mode === 'toggle'}>
+    ${twoStates && html`<${Section} title=${t('Zwei Zustände')} icon="toggle-switch-outline" open=${b.mode === 'toggle'}>
       <${ToggleSettings} b=${b} up=${up} onPickIcon=${() => setPicker('icon2')} />
     <//>`}
 
-    ${wtype !== 'slider' && wtype !== 'display' && html`<${Section} title="Lang drücken" icon="gesture-tap-hold" open=${hasLong}>
-      ${wtype === 'timer' ? html`<p class="hint">Beim Timer setzt langes Drücken die Zeit zurück.</p>` : html`
-      <${Toggle} label="Eigene Aktion beim langen Drücken" value=${hasLong}
+    ${wtype !== 'slider' && wtype !== 'display' && html`<${Section} title=${t('Lang drücken')} icon="gesture-tap-hold" open=${hasLong}>
+      ${wtype === 'timer' ? html`<p class="hint">${t('Beim Timer setzt langes Drücken die Zeit zurück.')}</p>` : html`
+      <${Toggle} label=${t('Eigene Aktion beim langen Drücken')} value=${hasLong}
         onChange=${(v) => up((x) => { if (v) x.longAction = { type: 'page', page: '__home' }; else delete x.longAction; })} />
       ${b.longAction && html`<${ActionEditor} action=${b.longAction} onChange=${(a) => up((x) => { x.longAction = a; }, true)} />`}`}
     <//>`}
 
-    ${showAction && html`<${Section} title="Sicherheitsabfrage" icon="shield-lock-outline" open=${!!b.confirm}>
+    ${showAction && html`<${Section} title=${t('Sicherheitsabfrage')} icon="shield-lock-outline" open=${!!b.confirm}>
       <${ConfirmSettings} b=${b} up=${up} />
     <//>`}
 
-    <${Section} title="Aussehen" icon="palette-outline" open=${false}>
+    <${Section} title=${t('Aussehen')} icon="palette-outline" open=${false}>
       <div class="grid2">
-        <${Field} label="Hintergrund"><${ColorField} alpha allowEmpty value=${style.bg} onInput=${(v) => setStyle({ bg: v })} /><//>
+        <${Field} label=${t('Hintergrund')}><${ColorField} alpha allowEmpty value=${style.bg} onInput=${(v) => setStyle({ bg: v })} /><//>
         <${Field} label="Text"><${ColorField} allowEmpty value=${style.fg} onInput=${(v) => setStyle({ fg: v })} /><//>
-        <${Field} label="Symbolfarbe"><${ColorField} allowEmpty value=${style.iconColor} onInput=${(v) => setStyle({ iconColor: v })} /><//>
-        <${Field} label=${wtype === 'slider' ? 'Füllfarbe' : 'Farbe wenn „an“'}><${ColorField} allowEmpty value=${style.activeBg} onInput=${(v) => setStyle({ activeBg: v })} /><//>
+        <${Field} label=${t('Symbolfarbe')}><${ColorField} allowEmpty value=${style.iconColor} onInput=${(v) => setStyle({ iconColor: v })} /><//>
+        <${Field} label=${wtype === 'slider' ? t('Füllfarbe') : t('Farbe wenn „an“')}><${ColorField} allowEmpty value=${style.activeBg} onInput=${(v) => setStyle({ activeBg: v })} /><//>
       </div>
-      <${Field} label="Beschriftung">
+      <${Field} label=${t('Beschriftung')}>
         <${Segmented} value=${style.labelPosition || ''} onChange=${(v) => setStyle({ labelPosition: v || null })} options=${[
-          { value: '', label: 'Design' }, { value: 'bottom', label: 'Unten' }, { value: 'top', label: 'Oben' },
-          { value: 'center', label: 'Nur Text' }, { value: 'hidden', label: 'Aus' }]} /><//>
-      <${Field} label="Symbolgröße"><${Slider} value=${Math.round((style.iconScale || 1) * 100)} min=${50} max=${160} suffix=" %"
+          { value: '', label: t('Design') }, { value: 'bottom', label: t('Unten') }, { value: 'top', label: t('Oben') },
+          { value: 'center', label: t('Nur Text') }, { value: 'hidden', label: t('Aus') }]} /><//>
+      <${Field} label=${t('Symbolgröße')}><${Slider} value=${Math.round((style.iconScale || 1) * 100)} min=${50} max=${160} suffix=" %"
         onInput=${(v) => setStyle({ iconScale: v === 100 ? null : v / 100 })} /><//>
-      <${Field} label="Schriftgröße"><${Slider} value=${style.labelSize || 0} min=${0} max=${40} suffix=${style.labelSize ? ' px' : ' (Design)'}
+      <${Field} label=${t('Schriftgröße')}><${Slider} value=${style.labelSize || 0} min=${0} max=${40} suffix=${style.labelSize ? ' px' : t(' (Design)')}
         onInput=${(v) => setStyle({ labelSize: v || null })} /><//>
-      <${Field} label="Größe im Raster">
+      <${Field} label=${t('Größe im Raster')}>
         <div class="row gap">
-          <${NumberInput} value=${b.w} min=${1} max=${prof.grid.cols} suffix="breit" onInput=${(v) => resize(b, page, prof, { w: v })} />
-          <${NumberInput} value=${b.h} min=${1} max=${prof.grid.rows} suffix="hoch" onInput=${(v) => resize(b, page, prof, { h: v })} />
+          <${NumberInput} value=${b.w} min=${1} max=${prof.grid.cols} suffix=${t('breit')} onInput=${(v) => resize(b, page, prof, { w: v })} />
+          <${NumberInput} value=${b.h} min=${1} max=${prof.grid.rows} suffix=${t('hoch')} onInput=${(v) => resize(b, page, prof, { h: v })} />
         </div><//>
     <//>
 
-    ${(wtype === 'button' || wtype === 'sensor') && html`<${Section} title="Status-Anzeige" icon="eye-outline" open=${false}>
-      <p class="hint">Knöpfe zeigen den Zustand von Lampen/Geräten live an – automatisch aus der Aktion oder von einer anderen Quelle.</p>
-      <${Field} label="Quelle"><${Select} value=${statusSource} onChange=${(v) => up((x) => { if (v === 'auto') delete x.status; else x.status = v === 'pc' ? { source: v, key: 'mic' } : { source: v }; })}
-        options=${[{ value: 'auto', label: 'Automatisch (aus der Aktion)' }, { value: 'ha', label: 'Home-Assistant-Entität' },
-          { value: 'hue', label: 'Hue Raum/Lampe' }, { value: 'pc', label: 'PC (Ton, Mikro, Wiedergabe)' }, { value: 'none', label: 'Keine' }]} /><//>
-      ${statusSource === 'ha' && html`<${Field} label="Entität"><${EntityCombo} value=${b.status?.entity}
+    ${(wtype === 'button' || wtype === 'sensor') && html`<${Section} title=${t('Status-Anzeige')} icon="eye-outline" open=${false}>
+      <p class="hint">${t('Knöpfe zeigen den Zustand von Lampen/Geräten live an – automatisch aus der Aktion oder von einer anderen Quelle.')}</p>
+      <${Field} label=${t('Quelle')}><${Select} value=${statusSource} onChange=${(v) => up((x) => { if (v === 'auto') delete x.status; else x.status = v === 'pc' ? { source: v, key: 'mic' } : { source: v }; })}
+        options=${[{ value: 'auto', label: t('Automatisch (aus der Aktion)') }, { value: 'ha', label: t('Home-Assistant-Entität') },
+          { value: 'hue', label: t('Hue Raum/Lampe') }, { value: 'pc', label: t('PC (Ton, Mikro, Wiedergabe)') }, { value: 'none', label: t('Keine') }]} /><//>
+      ${statusSource === 'ha' && html`<${Field} label=${t('Entität')}><${EntityCombo} value=${b.status?.entity}
         onChange=${(v) => up((x) => { x.status = { source: 'ha', entity: v }; })} /><//>`}
-      ${statusSource === 'hue' && html`<${HueStatusPicker} value=${b.status?.target} onChange=${(t) => up((x) => { x.status = { source: 'hue', target: t }; })} />`}
-      ${statusSource === 'pc' && html`<${Field} label="Wert"><${Select} value=${b.status?.key || 'mic'}
+      ${statusSource === 'hue' && html`<${HueStatusPicker} value=${b.status?.target} onChange=${(target) => up((x) => { x.status = { source: 'hue', target }; })} />`}
+      ${statusSource === 'pc' && html`<${Field} label=${t('Wert')}><${Select} value=${b.status?.key || 'mic'}
         onChange=${(v) => up((x) => { x.status = { source: 'pc', key: v }; })} options=${[
-          { value: 'mic', label: 'Mikrofon stumm' }, { value: 'mute', label: 'Lautsprecher stumm' }, { value: 'volume', label: 'Lautstärke' },
-          { value: 'media', label: 'Wiedergabe läuft' }, { value: 'load', label: 'CPU-Auslastung' }, { value: 'display', label: 'Zweiter Bildschirm aktiv' }]} /><//>`}
-      <${Toggle} label="Wert unter der Beschriftung anzeigen" hint="z. B. „An“, „65 %“, „21,4 °C“" value=${style.showState} onChange=${(v) => setStyle({ showState: v || null })} />
-      <${Toggle} label="Hervorheben, wenn eingeschaltet" value=${style.highlight !== false} onChange=${(v) => setStyle({ highlight: v ? null : false })} />
-      <${Toggle} label="Helligkeitsbalken" value=${style.showBar !== false} onChange=${(v) => setStyle({ showBar: v ? null : false })} />
+          { value: 'mic', label: t('Mikrofon stumm') }, { value: 'mute', label: t('Lautsprecher stumm') }, { value: 'volume', label: t('Lautstärke') },
+          { value: 'media', label: t('Wiedergabe läuft') }, { value: 'load', label: t('CPU-Auslastung') }, { value: 'display', label: t('Zweiter Bildschirm aktiv') }]} /><//>`}
+      <${Toggle} label=${t('Wert unter der Beschriftung anzeigen')} hint=${t('z. B. „An“, „65 %“, „21,4 °C“')} value=${style.showState} onChange=${(v) => setStyle({ showState: v || null })} />
+      <${Toggle} label=${t('Hervorheben, wenn eingeschaltet')} value=${style.highlight !== false} onChange=${(v) => setStyle({ highlight: v ? null : false })} />
+      <${Toggle} label=${t('Helligkeitsbalken')} value=${style.showBar !== false} onChange=${(v) => setStyle({ showBar: v ? null : false })} />
     <//>`}
     ${picker && html`<${IconPicker} icon=${picker === 'icon2' ? (b.icon2 || b.icon) : b.icon}
       onChange=${(icon) => up((x) => { if (picker === 'icon2') x.icon2 = icon; else x.icon = icon; })} onClose=${() => setPicker(false)} />`}
@@ -655,14 +656,14 @@ function HueStatusPicker({ value, onChange }) {
   const hue = useHue();
   const items = [...(hue?.groups || []).map((g) => ({ value: `grouped_light:${g.id}`, label: g.name })),
     ...(hue?.lights || []).map((l) => ({ value: `light:${l.id}`, label: l.name }))];
-  return html`<${Field} label="Raum oder Lampe"><${Select} value=${value ? `${value.type}:${value.id}` : ''} placeholder="Auswählen"
+  return html`<${Field} label=${t('Raum oder Lampe')}><${Select} value=${value ? `${value.type}:${value.id}` : ''} placeholder=${t('Auswählen')}
     onChange=${(v) => { const [type, id] = v.split(':'); onChange({ type, id }); }} options=${items} /><//>`;
 }
 
 function resize(b, page, prof, p) {
   const rect = { x: b.x, y: b.y, w: p.w ?? b.w, h: p.h ?? b.h };
   if (!fits(page, prof.grid, rect, b.id)) {
-    toast('Dafür ist kein Platz – andere Knöpfe im Weg oder Rasterende erreicht', 'error');
+    toast(t('Dafür ist kein Platz – andere Knöpfe im Weg oder Rasterende erreicht'), 'error');
     return;
   }
   updateButton(b.id, (x) => { x.w = rect.w; x.h = rect.h; });

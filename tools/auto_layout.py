@@ -13,6 +13,9 @@ das Profil „Alltag“ mit diesen Seiten an:
 Ab Version 0.2 mit Wiedergabe-Anzeige, Lautstärke- und Helligkeitsreglern,
 Mikro-Umschalter, PC-Auslastung, Timer und (falls ein Ort gewählt ist) Wetter.
 
+In English: sets up your deck with a ready-made layout for the devices that are connected.
+Texts and labels follow the language set on the deck.
+
 Seiten ohne passende Geräte werden weggelassen. Deine bisherigen Profile bleiben
 erhalten, vorher wird eine Sicherung gespeichert (~/raspdeck-backup-….json).
 
@@ -76,6 +79,66 @@ HA_PRIORITY = ["light", "cover", "lock", "switch", "fan", "input_boolean", "medi
 HA_SKIP = ("batter", "akku", "signal", "rssi", "linkquality", "firmware", "update", "identify", "_led", "led_",
            "child_lock", "kindersicherung", "restart", "neustart", "do_not_disturb", "power_on", "uptime",
            "voltage", "spannung", "auto_update")
+
+
+# English texts, used when the deck is set to English. German is the source language.
+EN = {
+    "Lautstärke": "Volume",
+    "Helligkeit": "Brightness",
+    "Mikro aus": "Mic off",
+    "Mikro an": "Mic on",
+    "Stumm": "Muted",
+    "Ton an": "Sound on",
+    "Start": "Home",
+    "Gute Nacht": "Good night",
+    "Display aus": "Display off",
+    "Alles aus": "All off",
+    "Rechner": "Calculator",
+    "PC sperren": "Lock PC",
+    "Weiter": "Next",
+    "Licht": "Lights",
+    "Licht 2": "Lights 2",
+    "Warmweiß": "Warm white",
+    "Tageslicht": "Daylight",
+    "Task-Manager": "Task Manager",
+    "Einstellungen": "Settings",
+    "Zwischenablage": "Clipboard",
+    "Fenster links": "Window left",
+    "Fenster rechts": "Window right",
+    "Maximieren": "Maximize",
+    "Medien": "Media",
+    "Zurück": "Previous",
+    "Alltag": "Everyday",
+    "{name}: {n} Knöpfe": "{name}: {n} buttons",
+    "[Uhr]": "[Clock]",
+    "[Datum]": "[Date]",
+    "[Wiedergabe]": "[Now playing]",
+    "[Wetter]": "[Weather]",
+    "[PC-Last]": "[PC load]",
+    "[Regler]": "[Slider]",
+    "verbunden": "connected",
+    "nicht verbunden": "not connected",
+    "RaspDeck „{name}“ – Hue: {hue}, Home Assistant: {ha}, PC-App: {pc}":
+        "RaspDeck “{name}” – Hue: {hue}, Home Assistant: {ha}, PC app: {pc}",
+    "Probelauf – nichts geändert.": "Dry run – nothing changed.",
+    "✓ Profil „{name}“ eingerichtet und aktiviert ({pages}).": "✓ Profile “{name}” created and activated ({pages}).",
+    "  Sicherung der alten Belegung: {file}": "  Backup of the old layout: {file}",
+    "  Rückgängig: denselben Befehl mit „--restore {file}“ ausführen": "  Undo: run the same command with “--restore {file}”",
+    "  oder im Editor oben links wieder dein altes Profil auswählen.":
+        "  or choose your old profile again at the top left of the editor.",
+    "✓ Sicherung {file} wiederhergestellt.": "✓ Backup {file} restored.",
+    "Nicht gekoppelt – auf dem Pi selbst ausführen oder --token angeben.":
+        "Not paired – run this on the Pi itself or pass --token.",
+    "Fehler {code} bei {path}: {error}": "Error {code} at {path}: {error}",
+    "RaspDeck ist unter {url} nicht erreichbar ({error}). Läuft der Dienst? → sudo systemctl status raspdeck":
+        "RaspDeck is not reachable at {url} ({error}). Is the service running? → sudo systemctl status raspdeck",
+}
+lang = "de"
+
+
+def tr(text, **values):
+    text = EN[text] if lang == "en" else text
+    return text.format(**values) if values else text
 
 
 # ---------------------------------------------------------------- helpers
@@ -186,23 +249,23 @@ class Builder:
     def widget(self, wtype, label="", action=None, **widget):
         return self.btn(label, None, action or {"type": "none"}, None, widget={"type": wtype, **widget})
 
-    def volume_slider(self, label="Lautstärke"):
+    def volume_slider(self):
         # tap without dragging = mute on/off
-        return self.btn(label, None, {"type": "pc", "op": "mute", "target": "speaker", "mode": "toggle"}, None,
+        return self.btn(tr("Lautstärke"), None, {"type": "pc", "op": "mute", "target": "speaker", "mode": "toggle"}, None,
                         widget={"type": "slider", "source": "pc", "target": "speaker"},
                         style={"activeBg": PALETTE["media"]})
 
     def hue_slider(self, g):
         target = {"type": "grouped_light", "id": g["id"], "name": g["name"]}
-        return self.btn("Helligkeit", mdi("brightness-6"), {"type": "hue", "op": "toggle", "target": target}, None,
+        return self.btn(tr("Helligkeit"), mdi("brightness-6"), {"type": "hue", "op": "toggle", "target": target}, None,
                         widget={"type": "slider", "source": "hue", "target": target},
                         style={"activeBg": PALETTE["light"]})
 
     def mute_toggle(self, target):
         mic = target == "mic"
-        return self.btn("Mikro an" if mic else "Ton an", mdi("microphone" if mic else "volume-high"),
+        return self.btn(tr("Mikro an") if mic else tr("Ton an"), mdi("microphone" if mic else "volume-high"),
                         {"type": "pc", "op": "mute", "target": target, "mode": "toggle"}, "media",
-                        mode="toggle", label2="Mikro aus" if mic else "Stumm",
+                        mode="toggle", label2=tr("Mikro aus") if mic else tr("Stumm"),
                         icon2=mdi("microphone-off" if mic else "volume-off"), style={"activeBg": "#E5484D"})
 
     def ha_sensor(self, e):
@@ -231,6 +294,8 @@ def pick_ha(entities, skip_lights):
 
 def build(config: dict, hue: dict, ha_entities: list) -> dict:
     """Returns {"profile": …, "summary": [...]} for the given deck state."""
+    global lang
+    lang = config["deck"].get("language", "de")
     active = next((p for p in config.get("profiles", []) if p["id"] == config["deck"].get("activeProfile")),
                   (config.get("profiles") or [{}])[0])
     theme = active.get("theme") or "midnight"
@@ -249,7 +314,7 @@ def build(config: dict, hue: dict, ha_entities: list) -> dict:
     pages = []
 
     # ------------------------------------------------------------ Start
-    start = Page("al-start", "Start")
+    start = Page("al-start", tr("Start"))
     start.put(0, 0, B.btn("", None, {"type": "none"}, widget={"type": "clock"}), w=2)
     if config["deck"].get("weather"):
         start.put(2, 0, B.widget("weather"))
@@ -262,15 +327,15 @@ def build(config: dict, hue: dict, ha_entities: list) -> dict:
         night_steps.append({"delay": 200, "action": {"type": "hue", "op": "off", "target": {
             "type": "grouped_light", "id": home["id"], "name": home["name"]}}})
     night_steps.append({"delay": 400, "action": {"type": "deck", "op": "sleep"}})
-    start.put(3, 0, B.btn("Gute Nacht", mdi("weather-night"), {"type": "multi", "steps": night_steps}, "deck"))
-    start.put(4, 0, B.deck("Display aus", "power-sleep", "sleep"))
+    start.put(3, 0, B.btn(tr("Gute Nacht"), mdi("weather-night"), {"type": "multi", "steps": night_steps}, "deck"))
+    start.put(4, 0, B.deck(tr("Display aus"), "power-sleep", "sleep"))
     row1 = []
     if has_hue:
         row1 += [B.hue_group(g) for g in rooms[:4]]
         if not rooms:
             row1 += [B.hue_light(light) for light in lights[:4]]
         if home:
-            row1.append(B.btn("Alles aus", mdi("lightbulb-multiple-off-outline"), {"type": "hue", "op": "off", "target": {
+            row1.append(B.btn(tr("Alles aus"), mdi("lightbulb-multiple-off-outline"), {"type": "hue", "op": "off", "target": {
                 "type": "grouped_light", "id": home["id"], "name": home["name"]}}, "light"))
         row1 += [B.hue_scene(s, with_room=len(rooms) > 1) for s in scenes[: max(0, 5 - len(row1))]]
     else:
@@ -278,35 +343,35 @@ def build(config: dict, hue: dict, ha_entities: list) -> dict:
     quick = [B.pc("Explorer", "folder-outline", op="command", command='start "" explorer'),
              B.pc("Screenshot", "monitor-screenshot", op="hotkey", keys=["win", "shift", "s"]),
              B.pc("Desktop", "monitor", op="hotkey", keys=["win", "d"]),
-             B.pc("Rechner", "calculator", op="url", url="calculator:"),
-             B.pc("PC sperren", "lock", op="command", command=LOCK_PC)]
+             B.pc(tr("Rechner"), "calculator", op="url", url="calculator:"),
+             B.pc(tr("PC sperren"), "lock", op="command", command=LOCK_PC)]
     row1 += quick[: max(0, 5 - len(row1))]
     for i, b in enumerate(row1[:5]):
         start.put(i, 1, b)
     # now playing (tap = play/pause) · next track · volume slider
     start.put(0, 2, B.widget("media", action={"type": "pc", "op": "media", "media": "playpause"}), w=2)
-    start.put(2, 2, B.media("Weiter", "skip-next", "next"))
+    start.put(2, 2, B.media(tr("Weiter"), "skip-next", "next"))
     start.put(3, 2, B.volume_slider(), w=2)
     pages.append(start)
 
     # ------------------------------------------------------------ Licht
     if has_hue:
-        light = Page("al-licht", "Licht")
+        light = Page("al-licht", tr("Licht"))
         all_target = home or (rooms[0] if rooms else None)
         if all_target:
             t = {"type": "grouped_light", "id": all_target["id"], "name": all_target["name"]}
             light.put(0, 0, B.hue_group(all_target, icon="home-lightbulb-outline"))
             light.put(1, 0, B.hue_slider(all_target), w=2)
-            light.put(3, 0, B.btn("Warmweiß", mdi("white-balance-incandescent"),
+            light.put(3, 0, B.btn(tr("Warmweiß"), mdi("white-balance-incandescent"),
                                   {"type": "hue", "op": "temperature", "value": 454, "target": t}, "light"))
-            light.put(4, 0, B.btn("Tageslicht", mdi("white-balance-sunny"),
+            light.put(4, 0, B.btn(tr("Tageslicht"), mdi("white-balance-sunny"),
                                   {"type": "hue", "op": "temperature", "value": 200, "target": t}, "light"))
         items = [B.hue_group(g) for g in rooms] if rooms else [B.hue_light(x) for x in lights]
         items += [B.hue_scene(s, with_room=len(rooms) > 1) for s in scenes]
         overflow = [b for b in items if not light.add(b)]
         pages.append(light)
         if overflow:
-            more = Page("al-licht-2", "Licht 2")
+            more = Page("al-licht-2", tr("Licht 2"))
             for b in overflow[: COLS * ROWS]:
                 more.add(b)
             pages.append(more)
@@ -327,18 +392,18 @@ def build(config: dict, hue: dict, ha_entities: list) -> dict:
     pc = Page("al-pc", "PC")
     for b in [
         B.pc("Explorer", "folder-outline", op="command", command='start "" explorer'),
-        B.pc("Rechner", "calculator", op="url", url="calculator:"),
-        B.pc("Task-Manager", "monitor-dashboard", op="command", command='start "" taskmgr'),
-        B.pc("Einstellungen", "cog-outline", op="url", url="ms-settings:"),
+        B.pc(tr("Rechner"), "calculator", op="url", url="calculator:"),
+        B.pc(tr("Task-Manager"), "monitor-dashboard", op="command", command='start "" taskmgr'),
+        B.pc(tr("Einstellungen"), "cog-outline", op="url", url="ms-settings:"),
         B.pc("Browser", "web", op="url", url="https://www.google.com"),
         B.pc("Desktop", "monitor", op="hotkey", keys=["win", "d"]),
         B.pc("Screenshot", "monitor-screenshot", op="hotkey", keys=["win", "shift", "s"]),
-        B.pc("Zwischenablage", "clipboard-text-outline", op="hotkey", keys=["win", "v"]),
+        B.pc(tr("Zwischenablage"), "clipboard-text-outline", op="hotkey", keys=["win", "v"]),
         B.widget("pcload"),
-        B.pc("PC sperren", "lock", op="command", command=LOCK_PC),
-        B.pc("Fenster links", "dock-left", op="hotkey", keys=["win", "left"]),
-        B.pc("Fenster rechts", "dock-right", op="hotkey", keys=["win", "right"]),
-        B.pc("Maximieren", "window-maximize", op="hotkey", keys=["win", "up"]),
+        B.pc(tr("PC sperren"), "lock", op="command", command=LOCK_PC),
+        B.pc(tr("Fenster links"), "dock-left", op="hotkey", keys=["win", "left"]),
+        B.pc(tr("Fenster rechts"), "dock-right", op="hotkey", keys=["win", "right"]),
+        B.pc(tr("Maximieren"), "window-maximize", op="hotkey", keys=["win", "up"]),
         B.pc("Desktop ←", "arrow-left-bold-box-outline", op="hotkey", keys=["ctrl", "win", "left"]),
         B.pc("Desktop →", "arrow-right-bold-box-outline", op="hotkey", keys=["ctrl", "win", "right"]),
     ]:
@@ -346,10 +411,10 @@ def build(config: dict, hue: dict, ha_entities: list) -> dict:
     pages.append(pc)
 
     # ----------------------------------------------------------- Medien
-    media = Page("al-medien", "Medien")
+    media = Page("al-medien", tr("Medien"))
     media.put(0, 0, B.widget("media", action={"type": "pc", "op": "media", "media": "playpause"}), w=2)
-    media.put(2, 0, B.media("Zurück", "skip-previous", "prev"))
-    media.put(3, 0, B.media("Weiter", "skip-next", "next"))
+    media.put(2, 0, B.media(tr("Zurück"), "skip-previous", "prev"))
+    media.put(3, 0, B.media(tr("Weiter"), "skip-next", "next"))
     media.put(4, 0, B.volume_slider(), h=3)
     for b in [
         B.mute_toggle("mic"), B.mute_toggle("speaker"),
@@ -364,9 +429,9 @@ def build(config: dict, hue: dict, ha_entities: list) -> dict:
         media.add(b)
     pages.append(media)
 
-    profile = {"id": PROFILE_ID, "name": PROFILE_NAME, "theme": theme, "grid": grid,
+    profile = {"id": PROFILE_ID, "name": tr(PROFILE_NAME), "theme": theme, "grid": grid,
                "pages": [p.to_dict() for p in pages]}
-    summary = [f"{p.name}: {len(p.buttons)} Knöpfe" for p in pages]
+    summary = [tr("{name}: {n} Knöpfe", name=p.name, n=len(p.buttons)) for p in pages]
     return {"profile": profile, "summary": summary, "pages": pages}
 
 
@@ -390,11 +455,12 @@ def call(base, method, path, body=None, token=None):
             return json.loads(resp.read().decode() or "null")
     except urllib.error.HTTPError as exc:
         if exc.code == 401:
-            sys.exit("Nicht gekoppelt – auf dem Pi selbst ausführen oder --token angeben.")
-        sys.exit(f"Fehler {exc.code} bei {path}: {exc.read().decode(errors='replace')[:300]}")
+            sys.exit(tr("Nicht gekoppelt – auf dem Pi selbst ausführen oder --token angeben."))
+        sys.exit(tr("Fehler {code} bei {path}: {error}", code=exc.code, path=path,
+                    error=exc.read().decode(errors="replace")[:300]))
     except urllib.error.URLError as exc:
-        sys.exit(f"RaspDeck ist unter {base} nicht erreichbar ({exc.reason}). Läuft der Dienst? "
-                 "→ sudo systemctl status raspdeck")
+        sys.exit(tr("RaspDeck ist unter {url} nicht erreichbar ({error}). Läuft der Dienst? → sudo systemctl status raspdeck",
+                    url=base, error=exc.reason))
 
 
 def preview(pages):
@@ -414,37 +480,40 @@ def preview(pages):
                     w = (b.get("widget") or {}).get("type")
                     names = {"clock": "[Uhr]", "date": "[Datum]", "media": "[Wiedergabe]", "weather": "[Wetter]",
                              "pcload": "[PC-Last]", "slider": "[Regler]"}
-                    row.append(b["label"] or names.get(w, "?"))
+                    row.append(b["label"] or (tr(names[w]) if w in names else "?"))
             print("   " + " | ".join(f"{c[:14]:<14}" for c in row))
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Richtet dein RaspDeck automatisch ein.")
+    ap = argparse.ArgumentParser(description="Richtet dein RaspDeck automatisch ein. / Sets up your RaspDeck automatically.")
     ap.add_argument("--url", default=default_url())
     ap.add_argument("--token", default=os.environ.get("RASPDECK_TOKEN"))
-    ap.add_argument("--dry-run", action="store_true", help="nur anzeigen, nichts ändern")
-    ap.add_argument("--restore", metavar="DATEI", help="Sicherung wiederherstellen")
+    ap.add_argument("--dry-run", action="store_true", help="nur anzeigen, nichts ändern / only show the layout")
+    ap.add_argument("--restore", metavar="DATEI", help="Sicherung wiederherstellen / restore a backup")
     a = ap.parse_args()
 
+    global lang
+    state = call(a.url, "GET", "/api/config", token=a.token)
+    config, runtime = state["config"], state["runtime"]
+    lang = config["deck"].get("language", "de")
     if a.restore:
         backup = json.loads(pathlib.Path(a.restore).read_text())
         call(a.url, "PATCH", "/api/config", {"profiles": backup["profiles"], "deck": backup["deck"]}, a.token)
-        print(f"✓ Sicherung {a.restore} wiederhergestellt.")
+        print(tr("✓ Sicherung {file} wiederhergestellt.", file=a.restore))
         return
 
-    state = call(a.url, "GET", "/api/config", token=a.token)
-    config, runtime = state["config"], state["runtime"]
     hue = call(a.url, "GET", "/api/hue/resources", token=a.token) if runtime["hue"]["status"] == "connected" else {}
     ha = (call(a.url, "GET", "/api/ha/entities", token=a.token)["entities"]
           if runtime["ha"]["status"] == "connected" else [])
-    print(f"RaspDeck „{config['deck'].get('name', 'RaspDeck')}“ – Hue: {runtime['hue']['status']}, "
-          f"Home Assistant: {runtime['ha']['status']}, PC-App: {'verbunden' if runtime.get('agents') else 'nicht verbunden'}")
+    print(tr("RaspDeck „{name}“ – Hue: {hue}, Home Assistant: {ha}, PC-App: {pc}",
+             name=config["deck"].get("name", "RaspDeck"), hue=runtime["hue"]["status"], ha=runtime["ha"]["status"],
+             pc=tr("verbunden" if runtime.get("agents") else "nicht verbunden")))
 
     result = build(config, hue or {}, ha)
     preview(result["pages"])
     print()
     if a.dry_run:
-        print("Probelauf – nichts geändert.")
+        print(tr("Probelauf – nichts geändert."))
         return
 
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -456,10 +525,11 @@ def main():
     profiles = [result["profile"]] + [p for p in config["profiles"] if p["id"] != PROFILE_ID]
     call(a.url, "PATCH", "/api/config", {"profiles": profiles, "deck": {"activeProfile": PROFILE_ID}}, a.token)
     call(a.url, "POST", "/api/action", {"action": {"type": "deck", "op": "reload"}}, a.token)
-    print(f"✓ Profil „{PROFILE_NAME}“ eingerichtet und aktiviert ({', '.join(result['summary'])}).")
-    print(f"  Sicherung der alten Belegung: {backup_file}")
-    print(f"  Rückgängig: denselben Befehl mit „--restore {backup_file}“ ausführen")
-    print("  oder im Editor oben links wieder dein altes Profil auswählen.")
+    print(tr("✓ Profil „{name}“ eingerichtet und aktiviert ({pages}).",
+             name=result["profile"]["name"], pages=", ".join(result["summary"])))
+    print(tr("  Sicherung der alten Belegung: {file}", file=backup_file))
+    print(tr("  Rückgängig: denselben Befehl mit „--restore {file}“ ausführen", file=backup_file))
+    print(tr("  oder im Editor oben links wieder dein altes Profil auswählen."))
 
 
 if __name__ == "__main__":

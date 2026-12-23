@@ -1,5 +1,6 @@
 // Small UI kit for the editor.
 import { html, useState, useEffect, useRef, Icon } from '../../shared/js/core.js';
+import { t } from '../../shared/js/i18n.js';
 
 export function I(name, cls = '') {
   return html`<span class=${`ui-ico ${cls}`}><${Icon} icon=${{ type: 'mdi', value: name }} /></span>`;
@@ -100,11 +101,11 @@ export function ColorField({ value, onInput, alpha = false, allowEmpty = false, 
     <span class="ui-color-swatch" style=${{ '--c': value || 'transparent' }}>
       <input type="color" value=${hex} onInput=${(e) => onInput(joinColor(e.currentTarget.value, empty ? 100 : a))} />
     </span>
-    <input class="ui-input mono" value=${value || ''} placeholder=${placeholder || (allowEmpty ? 'Standard' : '#RRGGBB')}
+    <input class="ui-input mono" value=${value || ''} placeholder=${placeholder || (allowEmpty ? t('Standard') : '#RRGGBB')}
       onChange=${(e) => { const v = e.currentTarget.value.trim(); onInput(v ? (v.startsWith('#') ? v : `#${v}`) : (allowEmpty ? null : value)); }} />
     ${alpha && !empty && html`<input class="ui-color-alpha" type="range" min="0" max="100" value=${a}
-      title="Deckkraft" onInput=${(e) => onInput(joinColor(hex, e.currentTarget.valueAsNumber))} />`}
-    ${allowEmpty && !empty && html`<button type="button" class="ui-color-reset" title="Zurücksetzen" onClick=${() => onInput(null)}>${I('close')}</button>`}
+      title=${t('Deckkraft')} onInput=${(e) => onInput(joinColor(hex, e.currentTarget.valueAsNumber))} />`}
+    ${allowEmpty && !empty && html`<button type="button" class="ui-color-reset" title=${t('Zurücksetzen')} onClick=${() => onInput(null)}>${I('close')}</button>`}
   </div>`;
 }
 
@@ -141,7 +142,7 @@ export function Modal({ title, onClose, children, footer, wide }) {
   }, [onClose]);
   return html`<div class="ui-modal-backdrop" onMouseDown=${(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div class=${`ui-modal${wide ? ' ui-modal-wide' : ''}`} role="dialog">
-      <header><h2>${title}</h2><${IconButton} icon="close" title="Schließen" onClick=${onClose} /></header>
+      <header><h2>${title}</h2><${IconButton} icon="close" title=${t('Schließen')} onClick=${onClose} /></header>
       <div class="ui-modal-body">${children}</div>
       ${footer && html`<footer>${footer}</footer>`}
     </div>
@@ -160,7 +161,7 @@ export function Empty({ icon, title, children }) {
 }
 
 /** Searchable list – used for HA entities, Hue targets, etc. */
-export function Combo({ value, onChange, items, placeholder = 'Suchen …', render, emptyText = 'Nichts gefunden' }) {
+export function Combo({ value, onChange, items, placeholder = t('Suchen …'), render, emptyText = t('Nichts gefunden') }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const ref = useRef();
@@ -175,7 +176,7 @@ export function Combo({ value, onChange, items, placeholder = 'Suchen …', rend
   const filtered = ql ? items.filter((i) => `${i.label} ${i.sub || ''} ${i.value}`.toLowerCase().includes(ql)) : items;
   return html`<div class="ui-combo" ref=${ref}>
     <button type="button" class="ui-input ui-combo-btn" onClick=${() => setOpen(!open)}>
-      <span class=${sel ? '' : 'ui-placeholder'}>${sel ? sel.label : (value || 'Auswählen …')}</span>
+      <span class=${sel ? '' : 'ui-placeholder'}>${sel ? sel.label : (value || t('Auswählen …'))}</span>
       ${sel?.sub && html`<small>${sel.sub}</small>`}
       ${I('chevron-down', 'ui-select-caret')}
     </button>

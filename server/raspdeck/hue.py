@@ -9,6 +9,8 @@ from typing import Any
 
 import aiohttp
 
+from .i18n import t
+
 log = logging.getLogger(__name__)
 
 DISCOVERY_URL = "https://discovery.meethue.com/"
@@ -116,10 +118,13 @@ class HueClient:
             async with session.get(self._url(f"/clip/v2/resource/{rtype}"), headers=self._headers(),
                                    ssl=False, timeout=aiohttp.ClientTimeout(total=10)) as resp:
                 if resp.status == 403 or resp.status == 401:
-                    raise HueError("Bridge hat den Zugriff verweigert – bitte neu koppeln")
+                    raise HueError(t("Bridge hat den Zugriff verweigert – bitte neu koppeln"))
                 resp.raise_for_status()
                 body = await resp.json(content_type=None)
             self.res[rtype] = {item["id"]: item for item in body.get("data", [])}
+        self.publish_all()
+
+    def publish_all(self):
         for rtype in ("light", "grouped_light"):
             for item in self.res[rtype].values():
                 self._publish(item)
@@ -141,7 +146,7 @@ class HueClient:
                     continue
                 for event in events:
                     self._handle_event(event)
-        raise HueError("Event-Stream beendet")
+        raise HueError(t("Event-Stream beendet"))
 
     def _handle_event(self, event: dict):
         etype = event.get("type")
@@ -164,10 +169,10 @@ class HueClient:
         state: dict[str, Any] = {"on": on}
         if bri is not None:
             state["brightness"] = round(bri)
-            state["text"] = f"{round(bri)} %" if on else "Aus"
+            state["text"] = f"{round(bri)} %" if on else t("Aus")
             state["value"] = round(bri) if on else 0
         else:
-            state["text"] = "An" if on else "Aus"
+            state["text"] = t("An") if on else t("Aus")
             state["value"] = 100 if on else 0
         self.hub.set_state(f"hue:{item['type']}:{item['id']}", state)
 
@@ -216,7 +221,7 @@ class HueClient:
                                     timeout=aiohttp.ClientTimeout(total=6)) as resp:
                 body = await resp.json(content_type=None)
         except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
-            return {"status": "error", "error": f"Bridge nicht erreichbar ({exc.__class__.__name__})"}
+            return {"status": "error", "error": t("Bridge nicht erreichbar ({error})", error=exc.__class__.__name__)}
         entry = body[0] if isinstance(body, list) and body else {}
         if "success" in entry:
             cfg = {}
@@ -237,7 +242,7 @@ class HueClient:
         err = entry.get("error", {})
         if err.get("type") == 101:
             return {"status": "link_button"}
-        return {"status": "error", "error": err.get("description", "Unbekannte Antwort")}
+        return {"status": "error", "error": err.get("description", t("Unbekannte Antwort"))}
 
     def unpair(self):
         self.stop()
@@ -260,7 +265,7 @@ class HueClient:
                     groups.append({"id": gl, "name": name(item), "kind": rtype, "groupId": item["id"]})
         for gl in self.res["grouped_light"].values():
             if gl.get("owner", {}).get("rtype") == "bridge_home":
-                groups.insert(0, {"id": gl["id"], "name": "Alle Lampen", "kind": "home", "groupId": None})
+                groups.insert(0, {"id": gl["id"], "name": t("Alle Lampen"), "kind": "home", "groupId": None})
         lights = [{"id": i["id"], "name": name(i), "color": "color" in i, "dimmable": "dimming" in i}
                   for i in self.res["light"].values()]
         group_names = {g["groupId"]: g["name"] for g in groups if g["groupId"]}
@@ -274,7 +279,7 @@ class HueClient:
     # ---------------------------------------------------------- commands
     async def _put(self, rtype: str, rid: str, body: dict):
         if not self.bridge:
-            raise HueError("Keine Hue Bridge gekoppelt")
+            raise HueError(t("Keine Hue Bridge gekoppelt"))
         session = self._session_factory()
         async with session.put(self._url(f"/clip/v2/resource/{rtype}/{rid}"), headers=self._headers(),
                                json=body, ssl=False, timeout=aiohttp.ClientTimeout(total=8)) as resp:
@@ -287,7 +292,7 @@ class HueClient:
         """Slider: 0 switches off, everything else sets the brightness."""
         rtype, rid = (target or {}).get("type", "grouped_light"), (target or {}).get("id")
         if rtype not in ("light", "grouped_light") or not rid:
-            raise HueError("Kein Hue-Ziel gewählt")
+            raise HueError(t("Kein Hue-Ziel gewählt"))
         if value <= 0:
             body: dict = {"on": {"on": False}}
         else:
@@ -299,13 +304,13 @@ class HueClient:
         if op == "scene":
             scene = action.get("scene")
             if not scene:
-                raise HueError("Keine Szene gewählt")
+                raise HueError(t("Keine Szene gewählt"))
             await self._put("scene", scene, {"recall": {"action": "active"}})
             return
         target = action.get("target") or {}
         rtype, rid = target.get("type", "grouped_light"), target.get("id")
         if rtype not in ("light", "grouped_light") or not rid:
-            raise HueError("Kein Hue-Ziel gewählt")
+            raise HueError(t("Kein Hue-Ziel gewählt"))
         current = self.res[rtype].get(rid, {})
         if op == "toggle":
             body = {"on": {"on": not current.get("on", {}).get("on", False)}}
@@ -327,7 +332,7 @@ class HueClient:
             mirek = int(max(153, min(500, int(action.get("value", 366)))))
             body = {"on": {"on": True}, "color_temperature": {"mirek": mirek}}
         else:
-            raise HueError(f"Unbekannte Hue-Aktion: {op}")
+            raise HueError(t("Unbekannte Hue-Aktion: {op}", op=op))
         await self._put(rtype, rid, body)
 
 

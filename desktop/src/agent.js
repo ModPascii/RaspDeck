@@ -166,6 +166,10 @@ class Agent extends EventEmitter {
   async onMessage(raw) {
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch { return; }
+    if (msg.type === 'hello' || msg.type === 'config') {
+      this.emit('language', msg.config?.deck?.language);
+      return;
+    }
     if (msg.type === 'resync') {
       this.resync();
       return;

@@ -10,6 +10,8 @@ from typing import Any
 
 from aiohttp import web
 
+from .i18n import t
+
 log = logging.getLogger(__name__)
 _ids = itertools.count(1)
 
@@ -131,4 +133,4 @@ class Hub:
             if ok:
                 fut.set_result(result)
             else:
-                fut.set_exception(RuntimeError(error or "Fehler auf dem PC"))
+                fut.set_exception(RuntimeError(error or t("Fehler auf dem PC")))

@@ -12,6 +12,7 @@ import time
 from typing import Any, Callable
 
 from .defaults import BUILTIN_THEME_IDS, BUILTIN_THEMES, SCHEMA_VERSION, default_config, new_id
+from .i18n import set_lang, t
 
 log = logging.getLogger(__name__)
 
@@ -42,9 +43,12 @@ class ConfigStore:
     # ------------------------------------------------------------------ io
     def load(self) -> dict:
         self.data_dir.mkdir(parents=True, exist_ok=True)
+        # language of a new deck, chosen by install.sh; afterwards it is a setting (deck.language)
+        set_lang(os.environ.get("RASPDECK_LANG"))
         if self.path.exists():
             try:
                 self.data = json.loads(self.path.read_text("utf-8"))
+                set_lang((self.data.get("deck") or {}).get("language"))
             except (OSError, json.JSONDecodeError) as exc:
                 backup = self.path.with_suffix(f".broken-{int(time.time())}.json")
                 log.error("config.json unreadable (%s) – saved as %s, starting fresh", exc, backup)
@@ -99,6 +103,7 @@ class ConfigStore:
         self._listeners.append(fn)
 
     def changed(self, persist: bool = True):
+        set_lang(self.data["deck"].get("language"))
         self.data["rev"] = int(self.data.get("rev", 0)) + 1
         if persist:
             self.save_soon()
@@ -154,13 +159,13 @@ class ConfigStore:
             bridge.pop("appKey", None)
             bridge.pop("clientKey", None)
         d["devices"] = [{k: v for k, v in dev.items() if k != "tokenHash"} for dev in d["devices"]]
-        d["builtinThemes"] = BUILTIN_THEMES
+        d["builtinThemes"] = [{**theme, "name": t(theme["name"])} for theme in BUILTIN_THEMES]
         return d
 
     def theme(self, theme_id: str) -> dict:
-        for t in self.data.get("themes", []) + BUILTIN_THEMES:
-            if t["id"] == theme_id:
-                return t
+        for theme in self.data.get("themes", []) + BUILTIN_THEMES:
+            if theme["id"] == theme_id:
+                return theme
         return BUILTIN_THEMES[0]
 
     def profile(self, profile_id: str | None = None) -> dict:
@@ -181,7 +186,7 @@ class ConfigStore:
 
     # ------------------------------------------------------------ devices
     def add_device(self, name: str, kind: str, token: str) -> dict:
-        dev = {"id": new_id("dev-"), "name": name[:60] or "Gerät", "kind": kind,
+        dev = {"id": new_id("dev-"), "name": name[:60] or t("Gerät"), "kind": kind,
                "tokenHash": hash_token(token), "created": int(time.time()), "lastSeen": None}
         self.data["devices"].append(dev)
         self.changed()
@@ -269,10 +274,10 @@ def normalize_profiles(profiles: Any) -> list[dict]:
                 nb.setdefault("action", {"type": "none"})
                 buttons.append(nb)
             pages.append({**page, "id": str(page.get("id") or new_id("p")),
-                          "name": str(page.get("name") or "Seite")[:40], "buttons": buttons})
+                          "name": str(page.get("name") or t("Seite"))[:40], "buttons": buttons})
         if not pages:
-            pages = [{"id": new_id("p"), "name": "Start", "buttons": []}]
-        out.append({**prof, "id": pid, "name": str(prof.get("name") or "Profil")[:40],
+            pages = [{"id": new_id("p"), "name": t("Start"), "buttons": []}]
+        out.append({**prof, "id": pid, "name": str(prof.get("name") or t("Profil"))[:40],
                     "theme": str(prof.get("theme") or "midnight"), "grid": grid, "pages": pages,
                     "apps": _apps(prof.get("apps"))})
     return out
@@ -280,12 +285,12 @@ def normalize_profiles(profiles: Any) -> list[dict]:
 
 def normalize_themes(themes: Any) -> list[dict]:
     out = []
-    for t in themes if isinstance(themes, list) else []:
-        if not isinstance(t, dict) or t.get("id") in BUILTIN_THEME_IDS:
+    for theme in themes if isinstance(themes, list) else []:
+        if not isinstance(theme, dict) or theme.get("id") in BUILTIN_THEME_IDS:
             continue
         base = copy.deepcopy(BUILTIN_THEMES[0])
-        base.update(t)
+        base.update(theme)
         base["builtin"] = False
-        base["id"] = str(t.get("id") or new_id("theme-"))
+        base["id"] = str(theme.get("id") or new_id("theme-"))
         out.append(base)
     return out

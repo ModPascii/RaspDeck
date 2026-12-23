@@ -14,6 +14,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import aiohttp
 
+from .i18n import t
+
 log = logging.getLogger(__name__)
 
 REFRESH = 15 * 60
@@ -335,7 +337,7 @@ def upcoming(events: list[dict], now: dt.datetime, local: dt.tzinfo, days: int =
                 continue
             if ev.get("status") == "CANCELLED":
                 continue
-            out.append({"title": (ev.get("title") or "(ohne Titel)")[:120], "location": (ev.get("location") or "")[:120],
+            out.append({"title": (ev.get("title") or t("(ohne Titel)"))[:120], "location": (ev.get("location") or "")[:120],
                         "start": int(inst["start"].timestamp() * 1000), "end": int(inst["end"].timestamp() * 1000),
                         "allDay": inst["allDay"], "date": inst["date"]})
     out.sort(key=lambda e: (e["start"], not e["allDay"], e["title"]))
@@ -383,16 +385,16 @@ class Calendars:
         if url.lower().startswith("webcal://"):
             url = "https://" + url[9:]
         if not url.lower().startswith(("http://", "https://")):
-            raise CalendarError("Die Kalender-Adresse muss mit https:// oder webcal:// beginnen")
+            raise CalendarError(t("Die Kalender-Adresse muss mit https:// oder webcal:// beginnen"))
         async with self._session_factory().get(url, timeout=aiohttp.ClientTimeout(total=20)) as resp:
             if resp.status != 200:
-                raise CalendarError(f"Kalender antwortet mit HTTP {resp.status}")
+                raise CalendarError(t("Kalender antwortet mit HTTP {status}", status=resp.status))
             body = await resp.content.read(MAX_BYTES + 1)
         if len(body) > MAX_BYTES:
-            raise CalendarError("Kalender ist zu groß")
+            raise CalendarError(t("Kalender ist zu groß"))
         text = body.decode("utf-8", errors="replace")
         if "BEGIN:VCALENDAR" not in text[:2000].upper():
-            raise CalendarError("Das ist keine iCal-Adresse (BEGIN:VCALENDAR fehlt)")
+            raise CalendarError(t("Das ist keine iCal-Adresse (BEGIN:VCALENDAR fehlt)"))
         return text
 
     async def test(self, url: str) -> dict:
@@ -448,7 +450,7 @@ class Calendars:
             url = str(f.get("url") or old.get(fid, {}).get("url") or "").strip()
             if not url:
                 continue
-            feeds.append({"id": fid, "name": str(f.get("name") or "Kalender")[:40], "url": url,
+            feeds.append({"id": fid, "name": str(f.get("name") or t("Kalender"))[:40], "url": url,
                           "color": str(f.get("color") or "")[:9]})
         self.store.data["integrations"]["calendar"] = {"feeds": feeds[:10]}
         self.status = {k: v for k, v in self.status.items() if k in {f["id"] for f in feeds}}

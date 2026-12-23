@@ -1,6 +1,7 @@
 // Shared building blocks for the deck (Pi) and the editor (PC):
 // icon rendering, themes → CSS variables, live states and the button grid.
 import { html, useEffect, useState, useMemo } from '../vendor/preact-htm.js';
+import { t as tr, locale as loc } from './i18n.js';
 
 export * from '../vendor/preact-htm.js';
 
@@ -153,7 +154,7 @@ export function snapValue(v, r) {
 export function formatValue(v, r, lang) {
   if (v == null || Number.isNaN(v)) return '–';
   const digits = r.step < 1 ? Math.min(2, String(r.step).split('.')[1]?.length || 1) : 0;
-  const txt = Number(v).toLocaleString(lang === 'en' ? 'en-GB' : 'de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const txt = Number(v).toLocaleString(loc(lang), { minimumFractionDigits: digits, maximumFractionDigits: digits });
   return r.unit === '%' ? `${txt} %` : `${txt}${r.unit ? (r.unit === '°' ? '°' : ` ${r.unit}`) : ''}`;
 }
 
@@ -213,27 +214,24 @@ function useNow(intervalMs = 1000) {
 
 export function ClockWidget({ widget, lang }) {
   const now = useNow(1000);
-  const loc = lang === 'en' ? 'en-GB' : 'de-DE';
-  const time = now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', hour12: widget?.h12 || false });
+  const time = now.toLocaleTimeString(loc(lang), { hour: '2-digit', minute: '2-digit', hour12: widget?.h12 || false });
   return html`<div class="rd-widget rd-clock">
     <div class="rd-clock-time">${time}${widget?.seconds ? html`<span class="rd-clock-sec">:${String(now.getSeconds()).padStart(2, '0')}</span>` : null}</div>
-    <div class="rd-clock-date">${now.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+    <div class="rd-clock-date">${now.toLocaleDateString(loc(lang), { weekday: 'long', day: 'numeric', month: 'long' })}</div>
   </div>`;
 }
 
 export function DateWidget({ lang }) {
   const now = useNow(30000);
-  const loc = lang === 'en' ? 'en-GB' : 'de-DE';
   return html`<div class="rd-widget rd-date">
     <div class="rd-date-day">${now.getDate()}</div>
     <div class="rd-date-rest">
-      <div>${now.toLocaleDateString(loc, { weekday: 'long' })}</div>
-      <div class="rd-dim">${now.toLocaleDateString(loc, { month: 'long', year: 'numeric' })}</div>
+      <div>${now.toLocaleDateString(loc(lang), { weekday: 'long' })}</div>
+      <div class="rd-dim">${now.toLocaleDateString(loc(lang), { month: 'long', year: 'numeric' })}</div>
     </div>
   </div>`;
 }
 
-const loc = (lang) => (lang === 'en' ? 'en-GB' : 'de-DE');
 const mdi = (value) => ({ type: 'mdi', value });
 
 // Squares and tall buttons slide vertically, wide ones horizontally.
@@ -271,7 +269,7 @@ function SliderFace({ button, state, local, lang, labelPos }) {
 
 function MediaWidget({ state }) {
   if (!state) {
-    return html`<div class="rd-widget rd-media is-empty"><${Icon} icon=${mdi('monitor-off')} /><div class="rd-dim">PC nicht verbunden</div></div>`;
+    return html`<div class="rd-widget rd-media is-empty"><${Icon} icon=${mdi('monitor-off')} /><div class="rd-dim">${tr('PC nicht verbunden')}</div></div>`;
   }
   if (state.idle) {
     return html`<div class="rd-widget rd-media is-empty"><${Icon} icon=${mdi('music-note')} /><div class="rd-dim">${state.text}</div></div>`;
@@ -289,9 +287,10 @@ function MediaWidget({ state }) {
   </div>`;
 }
 
-function LoadWidget({ state }) {
+function LoadWidget({ state, lang }) {
+  const gb = (v) => Number(v).toLocaleString(loc(lang), { maximumFractionDigits: 1 });
   if (!state) {
-    return html`<div class="rd-widget rd-load is-empty"><${Icon} icon=${mdi('monitor-off')} /><div class="rd-dim">PC nicht verbunden</div></div>`;
+    return html`<div class="rd-widget rd-load is-empty"><${Icon} icon=${mdi('monitor-off')} /><div class="rd-dim">${tr('PC nicht verbunden')}</div></div>`;
   }
   const rows = [['CPU', state.cpu], ['RAM', state.ram], ['GPU', state.gpu]].filter(([, v]) => v != null);
   return html`<div class="rd-widget rd-load">
@@ -300,14 +299,14 @@ function LoadWidget({ state }) {
       <span class="rd-load-bar"><i style=${{ width: `${v}%` }}></i></span>
       <span class="rd-load-val">${v}%</span>
     </div>`)}
-    ${state.ramTotalGb ? html`<div class="rd-load-ram">${String(state.ramUsedGb).replace('.', ',')} / ${String(state.ramTotalGb).replace('.', ',')} GB</div>` : null}
+    ${state.ramTotalGb ? html`<div class="rd-load-ram">${gb(state.ramUsedGb)} / ${gb(state.ramTotalGb)} GB</div>` : null}
   </div>`;
 }
 
 function WeatherWidget({ state, lang }) {
   if (!state) {
     return html`<div class="rd-widget rd-weather is-empty"><${Icon} icon=${mdi('weather-partly-cloudy')} />
-      <div class="rd-dim">Ort im Editor wählen</div></div>`;
+      <div class="rd-dim">${tr('Ort im Editor wählen')}</div></div>`;
   }
   const days = (state.days || []).slice(1, 4);
   return html`<div class="rd-widget rd-weather">
@@ -375,7 +374,7 @@ function CalendarWidget({ state, lang, button }) {
   const now = useNow(60000);
   if (!state) {
     return html`<div class="rd-widget rd-cal is-empty"><${Icon} icon=${mdi('calendar-month')} />
-      <div class="rd-dim">Kalender im Editor verbinden</div></div>`;
+      <div class="rd-dim">${tr('Kalender im Editor verbinden')}</div></div>`;
   }
   const events = (state.events || []).filter((e) => e.end > now.getTime()).slice(0, 12);
   let lastDay = null;
@@ -442,7 +441,7 @@ export function DeckButton({ button, state, theme, lang, pressed, feedback, sele
   else if (widget === 'date') body = html`<${DateWidget} lang=${lang} />`;
   else if (widget === 'slider') body = html`<${SliderFace} button=${button} state=${state} local=${local} lang=${lang} labelPos=${labelPos} />`;
   else if (widget === 'media') body = html`<${MediaWidget} state=${state} />`;
-  else if (widget === 'pcload') body = html`<${LoadWidget} state=${state} />`;
+  else if (widget === 'pcload') body = html`<${LoadWidget} state=${state} lang=${lang} />`;
   else if (widget === 'weather') body = html`<${WeatherWidget} state=${state} lang=${lang} />`;
   else if (widget === 'timer') body = html`<${TimerWidget} button=${button} timer=${timer} lang=${lang} />`;
   else if (widget === 'calendar') body = html`<${CalendarWidget} state=${state} lang=${lang} button=${button} />`;

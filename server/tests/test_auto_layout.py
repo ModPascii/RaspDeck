@@ -84,3 +84,18 @@ def test_new_widgets():
     assert (vol["x"], vol["h"]) == (4, 3)
     hue_slider = next(b for b in pages["Licht"]["buttons"] if (b.get("widget") or {}).get("type") == "slider")
     assert hue_slider["widget"]["target"]["id"] == "g0"
+
+
+def test_layout_in_english():
+    config = default_config()
+    config["deck"]["language"] = "en"
+    try:
+        result = auto_layout.build(config, HUE, HA)
+    finally:
+        auto_layout.lang = "de"
+    assert result["profile"]["name"] == "Everyday"
+    assert [p["name"] for p in result["profile"]["pages"]][:2] == ["Home", "Lights"]
+    labels = {b["label"] for p in result["profile"]["pages"] for b in p["buttons"]}
+    assert {"Good night", "Volume", "Lock PC", "Mic on"} <= labels
+    assert not labels & set(auto_layout.EN)
+    assert result["summary"][0].endswith("buttons")

@@ -26,6 +26,7 @@ import time
 import aiohttp
 
 from . import DATA_DIR, GITHUB_REPO, INSTALL_HOME
+from .i18n import t
 
 log = logging.getLogger(__name__)
 API = os.environ.get("RASPDECK_UPDATE_API", "https://api.github.com") + "/repos/{repo}/releases?per_page=10"
@@ -56,11 +57,11 @@ def _safe_extract(tar: tarfile.TarFile, dest: pathlib.Path):
     for member in tar.getmembers():
         target = (dest / member.name).resolve()
         if not str(target).startswith(str(dest) + os.sep) and target != dest:
-            raise RuntimeError(f"Unsicherer Pfad im Archiv: {member.name}")
+            raise RuntimeError(t("Unsicherer Pfad im Archiv: {name}", name=member.name))
         if member.issym() or member.islnk():
             link = (target.parent / member.linkname).resolve()
             if not str(link).startswith(str(dest)):
-                raise RuntimeError(f"Unsicherer Link im Archiv: {member.name}")
+                raise RuntimeError(t("Unsicherer Link im Archiv: {name}", name=member.name))
     if hasattr(tarfile, "data_filter"):
         tar.extractall(dest, filter="data")
     else:  # Python < 3.11.4 – members validated above
@@ -110,7 +111,7 @@ class Updater:
             async with session.get(API.format(repo=GITHUB_REPO), headers=headers,
                                    timeout=aiohttp.ClientTimeout(total=15)) as resp:
                 if resp.status != 200:
-                    raise RuntimeError(f"GitHub antwortet mit {resp.status}")
+                    raise RuntimeError(t("GitHub antwortet mit {status}", status=resp.status))
                 releases = await resp.json()
             best = None
             for rel in releases:
@@ -138,24 +139,24 @@ class Updater:
                           lastCheck=int(time.time()))
         except Exception as exc:  # noqa: BLE001
             log.warning("update check failed: %s", exc)
-            self._set(state="error", error=f"Prüfung fehlgeschlagen: {exc}", lastCheck=int(time.time()))
+            self._set(state="error", error=t("Prüfung fehlgeschlagen: {error}", error=exc), lastCheck=int(time.time()))
         return self.status
 
     # ------------------------------------------------------------ install
     async def install(self) -> dict:
         if not self.managed:
-            raise RuntimeError("Updates sind nur in einer mit install.sh installierten Version möglich")
+            raise RuntimeError(t("Updates sind nur in einer mit install.sh installierten Version möglich"))
         async with self._lock:
             if not self._release:
                 await self.check()
             rel = self._release
             if not rel or not is_newer(rel["version"], self.version):
-                raise RuntimeError("Kein neueres Update verfügbar")
+                raise RuntimeError(t("Kein neueres Update verfügbar"))
             try:
                 await self._install(rel)
             except Exception as exc:  # noqa: BLE001
                 log.exception("update failed")
-                self._set(state="error", error=f"Update fehlgeschlagen: {exc}", progress=0)
+                self._set(state="error", error=t("Update fehlgeschlagen: {error}", error=exc), progress=0)
                 raise
         return self.status
 
@@ -187,7 +188,7 @@ class Updater:
                 async with session.get(rel["sha_url"], timeout=aiohttp.ClientTimeout(total=30)) as resp:
                     expected = (await resp.text()).split()[0].strip().lower()
                 if expected != sha.hexdigest():
-                    raise RuntimeError("Prüfsumme stimmt nicht – Download beschädigt")
+                    raise RuntimeError(t("Prüfsumme stimmt nicht – Download beschädigt"))
 
             self._set(state="installing", progress=100)
             target = releases / ver
@@ -200,7 +201,7 @@ class Updater:
                     _safe_extract(tar, partial)
             await asyncio.get_running_loop().run_in_executor(None, extract)
             if not (partial / "server" / "raspdeck").is_dir():
-                raise RuntimeError("Archiv enthält keinen RaspDeck-Server")
+                raise RuntimeError(t("Archiv enthält keinen RaspDeck-Server"))
 
             pip = self.home / "venv" / "bin" / "pip"
             proc = await asyncio.create_subprocess_exec(
@@ -209,8 +210,8 @@ class Updater:
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
             out, _ = await proc.communicate()
             if proc.returncode != 0:
-                raise RuntimeError("Abhängigkeiten konnten nicht installiert werden: "
-                                   + out.decode(errors="replace")[-400:])
+                raise RuntimeError(t("Abhängigkeiten konnten nicht installiert werden: {error}",
+                                     error=out.decode(errors="replace")[-400:]))
 
             shutil.rmtree(target, ignore_errors=True)
             partial.rename(target)

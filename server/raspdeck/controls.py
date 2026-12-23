@@ -10,6 +10,8 @@ import secrets
 import time
 from typing import Any, Awaitable, Callable
 
+from .i18n import t
+
 log = logging.getLogger(__name__)
 
 PC_KEYS = ("volume", "mute", "mic", "media", "load", "display")
@@ -21,13 +23,13 @@ MEDIA_KEYS = {"playpause": "pc:media", "mute": "pc:mute", "volup": "pc:volume", 
 # Mirror of statusKey() in web/shared/js/core.js – keep both in sync.
 def action_key(action: dict | None) -> str | None:
     a = action or {}
-    t, op = a.get("type"), a.get("op")
-    if t == "ha" and a.get("entity") and op != "service":
+    kind, op = a.get("type"), a.get("op")
+    if kind == "ha" and a.get("entity") and op != "service":
         return f"ha:{a['entity']}"
-    if t == "hue" and op != "scene" and (a.get("target") or {}).get("id"):
+    if kind == "hue" and op != "scene" and (a.get("target") or {}).get("id"):
         tgt = a["target"]
         return f"hue:{tgt.get('type') or 'grouped_light'}:{tgt['id']}"
-    if t == "pc":
+    if kind == "pc":
         if op == "media":
             return MEDIA_KEYS.get(a.get("media") or "playpause")
         if op == "volume":
@@ -36,7 +38,7 @@ def action_key(action: dict | None) -> str | None:
             return "pc:mic" if a.get("target") == "mic" else "pc:mute"
         if op == "display":
             return "pc:display"
-    if t == "deck" and str(op or "").startswith("brightness"):
+    if kind == "deck" and str(op or "").startswith("brightness"):
         return "deck:brightness"
     return None
 
@@ -210,7 +212,7 @@ class PinGuard:
             deck.pop("pin", None)
         else:
             if not pin.isdigit() or not 4 <= len(pin) <= 8:
-                raise ValueError("Die PIN muss aus 4 bis 8 Ziffern bestehen")
+                raise ValueError(t("Die PIN muss aus 4 bis 8 Ziffern bestehen"))
             salt = secrets.token_hex(16)
             deck["pin"] = {"salt": salt, "iter": PIN_ITERATIONS, "hash": _pin_hash(pin, salt, PIN_ITERATIONS)}
         self.fails = 0
@@ -223,9 +225,9 @@ class PinGuard:
             return True, None
         now = time.monotonic()
         if now < self.locked_until:
-            return False, f"Zu viele Fehlversuche – bitte {int(self.locked_until - now) + 1} s warten"
+            return False, t("Zu viele Fehlversuche – bitte {s} s warten", s=int(self.locked_until - now) + 1)
         if not pin:
-            return False, "PIN erforderlich"
+            return False, t("PIN erforderlich")
         digest = await asyncio.to_thread(_pin_hash, str(pin), stored["salt"], int(stored.get("iter", PIN_ITERATIONS)))
         if secrets.compare_digest(digest, stored["hash"]):
             self.fails = 0
@@ -234,5 +236,5 @@ class PinGuard:
         if self.fails >= PIN_MAX_FAILS:
             self.fails = 0
             self.locked_until = now + PIN_LOCK_SECONDS
-            return False, f"Falsche PIN – für {PIN_LOCK_SECONDS} s gesperrt"
-        return False, "Falsche PIN"
+            return False, t("Falsche PIN – für {s} s gesperrt", s=PIN_LOCK_SECONDS)
+        return False, t("Falsche PIN")

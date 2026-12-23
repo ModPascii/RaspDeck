@@ -8,6 +8,7 @@ import logging
 import aiohttp
 
 from . import system
+from .i18n import t
 
 log = logging.getLogger(__name__)
 
@@ -24,16 +25,16 @@ class ActionRunner:
         if not action or action.get("type") in (None, "none"):
             return
         if depth > 5:
-            raise ActionError("Zu tief verschachtelte Multi-Aktion")
+            raise ActionError(t("Zu tief verschachtelte Multi-Aktion"))
         handler = getattr(self, f"_do_{action['type']}", None)
         if handler is None:
-            raise ActionError(f"Unbekannter Aktionstyp: {action['type']}")
+            raise ActionError(t("Unbekannter Aktionstyp: {type}", type=action["type"]))
         try:
             await handler(action, depth)
         except ActionError:
             raise
         except asyncio.TimeoutError as exc:
-            raise ActionError("Zeitüberschreitung") from exc
+            raise ActionError(t("Zeitüberschreitung")) from exc
         except Exception as exc:  # noqa: BLE001 – report everything to the deck
             raise ActionError(str(exc) or exc.__class__.__name__) from exc
 
@@ -58,25 +59,25 @@ class ActionRunner:
         hub = self.ctx.hub
         agents = hub.agents(action.get("device"))
         if not agents:
-            raise ActionError("Kein PC verbunden – läuft die RaspDeck-App?")
+            raise ActionError(t("Kein PC verbunden – läuft die RaspDeck-App?"))
         results = await asyncio.gather(
             *(hub.request_agent(a, {"type": "pc", "action": action}) for a in agents),
             return_exceptions=True)
         errors = [r for r in results if isinstance(r, BaseException)]
         if errors and len(errors) == len(results):
-            raise ActionError(str(errors[0]) or "Fehler auf dem PC")
+            raise ActionError(str(errors[0]) or t("Fehler auf dem PC"))
 
     async def _do_http(self, action, depth):
         url = (action.get("url") or "").strip()
         if not url.startswith(("http://", "https://")):
-            raise ActionError("Webhook-URL muss mit http:// oder https:// beginnen")
+            raise ActionError(t("Webhook-URL muss mit http:// oder https:// beginnen"))
         method = (action.get("method") or "GET").upper()
         headers = action.get("headers") or {}
         if isinstance(headers, str):
             try:
                 headers = json.loads(headers) if headers.strip() else {}
             except json.JSONDecodeError as exc:
-                raise ActionError(f"Header sind kein gültiges JSON: {exc}") from exc
+                raise ActionError(t("Header sind kein gültiges JSON: {error}", error=exc)) from exc
         body = action.get("body") or None
         kwargs = {"headers": headers, "timeout": aiohttp.ClientTimeout(total=10)}
         if body and method not in ("GET", "HEAD"):
@@ -85,7 +86,7 @@ class ActionRunner:
                 headers["Content-Type"] = "application/json"
         async with self.ctx.session().request(method, url, **kwargs) as resp:
             if resp.status >= 400:
-                raise ActionError(f"Webhook antwortet mit HTTP {resp.status}")
+                raise ActionError(t("Webhook antwortet mit HTTP {status}", status=resp.status))
 
     async def _do_multi(self, action, depth):
         for step in action.get("steps") or []:
@@ -120,4 +121,4 @@ class ActionRunner:
         elif op in ("sleep", "info", "reload"):
             await hub.broadcast({"type": op}, roles=("deck",))
         else:
-            raise ActionError(f"Unbekannte Deck-Aktion: {op}")
+            raise ActionError(t("Unbekannte Deck-Aktion: {op}", op=op))

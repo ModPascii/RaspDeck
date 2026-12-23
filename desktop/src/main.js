@@ -11,6 +11,7 @@ const pc = require('./pcactions');
 const { PcMonitor } = require('./pcstate');
 const { DisplayShare } = require('./display');
 const { setupDriver } = require('./displaysetup');
+const { t, setLang, getLang, EN } = require('./i18n');
 
 const APP_ID = 'io.github.modpascii.raspdeck';
 const START_PAGE = path.join(__dirname, 'start', 'index.html');
@@ -49,18 +50,18 @@ function senderIsCurrentDeck(event) {
 
 function parseAddress(input) {
   let s = String(input || '').trim();
-  if (!s) throw new Error('Bitte eine Adresse eingeben');
+  if (!s) throw new Error(t('Bitte eine Adresse eingeben'));
   s = s.replace(/^[a-z]+:\/\//i, '').replace(/\/.*$/, '');
   const m = s.match(/^([^:\s]+)(?::(\d{1,5}))?$/);
-  if (!m) throw new Error('Ungültige Adresse');
+  if (!m) throw new Error(t('Ungültige Adresse'));
   return { host: m[1], port: m[2] ? Number(m[2]) : DEFAULT_PORT };
 }
 
 async function probe(host, port) {
   const res = await fetch(`http://${host}:${port}/api/info`, { signal: AbortSignal.timeout(4000) });
-  if (!res.ok) throw new Error(`Antwort ${res.status}`);
+  if (!res.ok) throw new Error(t('Antwort {status}', { status: res.status }));
   const info = await res.json();
-  if (info.app !== 'raspdeck') throw new Error('Das ist kein RaspDeck');
+  if (info.app !== 'raspdeck') throw new Error(t('Das ist kein RaspDeck'));
   return info;
 }
 
@@ -100,7 +101,7 @@ function createWindow(show) {
     win.hide();
     if (!settings.get().hideNoticeShown) {
       settings.set({ hideNoticeShown: true });
-      notify('RaspDeck läuft weiter', 'Die PC-Aktionen bleiben aktiv. Über das Symbol im Infobereich öffnest du RaspDeck wieder.');
+      notify(t('RaspDeck läuft weiter'), t('Die PC-Aktionen bleiben aktiv. Über das Symbol im Infobereich öffnest du RaspDeck wieder.'));
     }
   });
 
@@ -155,6 +156,16 @@ function showEditor() {
   return win.loadURL(editorUrl(deck));
 }
 
+// -------------------------------------------------------------- language
+// The deck decides; until the first connection the app follows Windows.
+function useLanguage(lang) {
+  if (lang !== 'de' && lang !== 'en') return;
+  if (settings.get().language !== lang) settings.set({ language: lang });
+  if (lang === getLang()) return;
+  setLang(lang);
+  updateTray();
+}
+
 // ----------------------------------------------------------------- agent
 function startAgent() {
   stopAgent();
@@ -169,14 +180,15 @@ function startAgent() {
   agent.on('status', (s) => {
     if (s === 'unpaired') {
       settings.setToken(deck.id, null);
-      notify('RaspDeck: Kopplung aufgehoben', `Dieser PC wurde von „${deck.name}“ entfernt. Bitte neu koppeln.`, showWindow);
+      notify(t('RaspDeck: Kopplung aufgehoben'), t('Dieser PC wurde von „{name}“ entfernt. Bitte neu koppeln.', { name: deck.name }), showWindow);
       if (win && !win.isDestroyed() && win.webContents.getURL().startsWith(deckOrigin(deck))) win.webContents.reload();
     }
     updateTray();
   });
+  agent.on('language', useLanguage);
   agent.on('lost', () => rediscover(deck.id));
   agent.on('action', (action, err) => {
-    if (err) console.warn(`[pc] ${action?.op} fehlgeschlagen: ${err.message}`);
+    if (err) console.warn(`[pc] ${action?.op} failed: ${err.message}`);
   });
   agent.start();
   pc.warmUp();
@@ -213,14 +225,15 @@ async function rediscover(deckId) {
 // ------------------------------------------------------------------ tray
 function statusLabel() {
   const deck = settings.currentDeck();
-  if (!deck) return 'Kein Deck ausgewählt';
-  if (!settings.tokenFor(deck.id)) return `${deck.name}: nicht gekoppelt`;
+  if (!deck) return t('Kein Deck ausgewählt');
+  const { name } = deck;
+  if (!settings.tokenFor(deck.id)) return t('{name}: nicht gekoppelt', { name });
   const s = agent?.status || 'offline';
   return {
-    connected: `● Verbunden mit ${deck.name}`,
-    connecting: `Verbinde mit ${deck.name} …`,
-    offline: `${deck.name} nicht erreichbar`,
-    unpaired: `${deck.name}: nicht gekoppelt`,
+    connected: `● ${t('Verbunden mit {name}', { name })}`,
+    connecting: t('Verbinde mit {name} …', { name }),
+    offline: t('{name} nicht erreichbar', { name }),
+    unpaired: t('{name}: nicht gekoppelt', { name }),
   }[s] || s;
 }
 
@@ -238,18 +251,18 @@ function updateTray() {
   const label = statusLabel();
   tray.setToolTip(`RaspDeck – ${label.replace(/^● /, '')}`);
   const updateItem = updateState.state === 'downloaded'
-    ? { label: `Update ${updateState.version} installieren`, click: () => installUpdate() }
-    : { label: 'Nach Updates suchen', enabled: app.isPackaged && updateState.state !== 'checking', click: () => checkUpdates(true) };
+    ? { label: t('Update {version} installieren', { version: updateState.version }), click: () => installUpdate() }
+    : { label: t('Nach Updates suchen'), enabled: app.isPackaged && updateState.state !== 'checking', click: () => checkUpdates(true) };
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'RaspDeck öffnen', click: showWindow },
+    { label: t('RaspDeck öffnen'), click: showWindow },
     { type: 'separator' },
     { label, enabled: false },
-    { label: 'Deck wechseln …', click: () => { disconnect(); showWindow(); } },
+    { label: t('Deck wechseln …'), click: () => { disconnect(); showWindow(); } },
     { type: 'separator' },
-    { label: 'Mit Windows starten', type: 'checkbox', checked: app.isPackaged ? autostartEnabled() : !!settings.get().autostart, click: (item) => setAutostart(item.checked) },
+    { label: t('Mit Windows starten'), type: 'checkbox', checked: app.isPackaged ? autostartEnabled() : !!settings.get().autostart, click: (item) => setAutostart(item.checked) },
     updateItem,
     { type: 'separator' },
-    { label: 'Beenden', click: () => { quitting = true; app.quit(); } },
+    { label: t('Beenden'), click: () => { quitting = true; app.quit(); } },
   ]));
 }
 
@@ -284,7 +297,7 @@ function initUpdater() {
   updater.on('error', (err) => setUpdateState({ state: 'error', error: String(err?.message || err).slice(0, 200) }));
   updater.on('update-downloaded', (info) => {
     setUpdateState({ state: 'downloaded', version: info.version });
-    notify('RaspDeck-Update bereit', `Version ${info.version} wird beim Beenden installiert – oder klicke hier, um jetzt neu zu starten.`, installUpdate);
+    notify(t('RaspDeck-Update bereit'), t('Version {version} wird beim Beenden installiert – oder klicke hier, um jetzt neu zu starten.', { version: info.version }), installUpdate);
   });
   setTimeout(() => checkUpdates(false), 20000);
   setInterval(() => checkUpdates(false), 6 * 3600 * 1000);
@@ -296,9 +309,9 @@ async function checkUpdates(manual) {
     await updater.checkForUpdates();
   } catch (err) {
     setUpdateState({ state: 'error', error: String(err?.message || err).slice(0, 200) });
-    if (manual) notify('RaspDeck-Update', 'Die Suche nach Updates ist fehlgeschlagen.');
+    if (manual) notify(t('RaspDeck-Update'), t('Die Suche nach Updates ist fehlgeschlagen.'));
   }
-  if (manual && updateState.state === 'none') notify('RaspDeck ist aktuell', `Du verwendest die neueste Version (${app.getVersion()}).`);
+  if (manual && updateState.state === 'none') notify(t('RaspDeck ist aktuell'), t('Du verwendest die neueste Version ({version}).', { version: app.getVersion() }));
   return updateState;
 }
 
@@ -335,11 +348,11 @@ ipcMain.handle('token:save', (e, deckId, token) => {
 ipcMain.handle('dialog:pickFile', async (e) => {
   if (!senderIsCurrentDeck(e)) return null;
   const res = await dialog.showOpenDialog(win, {
-    title: 'Programm oder Datei auswählen',
+    title: t('Programm oder Datei auswählen'),
     properties: ['openFile'],
     filters: process.platform === 'win32'
-      ? [{ name: 'Programme & Verknüpfungen', extensions: ['exe', 'lnk', 'bat', 'cmd', 'url'] }, { name: 'Alle Dateien', extensions: ['*'] }]
-      : [{ name: 'Alle Dateien', extensions: ['*'] }],
+      ? [{ name: t('Programme & Verknüpfungen'), extensions: ['exe', 'lnk', 'bat', 'cmd', 'url'] }, { name: t('Alle Dateien'), extensions: ['*'] }]
+      : [{ name: t('Alle Dateien'), extensions: ['*'] }],
   });
   return res.canceled ? null : res.filePaths[0];
 });
@@ -354,7 +367,7 @@ ipcMain.handle('display:status', async (e) => (senderIsCurrentDeck(e) ? displayS
 
 let setupRunning = false;
 async function runDriverSetup(e, mode) {
-  if (!senderIsCurrentDeck(e) || setupRunning) return { ok: false, error: 'Die Einrichtung läuft schon' };
+  if (!senderIsCurrentDeck(e) || setupRunning) return { ok: false, error: t('Die Einrichtung läuft schon') };
   setupRunning = true;
   try {
     // The page comes from the deck: ask here, so that only the user can start this.
@@ -362,11 +375,11 @@ async function runDriverSetup(e, mode) {
     const { response } = await dialog.showMessageBox(win, {
       type: 'question',
       title: 'RaspDeck',
-      message: install ? 'Bildschirm-Treiber installieren?' : 'Bildschirm-Treiber entfernen?',
+      message: install ? t('Bildschirm-Treiber installieren?') : t('Bildschirm-Treiber entfernen?'),
       detail: install
-        ? 'RaspDeck richtet den kostenlosen „Virtual Display Driver“ ein. Windows fragt gleich nach Administrator-Rechten und danach, ob du der Software von „SignPath Foundation“ vertraust. Der Bildschirm kann dabei kurz flackern.'
-        : 'Danach gibt es den zweiten Bildschirm nicht mehr. Windows fragt gleich nach Administrator-Rechten.',
-      buttons: [install ? 'Installieren' : 'Entfernen', 'Abbrechen'],
+        ? t('RaspDeck richtet den kostenlosen „Virtual Display Driver“ ein. Windows fragt gleich nach Administrator-Rechten und danach, ob du der Software von „SignPath Foundation“ vertraust. Der Bildschirm kann dabei kurz flackern.')
+        : t('Danach gibt es den zweiten Bildschirm nicht mehr. Windows fragt gleich nach Administrator-Rechten.'),
+      buttons: [install ? t('Installieren') : t('Entfernen'), t('Abbrechen')],
       defaultId: 0,
       cancelId: 1,
       noLink: true,
@@ -404,6 +417,8 @@ ipcMain.handle('start:state', (e) => {
     platform: process.platform,
     decks: Object.values(s.decks).map((d) => ({ id: d.id, name: d.name, host: d.host, port: d.port, paired: !!d.token, lastSeen: d.lastSeen })),
     update: updateState,
+    language: getLang(),
+    texts: getLang() === 'en' ? EN : {},
   };
 });
 
@@ -419,13 +434,14 @@ ipcMain.handle('start:connect', async (e, address) => {
     const { host, port } = typeof address === 'object' && address ? { host: String(address.host), port: Number(address.port) || DEFAULT_PORT } : parseAddress(address);
     const info = await probe(host, port);
     settings.upsertDeck({ id: info.id, name: info.name, host, port });
+    useLanguage(info.language);
     settings.setCurrent(info.id);
     startAgent();
     await showEditor();
     return { ok: true };
   } catch (err) {
     const msg = err?.name === 'TimeoutError' || /fetch failed|ECONNREFUSED|ENOTFOUND|EHOSTUNREACH/.test(String(err?.message) + String(err?.cause?.code))
-      ? 'Deck nicht erreichbar. Läuft der Pi und ist er im selben Netzwerk?'
+      ? t('Deck nicht erreichbar. Läuft der Pi und ist er im selben Netzwerk?')
       : String(err?.message || err);
     return { ok: false, error: msg };
   }
@@ -475,6 +491,7 @@ app.whenReady().then(() => {
   app.setAppUserModelId(APP_ID);
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'clipboard-sanitized-write'));
   const s = settings.load();
+  setLang(s.language || (app.getLocale().startsWith('de') ? 'de' : 'en'));
   if (s.firstRun) {
     settings.set({ firstRun: false });
     setAutostart(true);

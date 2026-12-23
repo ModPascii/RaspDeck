@@ -15,7 +15,7 @@ for b in chromium chromium-browser; do
   if command -v "$b" >/dev/null 2>&1; then BROWSER=$(command -v "$b"); break; fi
 done
 if [ -z "$BROWSER" ]; then
-  echo "raspdeck-kiosk: Chromium ist nicht installiert" >&2
+  echo "raspdeck-kiosk: Chromium is not installed" >&2
   exit 1
 fi
 

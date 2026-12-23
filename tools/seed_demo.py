@@ -6,6 +6,8 @@ Run it on the Pi itself (localhost is trusted) or pass --token.
 """
 import argparse
 import json
+import pathlib
+import sys
 import urllib.request
 
 
@@ -67,12 +69,18 @@ def main():
     ap.add_argument("url", nargs="?", default="http://localhost:8080")
     ap.add_argument("--token")
     ap.add_argument("--theme", default="midnight")
+    ap.add_argument("--lang", choices=["de", "en"], default="de")
     a = ap.parse_args()
     profiles = [{"id": "default", "name": "Zuhause", "theme": a.theme,
                  "grid": {"cols": 5, "rows": 3, "gap": 12, "padding": 14},
                  "pages": [{"id": "home", "name": "Smart Home", "buttons": HOME},
                            {"id": "pc", "name": "PC & Medien", "buttons": PC}]}]
-    body = json.dumps({"profiles": profiles, "deck": {"name": "Wohnzimmer-Deck", "activeProfile": "default"}}).encode()
+    config = {"profiles": profiles, "deck": {"name": "Wohnzimmer-Deck", "activeProfile": "default", "language": a.lang}}
+    if a.lang == "en":
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "server" / "tests"))
+        from mocks import english
+        config = english(config)
+    body = json.dumps(config).encode()
     req = urllib.request.Request(a.url.rstrip("/") + "/api/config", data=body, method="PATCH",
                                  headers={"Content-Type": "application/json",
                                           **({"Authorization": f"Bearer {a.token}"} if a.token else {})})

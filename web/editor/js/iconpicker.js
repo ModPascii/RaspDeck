@@ -1,5 +1,6 @@
 // Icon picker: Material Design Icons, emoji, uploaded images and short text.
 import { html, useState, useEffect, useMemo, useMdi, Icon } from '../../shared/js/core.js';
+import { t } from '../../shared/js/i18n.js';
 import { Modal, Tabs, TextInput, Button, Segmented, I } from './ui.js';
 import { api, toast } from './store.js';
 
@@ -39,12 +40,12 @@ export function IconPreview({ icon, color }) {
 export function IconPicker({ icon, onChange, onClose }) {
   const [tab, setTab] = useState(icon?.type === 'emoji' ? 'emoji' : icon?.type === 'image' ? 'image'
     : icon?.type === 'text' ? 'text' : 'mdi');
-  return html`<${Modal} title="Symbol wählen" onClose=${onClose} wide
-    footer=${html`<${Button} kind="ghost" icon="delete-outline" onClick=${() => { onChange(null); onClose(); }}>Kein Symbol<//>`}>
+  return html`<${Modal} title=${t('Symbol wählen')} onClose=${onClose} wide
+    footer=${html`<${Button} kind="ghost" icon="delete-outline" onClick=${() => { onChange(null); onClose(); }}>${t('Kein Symbol')}<//>`}>
     <${Tabs} value=${tab} onChange=${setTab} tabs=${[
       { value: 'mdi', label: 'Icons', icon: 'shape-outline' },
       { value: 'emoji', label: 'Emoji', icon: 'emoticon-outline' },
-      { value: 'image', label: 'Bild', icon: 'image-outline' },
+      { value: 'image', label: t('Bild'), icon: 'image-outline' },
       { value: 'text', label: 'Text', icon: 'format-text' },
     ]} />
     <div class="picker-body">
@@ -74,12 +75,12 @@ function MdiTab({ icon, onPick }) {
   }, [q, names]);
   return html`<div>
     <div class="picker-search">${I('magnify')}<${TextInput} autoFocus value=${q} onInput=${setQ}
-      placeholder=${`${names.length || '7000'} Icons durchsuchen (englisch, z. B. light, volume, play) …`} /></div>
+      placeholder=${t('{n} Icons durchsuchen (englisch, z. B. light, volume, play) …', { n: names.length || 7000 })} /></div>
     <div class="picker-grid">
       ${results.map((n) => html`<button type="button" title=${n} class=${icon?.type === 'mdi' && icon.value === n ? 'is-on' : ''}
         onClick=${() => onPick(n)}><svg viewBox="0 0 24 24"><path d=${icons[n]} /></svg></button>`)}
     </div>
-    ${q && !results.length && html`<p class="muted center">Kein Icon gefunden.</p>`}
+    ${q && !results.length && html`<p class="muted center">${t('Kein Icon gefunden.')}</p>`}
   </div>`;
 }
 
@@ -87,12 +88,12 @@ function EmojiTab({ onPick }) {
   const [custom, setCustom] = useState('');
   return html`<div class="emoji-tab">
     ${Object.entries(EMOJI).map(([cat, list]) => html`<div class="emoji-cat">
-      <h4>${cat}</h4>
+      <h4>${t(cat)}</h4>
       <div class="emoji-grid">${list.split(' ').map((e) => html`<button type="button" onClick=${() => onPick(e)}>${e}</button>`)}</div>
     </div>`)}
     <div class="row gap">
-      <${TextInput} value=${custom} onInput=${setCustom} placeholder="Eigenes Emoji einfügen (Win + .)" />
-      <${Button} disabled=${!custom.trim()} onClick=${() => onPick(custom.trim())}>Übernehmen<//>
+      <${TextInput} value=${custom} onInput=${setCustom} placeholder=${t('Eigenes Emoji einfügen (Win + .)')} />
+      <${Button} disabled=${!custom.trim()} onClick=${() => onPick(custom.trim())}>${t('Übernehmen')}<//>
     </div>
   </div>`;
 }
@@ -113,7 +114,7 @@ function ImageTab({ icon, onPick }) {
       await load();
       onPick(res.url, fit);
     } catch (e) {
-      toast(`Upload fehlgeschlagen: ${e.message}`, 'error');
+      toast(t('Upload fehlgeschlagen: {error}', { error: e.message }), 'error');
     } finally {
       setBusy(false);
     }
@@ -124,31 +125,31 @@ function ImageTab({ icon, onPick }) {
   };
   return html`<div class="image-tab">
     <div class="row gap wrap">
-      <label class=${`ui-btn ui-btn-primary${busy ? ' is-busy' : ''}`}>${I('upload')}<span>Bild hochladen</span>
+      <label class=${`ui-btn ui-btn-primary${busy ? ' is-busy' : ''}`}>${I('upload')}<span>${t('Bild hochladen')}</span>
         <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden
           onChange=${(e) => upload(e.currentTarget.files[0])} /></label>
-      <span class="muted">PNG, JPG, GIF, WEBP oder SVG – max. 5 MB. Tipp: Bilder auch per Drag & Drop auf einen Knopf ziehen.</span>
+      <span class="muted">${t('PNG, JPG, GIF, WEBP oder SVG – max. 5 MB. Tipp: Bilder auch per Drag & Drop auf einen Knopf ziehen.')}</span>
       <div class="spacer"></div>
       <${Segmented} value=${fit} onChange=${setFit} options=${[
-        { value: 'contain', label: 'Als Symbol' }, { value: 'cover', label: 'Ganzer Knopf' }]} />
+        { value: 'contain', label: t('Als Symbol') }, { value: 'cover', label: t('Ganzer Knopf') }]} />
     </div>
     <div class="image-grid">
       ${(files || []).map((f) => html`<div class=${`image-item${icon?.value === f.url ? ' is-on' : ''}`}>
         <button type="button" onClick=${() => onPick(f.url, fit)}><img src=${f.url} alt="" /></button>
-        <button type="button" class="image-del" title="Löschen" onClick=${() => remove(f.name)}>${I('delete-outline')}</button>
+        <button type="button" class="image-del" title=${t('Löschen')} onClick=${() => remove(f.name)}>${I('delete-outline')}</button>
       </div>`)}
     </div>
-    ${files && !files.length && html`<p class="muted center">Noch keine Bilder hochgeladen.</p>`}
+    ${files && !files.length && html`<p class="muted center">${t('Noch keine Bilder hochgeladen.')}</p>`}
   </div>`;
 }
 
 function TextTab({ icon, onPick }) {
   const [v, setV] = useState(icon?.type === 'text' ? icon.value : '');
   return html`<div class="text-tab">
-    <p class="muted">Kurzer Text statt Symbol, z. B. „F1“, „OBS“ oder „42“ (max. 6 Zeichen).</p>
+    <p class="muted">${t('Kurzer Text statt Symbol, z. B. „F1“, „OBS“ oder „42“ (max. 6 Zeichen).')}</p>
     <div class="row gap">
       <${TextInput} autoFocus value=${v} onInput=${(x) => setV(x.slice(0, 6))} placeholder="Text" />
-      <${Button} kind="primary" disabled=${!v.trim()} onClick=${() => onPick(v.trim())}>Übernehmen<//>
+      <${Button} kind="primary" disabled=${!v.trim()} onClick=${() => onPick(v.trim())}>${t('Übernehmen')}<//>
     </div>
   </div>`;
 }

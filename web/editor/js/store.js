@@ -1,6 +1,6 @@
 // Editor state: connection, config (with debounced saving + undo), selection.
 import { useEffect, useReducer, clone } from '../../shared/js/core.js';
-import { setLang } from '../../shared/js/i18n.js';
+import { setLang, t } from '../../shared/js/i18n.js';
 
 const desk = window.raspdeckDesktop || null;
 export const isDesktop = !!desk;
@@ -53,9 +53,9 @@ export async function loadToken(deckId) {
   if (!token) token = localStorage.getItem(tokenKey(deckId)) || localStorage.getItem(tokenKey());
   return token;
 }
-export function saveToken(deckId, t) {
-  token = t;
-  localStorage.setItem(tokenKey(deckId), t);
+export function saveToken(deckId, value) {
+  token = value;
+  localStorage.setItem(tokenKey(deckId), value);
 }
 export function clearToken(deckId) {
   token = null;
@@ -75,12 +75,12 @@ export async function api(method, path, body, { raw = false } = {}) {
   const res = await fetch(path, { method, headers, body: payload });
   if (res.status === 401) {
     set({ auth: 'needed' });
-    throw new Error('Nicht gekoppelt');
+    throw new Error(t('Nicht gekoppelt'));
   }
   if (raw) return res;
   let data = null;
   try { data = await res.json(); } catch { /* empty */ }
-  if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(data?.error || `HTTP ${res.status}`), { status: res.status });
   return data;
 }
 
@@ -240,7 +240,7 @@ async function flush() {
     saving = false;
     for (const k of Object.keys(patch)) dirty.add(k);
     set({ saving: 'error' });
-    toast(`Speichern fehlgeschlagen: ${e.message}`, 'error');
+    toast(t('Speichern fehlgeschlagen: {error}', { error: e.message }), 'error');
     saveTimer = setTimeout(flush, 3000);
   }
 }

@@ -1,5 +1,6 @@
 // Inspector parts for widgets (slider, media, weather, timer, …), two-state buttons and confirmation.
 import { html } from '../../shared/js/core.js';
+import { t, tx, isText } from '../../shared/js/i18n.js';
 import { S, set } from './store.js';
 import { Field, Segmented, Toggle, NumberInput, Combo, I } from './ui.js';
 import { EntityCombo, useHue, ActionEditor } from './actions.js';
@@ -48,13 +49,22 @@ export function widgetDefaults(type, b) {
   return { type };
 }
 
-export function defaultLabel(type, widget) {
+/** Default label as { text } (to translate) or { name } (chosen by the user). */
+function labelSource(type, widget) {
   if (type === 'slider') {
-    if (widget.source === 'pc') return widget.target === 'mic' ? 'Mikrofon' : 'Lautstärke';
-    if (widget.source === 'deck') return 'Display';
-    return widget.target?.name || '';
+    if (widget.source === 'pc') return { text: widget.target === 'mic' ? 'Mikrofon' : 'Lautstärke' };
+    if (widget.source === 'deck') return { text: 'Display' };
+    return { name: widget.target?.name || '' };
   }
-  return { timer: 'Timer', calendar: 'Termine' }[type] ?? '';
+  return { text: { timer: 'Timer', calendar: 'Termine' }[type] ?? '' };
+}
+export function defaultLabel(type, widget) {
+  const { text, name } = labelSource(type, widget);
+  return name ?? t(text);
+}
+export function isDefaultLabel(label, type, widget) {
+  const { text, name } = labelSource(type, widget);
+  return text === undefined ? label === name : isText(label, text);
 }
 
 function goTo(view) {
@@ -68,14 +78,12 @@ export function WidgetSettings({ b, up }) {
   switch (w.type) {
     case 'slider': return html`<${SliderSettings} b=${b} w=${w} patchW=${patchW} up=${up} />`;
     case 'timer': return html`<${TimerSettings} w=${w} patchW=${patchW} />`;
-    case 'media': return html`<p class="hint">Zeigt Titel, Interpret und Cover der Wiedergabe am PC (Spotify, Browser, Musik-App …).
-      Tippen löst die Aktion unten aus – voreingestellt: Play/Pause.</p>
+    case 'media': return html`<p class="hint">${t('Zeigt Titel, Interpret und Cover der Wiedergabe am PC (Spotify, Browser, Musik-App …). Tippen löst die Aktion unten aus – voreingestellt: Play/Pause.')}</p>
       ${!(S.runtime?.agents || []).length && html`<${PcHint} />`}`;
-    case 'pcload': return html`<p class="hint">Zeigt CPU-, Arbeitsspeicher- und Grafikkarten-Auslastung des PCs live an.</p>
+    case 'pcload': return html`<p class="hint">${t('Zeigt CPU-, Arbeitsspeicher- und Grafikkarten-Auslastung des PCs live an.')}</p>
       ${!(S.runtime?.agents || []).length && html`<${PcHint} />`}`;
     case 'display': return html`<${DisplayNotice} />
-      <p class="hint">Zeigt den zusätzlichen Windows-Bildschirm live in diesem Feld, daneben bleiben deine Knöpfe. Ziehe das Feld an der Ecke
-        so groß, wie du möchtest: Der Bildschirm nimmt die passende Form an. Antippen startet ihn, danach klickst du damit direkt am PC.</p>
+      <p class="hint">${t('Zeigt den zusätzlichen Windows-Bildschirm live in diesem Feld, daneben bleiben deine Knöpfe. Ziehe das Feld an der Ecke so groß, wie du möchtest: Der Bildschirm nimmt die passende Form an. Antippen startet ihn, danach klickst du damit direkt am PC.')}</p>
       <${DisplayFields} value=${w} onChange=${patchW} />`;
     case 'weather': return html`<${WeatherHint} />`;
     case 'calendar': return html`<${CalendarHint} />`;
@@ -85,27 +93,27 @@ export function WidgetSettings({ b, up }) {
 
 function PcHint() {
   return html`<div class="notice notice-soft">${I('monitor-off')}
-    <div>Gerade ist kein PC verbunden. Die Werte kommen von der RaspDeck-Desktop-App.</div></div>`;
+    <div>${t('Gerade ist kein PC verbunden. Die Werte kommen von der RaspDeck-Desktop-App.')}</div></div>`;
 }
 
 function WeatherHint() {
   const loc = S.config.deck.weather;
   const err = S.runtime?.weather?.error;
   return html`<div class=${`notice ${loc && !err ? 'notice-ok' : 'notice-soft'}`}>${I(loc ? 'map-marker-outline' : 'map-marker-question-outline')}
-    <div>${loc ? html`Ort: <strong>${loc.name}</strong>${loc.admin ? `, ${loc.admin}` : ''}` : 'Noch kein Ort gewählt.'}
+    <div>${loc ? html`${t('Ort')}: <strong>${loc.name}</strong>${loc.admin ? `, ${loc.admin}` : ''}` : t('Noch kein Ort gewählt.')}
       ${err && html`<div class="text-bad">${err}</div>`}
-      <div><a href="#" onClick=${goTo('integrations')}>${loc ? 'Ort ändern' : 'Ort festlegen'}</a> unter Integrationen → Wetter.
-        Daten: Open-Meteo, ohne Konto.</div></div></div>
-    <p class="hint">Breit (2×1) zeigt die nächsten Tage, quadratisch nur das aktuelle Wetter.</p>`;
+      <div>${tx('{link} unter Integrationen → Wetter. Daten: Open-Meteo, ohne Konto.', {
+    link: html`<a href="#" onClick=${goTo('integrations')}>${loc ? t('Ort ändern') : t('Ort festlegen')}</a>` })}</div></div></div>
+    <p class="hint">${t('Breit (2×1) zeigt die nächsten Tage, quadratisch nur das aktuelle Wetter.')}</p>`;
 }
 
 function CalendarHint() {
   const feeds = S.config.integrations?.calendar?.feeds || [];
   return html`<div class=${`notice ${feeds.length ? 'notice-ok' : 'notice-soft'}`}>${I('calendar-sync')}
-    <div>${feeds.length ? `${feeds.length} Kalender verbunden: ${feeds.map((f) => f.name).join(', ')}` : 'Noch kein Kalender verbunden.'}
-      <div><a href="#" onClick=${goTo('integrations')}>${feeds.length ? 'Kalender verwalten' : 'Kalender hinzufügen'}</a> unter Integrationen
-        (Google, Outlook, iCloud, Nextcloud – über die iCal-Adresse).</div></div></div>
-    <p class="hint">Die Beschriftung erscheint als Überschrift. Je größer das Feld, desto mehr Termine passen hinein.</p>`;
+    <div>${feeds.length ? t('{n} Kalender verbunden: {names}', { n: feeds.length, names: feeds.map((f) => f.name).join(', ') }) : t('Noch kein Kalender verbunden.')}
+      <div>${tx('{link} unter Integrationen (Google, Outlook, iCloud, Nextcloud – über die iCal-Adresse).', {
+    link: html`<a href="#" onClick=${goTo('integrations')}>${feeds.length ? t('Kalender verwalten') : t('Kalender hinzufügen')}</a>` })}</div></div></div>
+    <p class="hint">${t('Die Beschriftung erscheint als Überschrift. Je größer das Feld, desto mehr Termine passen hinein.')}</p>`;
 }
 
 function SliderSettings({ b, w, patchW, up }) {
@@ -114,49 +122,49 @@ function SliderSettings({ b, w, patchW, up }) {
     const old = x.widget || {};
     x.widget = { type: 'slider', orientation: old.orientation, source: v, ...(v === 'pc' ? { target: 'speaker' } : {}) };
     if (!old.orientation) delete x.widget.orientation;
-    const before = defaultLabel('slider', old);
-    if (!x.label || x.label === before || x.label === 'Knopf') x.label = defaultLabel('slider', x.widget);
+    if (!x.label || isDefaultLabel(x.label, 'slider', old) || isText(x.label, 'Knopf')) x.label = defaultLabel('slider', x.widget);
   });
   return html`
-    <${Field} label="Was wird geregelt?"><${Segmented} value=${src} onChange=${setSource} options=${[
-      { value: 'pc', label: 'PC-Ton', icon: 'volume-high' }, { value: 'hue', label: 'Hue', icon: 'lightbulb-group' },
+    <${Field} label=${t('Was wird geregelt?')}><${Segmented} value=${src} onChange=${setSource} options=${[
+      { value: 'pc', label: t('PC-Ton'), icon: 'volume-high' }, { value: 'hue', label: 'Hue', icon: 'lightbulb-group' },
       { value: 'ha', label: 'HA', title: 'Home Assistant', icon: 'home-assistant' }, { value: 'deck', label: 'Display', icon: 'brightness-6' }]} /><//>
-    ${src === 'pc' && html`<${Field} label="Gerät"><${Segmented} value=${w.target || 'speaker'}
+    ${src === 'pc' && html`<${Field} label=${t('Gerät')}><${Segmented} value=${w.target || 'speaker'}
       onChange=${(v) => up((x) => {
-        const before = defaultLabel('slider', x.widget);
+        const wasDefault = isDefaultLabel(x.label, 'slider', x.widget);
         x.widget = { ...x.widget, target: v };
-        if (!x.label || x.label === before) x.label = defaultLabel('slider', x.widget);
+        if (!x.label || wasDefault) x.label = defaultLabel('slider', x.widget);
       })}
-      options=${[{ value: 'speaker', label: 'Lautsprecher', icon: 'volume-high' }, { value: 'mic', label: 'Mikrofon', icon: 'microphone' }]} /><//>
+      options=${[{ value: 'speaker', label: t('Lautsprecher'), icon: 'volume-high' }, { value: 'mic', label: t('Mikrofon'), icon: 'microphone' }]} /><//>
       ${!(S.runtime?.agents || []).length && html`<${PcHint} />`}`}
-    ${src === 'hue' && html`<${HueTargetField} value=${w.target} onChange=${(t) => up((x) => {
-      const before = defaultLabel('slider', x.widget);
-      x.widget = { ...x.widget, target: t };
-      if (!x.label || x.label === before || x.label === 'Knopf') x.label = t.name || '';
+    ${src === 'hue' && html`<${HueTargetField} value=${w.target} onChange=${(target) => up((x) => {
+      const wasDefault = isDefaultLabel(x.label, 'slider', x.widget);
+      x.widget = { ...x.widget, target };
+      if (!x.label || wasDefault || isText(x.label, 'Knopf')) x.label = target.name || '';
     })} />`}
-    ${src === 'ha' && html`<${Field} label="Entität" hint="Lampen (Helligkeit), Rollläden (Position), Mediaplayer (Lautstärke), Ventilatoren, Thermostate und Zahlenwerte.">
+    ${src === 'ha' && html`<${Field} label=${t('Entität')} hint=${t('Lampen (Helligkeit), Rollläden (Position), Mediaplayer (Lautstärke), Ventilatoren, Thermostate und Zahlenwerte.')}>
       <${EntityCombo} value=${w.entity} filter=${(e) => SLIDER_DOMAINS.includes(e.id.split('.')[0])}
         onChange=${(v, it) => up((x) => {
           x.widget = { ...x.widget, entity: v };
-          if (!x.label || x.label === 'Knopf') x.label = it.label;
+          if (!x.label || isText(x.label, 'Knopf')) x.label = it.label;
         })} /><//>`}
-    ${src === 'deck' && html`<p class="hint">Regelt die Helligkeit dieses Displays.</p>`}
-    <${Field} label="Richtung"><${Segmented} value=${w.orientation || 'auto'} onChange=${(v) => patchW({ orientation: v === 'auto' ? undefined : v })}
-      options=${[{ value: 'auto', label: 'Automatisch' }, { value: 'v', label: 'Senkrecht', icon: 'arrow-up-down' },
-        { value: 'h', label: 'Waagrecht', icon: 'arrow-left-right' }]} /><//>
-    <p class="hint">${`Auf dem Deck mit dem Finger ziehen. Kurzes Antippen ohne Ziehen löst die Aktion unten aus – z. B. Licht an/aus oder stumm schalten.${(b.h || 1) < 2 && (b.w || 1) < 2 ? ' Tipp: Als 1×2 oder 2×1 lässt er sich feiner bedienen.' : ''}`}</p>`;
+    ${src === 'deck' && html`<p class="hint">${t('Regelt die Helligkeit dieses Displays.')}</p>`}
+    <${Field} label=${t('Richtung')}><${Segmented} value=${w.orientation || 'auto'} onChange=${(v) => patchW({ orientation: v === 'auto' ? undefined : v })}
+      options=${[{ value: 'auto', label: t('Automatisch') }, { value: 'v', label: t('Senkrecht'), icon: 'arrow-up-down' },
+        { value: 'h', label: t('Waagrecht'), icon: 'arrow-left-right' }]} /><//>
+    <p class="hint">${t('Auf dem Deck mit dem Finger ziehen. Kurzes Antippen ohne Ziehen löst die Aktion unten aus – z. B. Licht an/aus oder stumm schalten.')}
+      ${(b.h || 1) < 2 && (b.w || 1) < 2 ? ` ${t('Tipp: Als 1×2 oder 2×1 lässt er sich feiner bedienen.')}` : ''}</p>`;
 }
 
-export function HueTargetField({ value, onChange, label = 'Raum, Zone oder Lampe' }) {
+export function HueTargetField({ value, onChange, label = t('Raum, Zone oder Lampe') }) {
   const hue = useHue();
   const items = [
     ...(hue?.groups || []).map((g) => ({ value: `grouped_light:${g.id}`, label: g.name,
-      sub: g.kind === 'zone' ? 'Zone' : g.kind === 'home' ? 'Alle' : 'Raum' })),
-    ...(hue?.lights || []).map((l) => ({ value: `light:${l.id}`, label: l.name, sub: 'Lampe' })),
+      sub: g.kind === 'zone' ? t('Zone') : g.kind === 'home' ? t('Alle') : t('Raum') })),
+    ...(hue?.lights || []).map((l) => ({ value: `light:${l.id}`, label: l.name, sub: t('Lampe') })),
   ];
   return html`<${Field} label=${label}><${Combo} value=${value ? `${value.type}:${value.id}` : ''}
     onChange=${(v, it) => { const [type, id] = v.split(':'); onChange({ type, id, name: it.label }); }}
-    items=${items} emptyText="Keine Lampen gefunden – ist Hue verbunden?" /><//>`;
+    items=${items} emptyText=${t('Keine Lampen gefunden – ist Hue verbunden?')} /><//>`;
 }
 
 function TimerSettings({ w, patchW }) {
@@ -164,16 +172,18 @@ function TimerSettings({ w, patchW }) {
   const secs = Math.max(1, Number(w.seconds) || 300);
   const setTime = (m, s) => patchW({ seconds: Math.max(1, Math.min(86400, Math.round(m) * 60 + Math.round(s))) }, true);
   return html`
-    <${Field} label="Art"><${Segmented} value=${countdown ? 'countdown' : 'stopwatch'} onChange=${(v) => patchW({ mode: v })}
-      options=${[{ value: 'countdown', label: 'Countdown', icon: 'timer-sand' }, { value: 'stopwatch', label: 'Stoppuhr', icon: 'timer-outline' }]} /><//>
-    ${countdown && html`<${Field} label="Dauer">
+    <${Field} label=${t('Art')}><${Segmented} value=${countdown ? 'countdown' : 'stopwatch'} onChange=${(v) => patchW({ mode: v })}
+      options=${[{ value: 'countdown', label: 'Countdown', icon: 'timer-sand' }, { value: 'stopwatch', label: t('Stoppuhr'), icon: 'timer-outline' }]} /><//>
+    ${countdown && html`<${Field} label=${t('Dauer')}>
       <div class="row gap">
-        <${NumberInput} value=${Math.floor(secs / 60)} min=${0} max=${1440} suffix="Min" onInput=${(v) => setTime(v, secs % 60)} />
-        <${NumberInput} value=${secs % 60} min=${0} max=${59} suffix="Sek" onInput=${(v) => setTime(Math.floor(secs / 60), v)} />
+        <${NumberInput} value=${Math.floor(secs / 60)} min=${0} max=${1440} suffix=${t('Min')} onInput=${(v) => setTime(v, secs % 60)} />
+        <${NumberInput} value=${secs % 60} min=${0} max=${59} suffix=${t('Sek')} onInput=${(v) => setTime(Math.floor(secs / 60), v)} />
       </div><//>
-      <div class="presets presets-text">${[[60, '1 Min'], [180, '3 Min'], [300, '5 Min'], [600, '10 Min'], [900, '15 Min'], [1800, '30 Min'], [3600, '1 Std']]
+      <div class="presets presets-text">${[[60, t('1 Min')], [180, t('3 Min')], [300, t('5 Min')], [600, t('10 Min')], [900, t('15 Min')], [1800, t('30 Min')], [3600, t('1 Std')]]
     .map(([v, l]) => html`<button type="button" class=${secs === v ? 'is-on' : ''} onClick=${() => patchW({ seconds: v })}>${l}</button>`)}</div>`}
-    <p class="hint">${`Tippen startet und pausiert, lang drücken setzt zurück.${countdown ? ' Ist die Zeit um, blinkt der Knopf, das Deck piept und wacht aus dem Bildschirmschoner auf.' : ''} Der Timer läuft direkt auf dem Deck – auch ohne PC.`}</p>`;
+    <p class="hint">${[t('Tippen startet und pausiert, lang drücken setzt zurück.'),
+      countdown && t('Ist die Zeit um, blinkt der Knopf, das Deck piept und wacht aus dem Bildschirmschoner auf.'),
+      t('Der Timer läuft direkt auf dem Deck – auch ohne PC.')].filter(Boolean).join(' ')}</p>`;
 }
 
 // ------------------------------------------------------- two states
@@ -181,20 +191,20 @@ export function ToggleSettings({ b, up, onPickIcon }) {
   const on = b.mode === 'toggle';
   const hasAction2 = !!b.action2 && b.action2.type !== 'none';
   return html`
-    <${Toggle} label="Knopf mit zwei Zuständen" hint="z. B. Mikro an/aus, Aufnahme starten/stoppen" value=${on}
+    <${Toggle} label=${t('Knopf mit zwei Zuständen')} hint=${t('z. B. Mikro an/aus, Aufnahme starten/stoppen')} value=${on}
       onChange=${(v) => up((x) => { if (v) x.mode = 'toggle'; else { delete x.mode; delete x.action2; } })} />
     ${on && html`
-      <p class="hint">Der Zustand kommt von der Status-Quelle (Lampe an, Mikro stumm …). Gibt es keine, merkt sich RaspDeck den Zustand selbst und wechselt bei jedem Tippen.</p>
-      <${Field} label="Beschriftung im Zustand „an“"><input class="ui-input" value=${b.label2 || ''} placeholder=${b.label || 'gleich wie normal'}
+      <p class="hint">${t('Der Zustand kommt von der Status-Quelle (Lampe an, Mikro stumm …). Gibt es keine, merkt sich RaspDeck den Zustand selbst und wechselt bei jedem Tippen.')}</p>
+      <${Field} label=${t('Beschriftung im Zustand „an“')}><input class="ui-input" value=${b.label2 || ''} placeholder=${b.label || t('gleich wie normal')}
         onInput=${(e) => { const v = e.currentTarget.value.slice(0, 48); up((x) => { if (v) x.label2 = v; else delete x.label2; }, true); }} /><//>
-      <${Field} label="Symbol im Zustand „an“">
+      <${Field} label=${t('Symbol im Zustand „an“')}>
         <div class="row gap">
           <button type="button" class="icon-choose" onClick=${onPickIcon}>
             <${IconPreview} icon=${b.icon2?.value ? b.icon2 : b.icon} color=${b.style?.iconColor} />
-            <span>${b.icon2?.value ? 'Ändern …' : 'Gleiches Symbol – ändern …'}</span></button>
-          ${b.icon2?.value && html`<button type="button" class="ui-iconbtn" title="Entfernen" onClick=${() => up((x) => { delete x.icon2; })}>${I('close')}</button>`}
+            <span>${b.icon2?.value ? t('Ändern …') : t('Gleiches Symbol – ändern …')}</span></button>
+          ${b.icon2?.value && html`<button type="button" class="ui-iconbtn" title=${t('Entfernen')} onClick=${() => up((x) => { delete x.icon2; })}>${I('close')}</button>`}
         </div><//>
-      <${Toggle} label="Andere Aktion im Zustand „an“" hint="Sonst wird jedes Mal die normale Aktion ausgeführt."
+      <${Toggle} label=${t('Andere Aktion im Zustand „an“')} hint=${t('Sonst wird jedes Mal die normale Aktion ausgeführt.')}
         value=${hasAction2} onChange=${(v) => up((x) => { if (v) x.action2 = { type: 'pc', op: 'hotkey', keys: [] }; else delete x.action2; })} />
       ${hasAction2 && html`<${ActionEditor} action=${b.action2} onChange=${(a) => up((x) => { x.action2 = a; }, true)} />`}`}`;
 }
@@ -205,11 +215,11 @@ export function ConfirmSettings({ b, up }) {
   const hasPin = !!S.config.deck.hasPin;
   return html`
     <${Segmented} value=${v} onChange=${(c) => up((x) => { if (c === 'none') delete x.confirm; else x.confirm = c; })} options=${[
-      { value: 'none', label: 'Sofort' }, { value: 'ask', label: 'Nachfragen', icon: 'help-circle-outline' },
+      { value: 'none', label: t('Sofort') }, { value: 'ask', label: t('Nachfragen'), icon: 'help-circle-outline' },
       { value: 'pin', label: 'PIN', icon: 'lock-outline' }]} />
-    ${v === 'ask' && html`<p class="hint">Vor dem Ausführen fragt das Deck „Wirklich ausführen?“ – gut gegen versehentliches Antippen.</p>`}
+    ${v === 'ask' && html`<p class="hint">${t('Vor dem Ausführen fragt das Deck „Wirklich ausführen?“ – gut gegen versehentliches Antippen.')}</p>`}
     ${v === 'pin' && (hasPin
-    ? html`<p class="hint">Auf dem Deck muss zuerst die PIN eingegeben werden. Nach 5 Fehlversuchen ist 60 Sekunden Pause.</p>`
-    : html`<div class="notice notice-soft">${I('lock-alert-outline')}<div>Es ist noch keine PIN festgelegt – bis dahin fragt das Deck nur nach.
-        <div><a href="#" onClick=${goTo('device')}>PIN festlegen</a> unter Gerät.</div></div></div>`)}`;
+    ? html`<p class="hint">${t('Auf dem Deck muss zuerst die PIN eingegeben werden. Nach 5 Fehlversuchen ist 60 Sekunden Pause.')}</p>`
+    : html`<div class="notice notice-soft">${I('lock-alert-outline')}<div>${t('Es ist noch keine PIN festgelegt – bis dahin fragt das Deck nur nach.')}
+        <div>${tx('{link} unter Gerät.', { link: html`<a href="#" onClick=${goTo('device')}>${t('PIN festlegen')}</a>` })}</div></div></div>`)}`;
 }

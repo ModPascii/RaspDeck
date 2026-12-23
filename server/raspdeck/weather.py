@@ -8,6 +8,8 @@ from typing import Any
 
 import aiohttp
 
+from .i18n import get_lang, t
+
 log = logging.getLogger(__name__)
 
 GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
@@ -171,22 +173,22 @@ class Weather:
         async with self._session_factory().get(FORECAST_URL, params=params,
                                                timeout=aiohttp.ClientTimeout(total=15)) as resp:
             if resp.status != 200:
-                raise RuntimeError(f"Open-Meteo antwortet mit HTTP {resp.status}")
+                raise RuntimeError(t("Open-Meteo antwortet mit HTTP {status}", status=resp.status))
             data = await resp.json(content_type=None)
         self.error = None
-        lang = self.store.data["deck"].get("language", "de")
+        lang = get_lang()
         self.hub.set_state("weather", build_state(data, str(loc.get("name") or ""), lang))
 
     async def search(self, query: str) -> list[dict]:
         query = query.strip()
         if len(query) < 2:
             return []
-        lang = self.store.data["deck"].get("language", "de")
+        lang = get_lang()
         params = {"name": query[:80], "count": 8, "language": lang, "format": "json"}
         async with self._session_factory().get(GEOCODE_URL, params=params,
                                                timeout=aiohttp.ClientTimeout(total=10)) as resp:
             if resp.status != 200:
-                raise RuntimeError(f"Ortssuche antwortet mit HTTP {resp.status}")
+                raise RuntimeError(t("Ortssuche antwortet mit HTTP {status}", status=resp.status))
             data = await resp.json(content_type=None)
         out = []
         for r in data.get("results") or []:

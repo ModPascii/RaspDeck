@@ -7,6 +7,8 @@ import logging
 import secrets
 from dataclasses import dataclass, field
 
+from .i18n import t
+
 log = logging.getLogger(__name__)
 
 START_TIMEOUT = 30.0
@@ -39,10 +41,10 @@ class DisplayRelay:
         """The PC to use. Raises RuntimeError with a readable reason if there is none."""
         agents = self.hub.agents(device)
         if not agents:
-            raise RuntimeError("Kein PC verbunden – läuft die RaspDeck-App?")
+            raise RuntimeError(t("Kein PC verbunden – läuft die RaspDeck-App?"))
         capable = sorted((a for a in agents if self._capable(a)), key=lambda a: a.id)
         if not capable:
-            raise RuntimeError("Für den zweiten Bildschirm bitte die RaspDeck-App am PC aktualisieren")
+            raise RuntimeError(t("Für den zweiten Bildschirm bitte die RaspDeck-App am PC aktualisieren"))
         return next((a for a in capable if a.info.get("display") == "ready"), capable[0])
 
     def _deck_for_action(self):
@@ -50,16 +52,16 @@ class DisplayRelay:
         decks = [c for c in self.hub.clients if c.role == "deck" and not c.ws.closed]
         return max(decks, key=lambda c: (c.device is None, c.id), default=None)
 
-    def _publish(self):
+    def publish(self):
         s = self.session
-        self.hub.set_state("pc:display", {"on": True, "live": s.live, "text": "Aktiv"} if s else None)
+        self.hub.set_state("pc:display", {"on": True, "live": s.live, "text": t("Aktiv")} if s else None)
 
     def _clear(self):
         self.session = None
         if self._grace:
             self._grace.cancel()
             self._grace = None
-        self._publish()
+        self.publish()
 
     async def _to_deck(self, s: Session, msg: dict):
         if s.deck is not None:
@@ -74,7 +76,7 @@ class DisplayRelay:
         self.agent_for(action.get("device"))
         deck = self._deck_for_action()
         if deck is None:
-            raise RuntimeError("Kein Deck verbunden")
+            raise RuntimeError(t("Kein Deck verbunden"))
         # The deck knows the size of the picture (full screen or a field), so it starts the session.
         await self.hub.send(deck, {"type": "display", "op": "show", "device": action.get("device") or "any",
                                    "space": action.get("space") if action.get("space") in SPACES else "normal"})
@@ -96,14 +98,14 @@ class DisplayRelay:
         s = Session(secrets.token_hex(6), agent, deck)
         self._clear()
         self.session = s
-        self._publish()
+        self.publish()
         try:
             res = await self.hub.request_agent(agent, {
                 "type": "display", "op": "start", "session": s.id, "aspect": round(aspect, 4),
                 "space": msg.get("space") if msg.get("space") in SPACES else "normal"}, timeout=START_TIMEOUT)
         except (RuntimeError, asyncio.TimeoutError) as exc:
             if self.session is s:
-                text = str(exc) or "Der PC antwortet nicht"
+                text = str(exc) or t("Der PC antwortet nicht")
                 self._clear()
                 await self.hub.send(agent, {"type": "display", "op": "stop", "session": s.id})
                 await self._to_deck(s, {"op": "error", "error": text})
@@ -112,7 +114,7 @@ class DisplayRelay:
             return
         s.live = True
         s.info = {k: res.get(k) for k in ("width", "height")} if isinstance(res, dict) else {}
-        self._publish()
+        self.publish()
         await self._to_deck(s, {"op": "open", **s.info})
 
     async def stop(self, error: str | None = None):
@@ -142,7 +144,7 @@ class DisplayRelay:
             return
         if client is s.agent:
             self._clear()
-            asyncio.ensure_future(self._to_deck(s, {"op": "closed", "error": "Verbindung zum PC getrennt"}))
+            asyncio.ensure_future(self._to_deck(s, {"op": "closed", "error": t("Verbindung zum PC getrennt")}))
         elif client is s.deck:
             s.deck = None
             self._grace = asyncio.get_running_loop().call_later(
