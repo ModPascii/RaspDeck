@@ -22,6 +22,7 @@ from .homeassistant import HomeAssistantClient
 from .hub import Client, Hub
 from .hue import HueClient
 from .ical import Calendars
+from .obs import ObsStates
 from .pc import PcStates
 from .store import ConfigStore
 from .updater import Updater
@@ -118,6 +119,7 @@ class RaspDeck:
         self.sliders = Throttle()
         self.sliders.on_error = self._slider_error
         self.pc = PcStates(self.store, self.hub, self.runtime_changed)
+        self.obs = ObsStates(self.store, self.hub, self.runtime_changed)
         self.display = DisplayRelay(self.hub, self.runtime_changed)
         self.weather = Weather(self.store, self.hub, self.session, on_status=self.runtime_changed)
         self.weather.enabled = enable_network
@@ -148,6 +150,7 @@ class RaspDeck:
             "decksOnline": sum(1 for c in self.hub.clients if c.role == "deck"),
             "pairing": bool(self.pairing.active()),
             "pc": self.pc.summary(),
+            "obs": self.obs.summary(),
             "calendar": self.calendars.summary(),
             "weather": {"error": self.weather.error},
         }
@@ -693,6 +696,7 @@ async def ws_handler(request):
             rd.runtime_changed()
         elif role == "agent":
             rd.pc.agent_gone(client)
+            rd.obs.agent_gone(client)
     return ws
 
 
@@ -742,6 +746,8 @@ async def _ws_message(rd: RaspDeck, client: Client, data: dict):
         rd.hub.resolve(str(data.get("id")), bool(data.get("ok")), data.get("result"), data.get("error"))
     elif mtype == "pcstate" and client.role == "agent":
         rd.pc.update(client, data)
+    elif mtype == "obs" and client.role == "agent":
+        rd.obs.update(client, data)
     elif mtype == "focus" and client.role == "agent":
         await rd.pc.on_focus(client, data)
 

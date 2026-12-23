@@ -1,5 +1,6 @@
 // Action editor: everything a button can do.
 import { html, useState, useEffect, clone } from '../../shared/js/core.js';
+import { t } from '../../shared/js/i18n.js';
 import {
   Field, Select, TextInput, TextArea, NumberInput, Slider, ColorField, Toggle, Button, Combo, I, IconButton, Segmented,
 } from './ui.js';
@@ -42,6 +43,7 @@ export const ACTION_TYPES = [
   { value: 'hue', label: 'Philips Hue', icon: 'lightbulb-group' },
   { value: 'ha', label: 'Home Assistant', icon: 'home-assistant' },
   { value: 'pc', label: 'PC (Desktop-App)', icon: 'monitor' },
+  { value: 'obs', label: 'OBS Studio', icon: 'video-outline' },
   { value: 'http', label: 'Webhook / HTTP', icon: 'webhook' },
   { value: 'multi', label: 'Multi-Aktion', icon: 'playlist-play' },
   { value: 'deck', label: 'Deck', icon: 'tablet' },
@@ -54,6 +56,7 @@ const DEFAULTS = {
   hue: { op: 'toggle' },
   ha: { op: 'toggle' },
   pc: { op: 'hotkey', keys: [] },
+  obs: { op: 'scene' },
   http: { method: 'POST', url: '' },
   multi: { steps: [] },
   deck: { op: 'brightness_up' },
@@ -74,6 +77,8 @@ export function describeAction(a) {
     else if (a.op === 'mute') detail = `${a.target === 'mic' ? 'Mikrofon' : 'Lautsprecher'} ${label(MUTE_MODES, a.mode || 'toggle')}`;
     else if (a.op === 'display') detail = `Zweiter Bildschirm ${a.mode === 'stop' ? 'beenden' : 'zeigen'}`;
     else detail = label(PC_OPS, a.op) || '';
+  } else if (a.type === 'obs') {
+    detail = [label(OBS_OPS, a.op), a.op === 'scene' ? (a.index ? `Position ${a.index}` : a.scene) : ['start', 'stop'].includes(a.mode) ? label(OBS_MODES, a.mode) : null].filter(Boolean).join(' · ');
   } else if (a.type === 'page') detail = { __back: 'Zurück', __home: 'Erste Seite', __next: 'Nächste Seite', __prev: 'Vorherige Seite' }[a.page] || '';
   else if (a.type === 'multi') detail = `${(a.steps || []).length} Schritte`;
   return detail ? `${base}: ${detail}` : base;
@@ -95,6 +100,7 @@ export function ActionEditor({ action, onChange, depth = 0 }) {
     ${a.type === 'hue' && html`<${HueAction} a=${a} patch=${patch} />`}
     ${a.type === 'ha' && html`<${HaAction} a=${a} patch=${patch} />`}
     ${a.type === 'pc' && html`<${PcAction} a=${a} patch=${patch} />`}
+    ${a.type === 'obs' && html`<${ObsAction} a=${a} patch=${patch} />`}
     ${a.type === 'http' && html`<${HttpAction} a=${a} patch=${patch} />`}
     ${a.type === 'multi' && html`<${MultiAction} a=${a} patch=${patch} depth=${depth} />`}
     ${a.type === 'deck' && html`<${DeckAction} a=${a} patch=${patch} />`}
@@ -351,6 +357,39 @@ function HotkeyInput({ keys, onChange }) {
   </div>`;
 }
 
+// ------------------------------------------------------------------ OBS
+const OBS_OPS = [
+  { value: 'scene', label: 'Szene wechseln' }, { value: 'record', label: 'Aufnahme' },
+  { value: 'pause', label: 'Aufnahme pausieren / fortsetzen' }, { value: 'stream', label: 'Stream' },
+];
+const OBS_MODES = [
+  { value: 'toggle', label: 'Umschalten' }, { value: 'start', label: 'Starten' }, { value: 'stop', label: 'Stoppen' },
+];
+
+const tr = (options) => options.map((o) => ({ ...o, label: t(o.label) }));
+
+function ObsAction({ a, patch }) {
+  const obs = S.runtime?.obs || {};
+  const byIndex = !!a.index;
+  return html`
+    ${obs.status !== 'connected' && html`<${NotConnected} what="OBS" status=${obs.status ? 'error' : undefined} />`}
+    <${Field} label=${t('Aktion')}><${Select} value=${a.op} onChange=${(v) => patch({ op: v })} options=${tr(OBS_OPS)} /><//>
+    ${a.op === 'scene' && html`
+      <${Field} label=${t('Szene wählen nach')}><${Segmented} value=${byIndex ? 'index' : 'name'}
+        onChange=${(v) => patch(v === 'index' ? { index: 1, scene: undefined } : { index: undefined })}
+        options=${tr([{ value: 'name', label: 'Name' }, { value: 'index', label: 'Position' }])} /><//>
+      ${byIndex ? html`<${Field} label=${t('Position in der Szenenliste')} hint=${obs.scenes?.[a.index - 1] ? `${t('Zurzeit:')} ${obs.scenes[a.index - 1]}` : t('Von oben gezählt.')}>
+          <${NumberInput} value=${a.index} min=${1} max=${200} onInput=${(v) => patch({ index: Math.max(1, v || 1) })} /><//>`
+    : html`<${Field} label=${t('Szene')}><${TextInput} value=${a.scene} onInput=${(v) => patch({ scene: v })} list="obs-scenes" placeholder=${t('Name wie in OBS')} />
+          <datalist id="obs-scenes">${(obs.scenes || []).map((s) => html`<option value=${s} />`)}</datalist><//>`}
+      <p class="hint">${t('Der Knopf leuchtet, solange die Szene aktiv ist.')}</p>`}
+    ${(a.op === 'record' || a.op === 'stream') && html`<${Field} label=${t('Funktion')}>
+      <${Segmented} value=${a.mode || 'toggle'} onChange=${(v) => patch({ mode: v })} options=${tr(OBS_MODES)} /><//>
+      <p class="hint">${a.op === 'record' ? t('Läuft die Aufnahme, wird der Knopf rot und zeigt die Laufzeit.')
+    : t('Läuft der Stream, wird der Knopf rot und zeigt die Laufzeit.')}</p>`}
+  `;
+}
+
 // ---------------------------------------------------------------- http
 function HttpAction({ a, patch }) {
   return html`
@@ -362,7 +401,7 @@ function HttpAction({ a, patch }) {
     <${Field} label="Header (JSON, optional)"><${TextArea} rows=${2} value=${typeof a.headers === 'string' ? a.headers : a.headers ? JSON.stringify(a.headers) : ''}
       onInput=${(v) => patch({ headers: v })} placeholder='{"Authorization": "Bearer …"}' /><//>
     ${a.method !== 'GET' && html`<${Field} label="Body (optional)"><${TextArea} rows=${3} value=${a.body} onInput=${(v) => patch({ body: v })} /><//>`}
-    <p class="hint">Wird vom Raspberry Pi aus gesendet – ideal für Node-RED, IFTTT, OBS-Websocket-Proxys u. v. m.</p>`;
+    <p class="hint">Wird vom Raspberry Pi aus gesendet – ideal für Node-RED, IFTTT u. v. m.</p>`;
 }
 
 // --------------------------------------------------------------- multi

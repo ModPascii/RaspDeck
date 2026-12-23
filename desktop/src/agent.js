@@ -5,9 +5,9 @@ const os = require('os');
 const WebSocket = require('ws');
 
 class Agent extends EventEmitter {
-  constructor({ host, port, token, version, execute, monitor, display }) {
+  constructor({ host, port, token, version, execute, monitor, display, obs }) {
     super();
-    Object.assign(this, { host, port, token, version, execute, monitor, display });
+    Object.assign(this, { host, port, token, version, execute, monitor, display, obs });
     this.lastState = null;
     this.lastCover = undefined;
     this.cover = undefined;
@@ -26,6 +26,10 @@ class Agent extends EventEmitter {
       this.onEnded = (m) => this.sendJson({ type: 'display', op: 'ended', ...m });
       display.on('signal', this.onSignal);
       display.on('ended', this.onEnded);
+    }
+    if (obs) {
+      this.onObs = (report) => this.sendJson({ type: 'obs', ...report });
+      obs.on('report', this.onObs);
     }
     this.status = 'offline';
     this.ws = null;
@@ -111,6 +115,10 @@ class Agent extends EventEmitter {
       this.monitor.off('state', this.onState);
       this.monitor.off('focus', this.onFocus);
     }
+    if (this.obs) {
+      this.obs.stop();
+      this.obs.off('report', this.onObs);
+    }
     if (this.ws) {
       this.ws.removeAllListeners();
       try { this.ws.terminate(); } catch { /* ignore */ }
@@ -130,11 +138,15 @@ class Agent extends EventEmitter {
       this.failures = 0;
       this.setStatus('connected');
       ws.send(JSON.stringify({ type: 'hello', name: os.hostname(), platform: process.platform, version: this.version,
-        features: ['pcstate', 'focus', ...(this.display ? ['display'] : [])] }));
+        features: ['pcstate', 'focus', ...(this.display ? ['display'] : []), ...(this.obs ? ['obs'] : [])] }));
       this.reportDisplay();
       this.lastState = null;
       this.lastCover = undefined;
       if (this.monitor) this.monitor.start();
+      if (this.obs) {
+        this.onObs(this.obs.report);
+        this.obs.start();
+      }
       if (this.focus) this.sendJson({ type: 'focus', ...this.focus });
     });
     ws.on('message', (raw) => this.onMessage(raw));
@@ -147,6 +159,7 @@ class Agent extends EventEmitter {
     ws.on('close', (code) => {
       this.ws = null;
       if (this.monitor) this.monitor.stop();
+      if (this.obs) this.obs.stop();
       if (this.display) this.display.stop();
       if (code === 4001) {
         this.stopped = true;
@@ -174,10 +187,10 @@ class Agent extends EventEmitter {
       this.onDisplay(msg);
       return;
     }
-    if (msg.type !== 'pc') return;
+    if (msg.type !== 'pc' && msg.type !== 'obs') return;
     let reply;
     try {
-      const result = await this.execute(msg.action);
+      const result = msg.type === 'obs' ? await this.obs.execute(msg.action) : await this.execute(msg.action);
       reply = { type: 'result', id: msg.id, ok: true, result };
       this.emit('action', msg.action, null);
     } catch (err) {
@@ -185,7 +198,7 @@ class Agent extends EventEmitter {
       this.emit('action', msg.action, err);
     }
     if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(reply));
-    if (this.monitor && ['volume', 'mute', 'media'].includes(msg.action?.op)) this.monitor.pollSoon();
+    if (this.monitor && msg.type === 'pc' && ['volume', 'mute', 'media'].includes(msg.action?.op)) this.monitor.pollSoon();
   }
 
   retarget(host, port) {

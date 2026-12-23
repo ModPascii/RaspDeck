@@ -60,6 +60,7 @@
 }
 .rd-btn.label-top .rd-face { flex-direction: column-reverse; }
 .rd-btn.is-on { background-color: var(--b-active-bg, var(--active-bg)); color: var(--active-fg); }
+.rd-btn.is-onair { --active-bg: #d3222f; --active-fg: #fff; --accent: #ff4d5a; }
 .rd-btn.has-bg-image .rd-face { background: linear-gradient(180deg, transparent 45%, rgba(0, 0, 0, .55)); color: #fff; }
 
 /* styles */

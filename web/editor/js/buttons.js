@@ -1,7 +1,7 @@
 // "Knöpfe" view: profile/page toolbar, live deck preview with drag & drop, inspector.
 import {
   html, useState, useEffect, useRef, useLayoutEffect, useCallback,
-  DeckGrid, DeckSurface, findTheme, allThemes, uid, clone,
+  DeckGrid, DeckSurface, findTheme, allThemes, uid, clone, statusKey,
 } from '../../shared/js/core.js';
 import {
   S, update, updateButton, updatePage, updateProfile, select, currentProfile, currentPage, currentButton,
@@ -557,6 +557,7 @@ function ButtonInspector({ button: b, prof, page }) {
   };
   const hasLong = b.longAction && b.longAction.type !== 'none';
   const statusSource = b.status?.source || 'auto';
+  const onAir = ['obs:record', 'obs:stream'].includes(statusKey(b)); // these show their running time by default
 
   return html`<div class="insp">
     <div class="insp-head">
@@ -632,9 +633,9 @@ function ButtonInspector({ button: b, prof, page }) {
 
     ${(wtype === 'button' || wtype === 'sensor') && html`<${Section} title="Status-Anzeige" icon="eye-outline" open=${false}>
       <p class="hint">Knöpfe zeigen den Zustand von Lampen/Geräten live an – automatisch aus der Aktion oder von einer anderen Quelle.</p>
-      <${Field} label="Quelle"><${Select} value=${statusSource} onChange=${(v) => up((x) => { if (v === 'auto') delete x.status; else x.status = v === 'pc' ? { source: v, key: 'mic' } : { source: v }; })}
+      <${Field} label="Quelle"><${Select} value=${statusSource} onChange=${(v) => up((x) => { if (v === 'auto') delete x.status; else x.status = v === 'pc' ? { source: v, key: 'mic' } : v === 'obs' ? { source: v, key: 'record' } : { source: v }; })}
         options=${[{ value: 'auto', label: 'Automatisch (aus der Aktion)' }, { value: 'ha', label: 'Home-Assistant-Entität' },
-          { value: 'hue', label: 'Hue Raum/Lampe' }, { value: 'pc', label: 'PC (Ton, Mikro, Wiedergabe)' }, { value: 'none', label: 'Keine' }]} /><//>
+          { value: 'hue', label: 'Hue Raum/Lampe' }, { value: 'pc', label: 'PC (Ton, Mikro, Wiedergabe)' }, { value: 'obs', label: 'OBS Studio' }, { value: 'none', label: 'Keine' }]} /><//>
       ${statusSource === 'ha' && html`<${Field} label="Entität"><${EntityCombo} value=${b.status?.entity}
         onChange=${(v) => up((x) => { x.status = { source: 'ha', entity: v }; })} /><//>`}
       ${statusSource === 'hue' && html`<${HueStatusPicker} value=${b.status?.target} onChange=${(t) => up((x) => { x.status = { source: 'hue', target: t }; })} />`}
@@ -642,7 +643,11 @@ function ButtonInspector({ button: b, prof, page }) {
         onChange=${(v) => up((x) => { x.status = { source: 'pc', key: v }; })} options=${[
           { value: 'mic', label: 'Mikrofon stumm' }, { value: 'mute', label: 'Lautsprecher stumm' }, { value: 'volume', label: 'Lautstärke' },
           { value: 'media', label: 'Wiedergabe läuft' }, { value: 'load', label: 'CPU-Auslastung' }, { value: 'display', label: 'Zweiter Bildschirm aktiv' }]} /><//>`}
-      <${Toggle} label="Wert unter der Beschriftung anzeigen" hint="z. B. „An“, „65 %“, „21,4 °C“" value=${style.showState} onChange=${(v) => setStyle({ showState: v || null })} />
+      ${statusSource === 'obs' && html`<${Field} label="Wert"><${Select} value=${b.status?.key || 'record'}
+        onChange=${(v) => up((x) => { x.status = { source: 'obs', key: v }; })} options=${[
+          { value: 'record', label: 'Aufnahme läuft' }, { value: 'stream', label: 'Stream läuft' },
+          { value: 'pause', label: 'Aufnahme pausiert' }, { value: 'scene', label: 'Name der aktiven Szene' }]} /><//>`}
+      <${Toggle} label="Wert unter der Beschriftung anzeigen" hint="z. B. „An“, „65 %“, „21,4 °C“" value=${style.showState ?? onAir} onChange=${(v) => setStyle({ showState: v === onAir ? null : v })} />
       <${Toggle} label="Hervorheben, wenn eingeschaltet" value=${style.highlight !== false} onChange=${(v) => setStyle({ highlight: v ? null : false })} />
       <${Toggle} label="Helligkeitsbalken" value=${style.showBar !== false} onChange=${(v) => setStyle({ showBar: v ? null : false })} />
     <//>`}
