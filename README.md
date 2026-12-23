@@ -44,6 +44,7 @@ RaspDeck verwandelt einen Raspberry Pi mit Touch-Display in ein frei belegbares 
 | 🔁 **Zwei Zustände** | Umschalt-Knöpfe mit zweitem Symbol, zweiter Beschriftung und eigener Aktion für „aus“, z. B. Mikro an/aus oder Aufnahme starten/stoppen. Der Zustand kommt live vom PC, von Hue oder von Home Assistant |
 | 📊 **Widgets** | Wiedergabe mit Cover (Spotify, Browser …), PC-Auslastung (CPU/RAM/GPU), Wetter mit Vorschau, Timer und Stoppuhr, nächste Termine aus Google-, Outlook- oder iCloud-Kalendern, Uhr, Datum, Sensorwerte |
 | 🔀 **Auto-Profil** | Das Deck wechselt automatisch zum passenden Profil, sobald z. B. OBS, ein Spiel oder Photoshop am PC im Vordergrund ist, und danach wieder zurück |
+| 🌙 **Zeitpläne** | Das Display wird nachts von selbst dunkler, und Aktionen laufen an ausgewählten Tagen zu festen Uhrzeiten |
 | 🔒 **Schutz** | Kritische Knöpfe fragen nach („Wirklich ausführen?“) oder verlangen eine PIN |
 | 🔗 **Mehr** | Webhooks/HTTP, Multi-Aktionen mit Verzögerung, Bildschirmschoner (Uhr/Dimmen/Aus) |
 | 🔄 **Updates** | Ein Klick im Editor (auf Wunsch automatisch). Startet eine neue Version nicht, kehrt der Pi von selbst zur vorherigen zurück |
@@ -154,6 +155,15 @@ Das Skript verwendet nur Geräte, die wirklich verbunden sind, also Philips Hue 
 
 - **Wetter:** Unter **Integrationen → Wetter** den Ort suchen. Die Daten kommen von [Open-Meteo](https://open-meteo.com), kostenlos und ohne Konto.
 - **Kalender:** Unter **Integrationen → Kalender** die iCal-Adresse eintragen. Bei Google heißt sie „Privatadresse im iCal-Format“, bei Outlook „Kalender veröffentlichen → ICS“, bei iCloud „Öffentlicher Kalender“. Mehrere Kalender mit eigenen Farben sind möglich.
+
+### Zeitpläne
+
+Unter **Zeitpläne** im Editor:
+
+- **Nachts dunkler:** Beginn, Ende und Helligkeit einstellen. Änderst du die Helligkeit nachts am Deck, gilt das nur bis zum Morgen.
+- **Aktionen zu festen Zeiten:** Uhrzeit, Wochentage und Aktion auswählen, oder die Aktion von einem vorhandenen Knopf übernehmen.
+
+Es gilt die Uhrzeit des Raspberry Pi. Ist der Pi zur eingestellten Zeit aus, wird die Aktion nicht nachgeholt. PC-Aktionen brauchen einen eingeschalteten PC mit laufender RaspDeck-App.
 
 ### Deck als zweiter Bildschirm
 

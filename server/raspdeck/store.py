@@ -8,6 +8,7 @@ import json
 import logging
 import os
 import pathlib
+import re
 import time
 from typing import Any, Callable
 
@@ -16,7 +17,7 @@ from .defaults import BUILTIN_THEME_IDS, BUILTIN_THEMES, SCHEMA_VERSION, default
 log = logging.getLogger(__name__)
 
 GRID_LIMITS = {"cols": (1, 12), "rows": (1, 8), "gap": (0, 48), "padding": (0, 64)}
-PATCHABLE = ("deck", "profiles", "themes", "updates")
+PATCHABLE = ("deck", "profiles", "themes", "updates", "schedules")
 
 
 def _clamp(v, lo, hi, default):
@@ -74,6 +75,8 @@ class ConfigStore:
             d["profiles"] = base["profiles"]
         d["profiles"] = normalize_profiles(d["profiles"])
         d["themes"] = normalize_themes(d["themes"])
+        d["deck"]["night"] = _night(d["deck"].get("night"))
+        d["schedules"] = normalize_schedules(d.get("schedules"))
         ids = {p["id"] for p in d["profiles"]}
         if d["deck"].get("activeProfile") not in ids:
             d["deck"]["activeProfile"] = d["profiles"][0]["id"]
@@ -118,6 +121,8 @@ class ConfigStore:
                     raise ValueError("at least one profile is required")
             elif key == "themes":
                 value = normalize_themes(value)
+            elif key == "schedules":
+                value = normalize_schedules(value)
             elif key in ("deck", "updates"):
                 merged = copy.deepcopy(self.data.get(key, {}))
                 merged.update(value or {})
@@ -131,6 +136,7 @@ class ConfigStore:
                     if self.data["deck"].get("pin"):
                         merged["pin"] = self.data["deck"]["pin"]
                     merged["weather"] = _weather(merged.get("weather"))
+                    merged["night"] = _night(merged.get("night"))
                 value = merged
             self.data[key] = value
         ids = {p["id"] for p in self.data["profiles"]}
@@ -216,6 +222,39 @@ def _weather(w: Any) -> dict | None:
         return None
     return {"name": str(w.get("name") or "")[:60], "admin": str(w.get("admin") or "")[:60],
             "country": str(w.get("country") or "")[:60], "lat": round(lat, 4), "lon": round(lon, 4)}
+
+
+def _hhmm(value: Any, default: str) -> str:
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})", str(value or ""))
+    if not m or int(m[1]) > 23 or int(m[2]) > 59:
+        return default
+    return f"{int(m[1]):02d}:{m[2]}"
+
+
+def _night(n: Any) -> dict:
+    n = n if isinstance(n, dict) else {}
+    return {"enabled": bool(n.get("enabled")), "start": _hhmm(n.get("start"), "22:00"),
+            "end": _hhmm(n.get("end"), "07:00"), "brightness": _clamp(n.get("brightness"), 1, 100, 15)}
+
+
+def normalize_schedules(schedules: Any) -> list[dict]:
+    """Actions at fixed times. days: 0 = Monday … 6 = Sunday."""
+    out: list[dict] = []
+    seen: set[str] = set()
+    for s in schedules if isinstance(schedules, list) else []:
+        if not isinstance(s, dict):
+            continue
+        sid = str(s.get("id") or new_id("s"))
+        if sid in seen:
+            sid = new_id("s")
+        seen.add(sid)
+        days = s.get("days") if isinstance(s.get("days"), list) else range(7)
+        action = s.get("action")
+        out.append({"id": sid, "name": str(s.get("name") or "")[:40], "enabled": bool(s.get("enabled", True)),
+                    "time": _hhmm(s.get("time"), "22:00"),
+                    "days": sorted({d for d in days if type(d) is int and 0 <= d <= 6}),
+                    "action": action if isinstance(action, dict) and action.get("type") else {"type": "none"}})
+    return out[:50]
 
 
 def _apps(apps: Any) -> list[str]:

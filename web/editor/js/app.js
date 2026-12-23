@@ -8,6 +8,7 @@ import { Button, TextInput, I } from './ui.js';
 import { ButtonsView } from './buttons.js';
 import { ThemesView } from './themes.js';
 import { IntegrationsView } from './integrations.js';
+import { ScheduleView } from './schedule.js';
 import { DeviceView } from './device.js';
 
 loadMdi();
@@ -20,6 +21,7 @@ const NAV = [
   { value: 'buttons', label: 'Knöpfe', icon: 'view-grid-outline' },
   { value: 'themes', label: 'Designs', icon: 'palette-outline' },
   { value: 'integrations', label: 'Integrationen', icon: 'puzzle-outline' },
+  { value: 'schedule', label: 'Zeitpläne', icon: 'calendar-clock' },
   { value: 'device', label: 'Gerät', icon: 'tablet' },
 ];
 
@@ -54,6 +56,7 @@ function App() {
       ${S.view === 'buttons' && html`<${ButtonsView} />`}
       ${S.view === 'themes' && html`<${ThemesView} />`}
       ${S.view === 'integrations' && html`<${IntegrationsView} />`}
+      ${S.view === 'schedule' && html`<${ScheduleView} />`}
       ${S.view === 'device' && html`<${DeviceView} />`}
     </main>
     ${S.toast && html`<div class=${`toast toast-${S.toast.level}`} key=${S.toast.id}>${S.toast.text}</div>`}
