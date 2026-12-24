@@ -48,6 +48,7 @@ The interface is available in English and German.
 | 🔁 **Two states** | Toggle buttons with a second icon, a second label and their own “off” action, e.g. mic on/off or start/stop recording. The state comes live from the PC, Hue or Home Assistant |
 | 📊 **Widgets** | Now playing with cover (Spotify, browser …), PC load (CPU/RAM/GPU), weather with forecast, timer and stopwatch, upcoming events from Google, Outlook or iCloud calendars, clock, date, sensor values |
 | 🔀 **Automatic profiles** | The deck switches to the matching profile as soon as OBS, a game or Photoshop is in the foreground on the PC, and back again afterwards |
+| 🌙 **Schedules** | The display dims by itself at night, and actions run at fixed times on the days you choose |
 | 🔒 **Protection** | Critical buttons ask for confirmation or require a PIN |
 | 🔗 **And more** | Webhooks/HTTP, multi-actions with delays, screensaver (clock/dim/off) |
 | 🔄 **Updates** | One click in the editor (or automatic, if you like). If a new version does not start, the Pi goes back to the previous one by itself |
@@ -160,6 +161,15 @@ Open **Integrations → Philips Hue → Find bridge** and click **Pair** next to
 
 - **Weather:** search for your location under **Integrations → Weather**. The data comes from [Open-Meteo](https://open-meteo.com), free and without an account.
 - **Calendar:** enter the iCal address under **Integrations → Calendar**. Google calls it “Secret address in iCal format”, Outlook “Publish a calendar → ICS”, iCloud “Public Calendar”. You can add several calendars, each with its own color.
+
+### Schedules
+
+Under **Schedules** in the editor:
+
+- **Darker at night:** set the start, end and brightness. If you change the brightness on the deck at night, that only lasts until the morning.
+- **Actions at fixed times:** choose the time, weekdays and action, or copy the action from an existing button.
+
+The clock of the Raspberry Pi applies. If the Pi is off at the set time, the action is not made up for. PC actions need a PC that is switched on with the RaspDeck app running.
 
 ### The deck as a second screen
 

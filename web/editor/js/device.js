@@ -41,6 +41,7 @@ function DeckCard() {
     <${Field} label=${t('Sprache (Language)')}><${Segmented} value=${d.language} onChange=${(v) => set({ language: v }, false)}
       options=${[{ value: 'de', label: 'Deutsch' }, { value: 'en', label: 'English' }]} /><//>
     <${Field} label=${t('Display-Helligkeit')}><${Slider} value=${d.brightness} min=${5} max=${100} suffix=" %" onInput=${(v) => set({ brightness: v })} /><//>
+    ${S.runtime?.schedule?.night && html`<p class="hint">${t('Gerade gilt die Nacht-Helligkeit aus „Zeitpläne“. Dieser Wert greift wieder am Morgen.')}</p>`}
     <${Toggle} label=${t('Statusleiste')} hint=${t('Seitenname, Uhrzeit und Verbindungsstatus oben auf dem Deck')} value=${d.statusBar} onChange=${(v) => set({ statusBar: v }, false)} />
     <${Field} label=${t('Dauer für „Lang drücken“')}><${Slider} value=${d.longPressMs || 550} min=${300} max=${1500} step=${50} suffix=" ms" onInput=${(v) => set({ longPressMs: v })} /><//>
     <${Toggle} label=${t('Profil automatisch wechseln')} hint=${t('Passend zum Programm, das am PC gerade vorne ist (einstellbar pro Profil unter Knöpfe → Profil verwalten)')}
@@ -197,9 +198,9 @@ function SystemCard() {
 
 function BackupCard() {
   const exportCfg = () => {
-    const { deck, profiles, themes, updates } = S.config;
+    const { deck, profiles, themes, updates, schedules } = S.config;
     const data = { app: 'raspdeck', exported: new Date().toISOString(), version: S.runtime?.version,
-      deck: { ...deck, id: undefined }, profiles, themes, updates };
+      deck: { ...deck, id: undefined }, profiles, themes, updates, schedules };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -212,8 +213,9 @@ function BackupCard() {
     try {
       const data = JSON.parse(await file.text());
       if (data.app !== 'raspdeck' || !Array.isArray(data.profiles)) throw new Error(t('Keine RaspDeck-Sicherung'));
-      if (!confirm(t('Alle Profile, Seiten und Designs durch die Sicherung ersetzen?'))) return;
+      if (!confirm(t('Alle Profile, Seiten, Designs und Zeitpläne durch die Sicherung ersetzen?'))) return;
       const patch = { profiles: data.profiles, themes: data.themes || [] };
+      if (Array.isArray(data.schedules)) patch.schedules = data.schedules;
       if (data.deck) { const { id, ...deck } = data.deck; patch.deck = deck; }
       await api('PATCH', '/api/config', patch);
       toast(t('Sicherung wiederhergestellt'), 'ok');
@@ -222,7 +224,7 @@ function BackupCard() {
     }
   };
   return html`<${Card} title=${t('Sicherung')} icon="backup-restore">
-    <p>${t('Exportiere alle Profile, Seiten, Knöpfe und Designs als Datei – z. B. vor größeren Umbauten oder zum Übertragen auf ein zweites Deck. Zugangsdaten (Hue, Home Assistant) sind nicht enthalten.')}</p>
+    <p>${t('Exportiere alle Profile, Seiten, Knöpfe, Designs und Zeitpläne als Datei – z. B. vor größeren Umbauten oder zum Übertragen auf ein zweites Deck. Zugangsdaten (Hue, Home Assistant) sind nicht enthalten.')}</p>
     <div class="row gap">
       <${Button} icon="download" onClick=${exportCfg}>${t('Exportieren')}<//>
       <label class="ui-btn">${I('upload')}<span>${t('Importieren …')}</span><input type="file" accept="application/json,.json" hidden onChange=${(e) => importCfg(e.currentTarget.files[0])} /></label>

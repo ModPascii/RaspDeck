@@ -107,14 +107,16 @@ class ActionRunner:
     async def _do_deck(self, action, depth):
         store, hub = self.ctx.store, self.ctx.hub
         op = action.get("op")
-        deck = store.data["deck"]
         if op in ("brightness_up", "brightness_down", "brightness_set"):
-            cur = int(deck.get("brightness", 80))
+            cur = self.ctx.schedule.brightness()
             if op == "brightness_set":
                 new = int(action.get("value", 80))
             else:
                 step = int(action.get("value") or 15)
                 new = cur + step if op == "brightness_up" else cur - step
+            if self.ctx.schedule.night:
+                await self.ctx.set_brightness(new)
+                return
             new = max(5, min(100, new))
             store.patch({"deck": {"brightness": new}})
             system.set_backlight(new)

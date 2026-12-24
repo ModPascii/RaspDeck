@@ -21,7 +21,8 @@ export function loadMdi() {
 export function useMdi() {
   const [icons, setIcons] = useState(mdiCache);
   useEffect(() => {
-    if (!mdiCache) loadMdi().then(setIcons);
+    // always: the file may have arrived between the first render and this effect
+    loadMdi().then(setIcons);
   }, []);
   return icons;
 }

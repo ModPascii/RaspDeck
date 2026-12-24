@@ -18,6 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 WEB = [p for d in ("deck", "editor/js", "shared/js") for p in sorted((ROOT / "web" / d).glob("*.js")) if p.name != "en.js"]
 DESKTOP = [p for p in sorted((ROOT / "desktop" / "src").rglob("*.js")) if p.name != "i18n.js"]
 STRING = r"'((?:[^'\\\n]|\\.)*)'"
+SAME = {"Timer"}  # words that are the same in both languages
 GERMAN = re.compile(r"[äöüÄÖÜß„]")
 
 
@@ -46,6 +47,9 @@ def check_js(files, en):
     for path in files:
         src = strip_comments(path.read_text("utf-8"))
         used = [unescape(s) for s in re.findall(rf"\b(?:t|tr|tx|tError|isText)\((?:[\w.]+, )?{STRING}", src)]
+        for a, b in re.findall(rf"\\bt\\([^()'\\n]*(?:\\([^()]*\\)[^()'\\n]*)?\\? {STRING} : {STRING}\\)", src):
+            used += [unescape(a), unescape(b)]
+        missing += [f"{path.name}: {s}" for s in used if s not in en and s not in SAME]
         # texts in option lists, translated where they are shown; user interface without t() at all
         rest = re.sub(r"lang === 'en' \? '[^']*' : '[^']*'", "", src)
         used += [unescape(s) for s in re.findall(STRING, rest) if GERMAN.search(s)]

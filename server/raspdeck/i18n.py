@@ -111,6 +111,8 @@ EN: dict[str, str] = {
     "Standard": "Default",
     "Seite": "Page",
     "Profil": "Profile",
+    # schedules
+    "Zeitplan „{name}“: {error}": "Schedule “{name}”: {error}",
 }
 
 _lang = "de"

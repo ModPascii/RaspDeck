@@ -24,6 +24,7 @@ from .hue import HueClient
 from .i18n import get_lang, t
 from .ical import Calendars
 from .pc import PcStates
+from .schedule import Scheduler
 from .store import ConfigStore
 from .updater import Updater
 from .weather import Weather
@@ -123,6 +124,8 @@ class RaspDeck:
         self.weather = Weather(self.store, self.hub, self.session, on_status=self.runtime_changed)
         self.weather.enabled = enable_network
         self.calendars = Calendars(self.store, self.hub, self.session, on_status=self.runtime_changed)
+        self.schedule = Scheduler(self.store, self._run_scheduled, self._night_changed, self.runtime_changed)
+        self.screen_state = "on"  # on | dim | off, reported by the deck
         self._brightness_handle: asyncio.TimerHandle | None = None
         self.announcer: Announcer | None = None
         self._runtime_handle: asyncio.TimerHandle | None = None
@@ -152,6 +155,7 @@ class RaspDeck:
             "pc": self.pc.summary(),
             "calendar": self.calendars.summary(),
             "weather": {"error": self.weather.error},
+            "schedule": self.schedule.summary(),
         }
 
     def runtime_changed(self):
@@ -178,13 +182,14 @@ class RaspDeck:
             self._lang = get_lang()
             self._language_changed()
         self.hub.broadcast_soon({"type": "config", "config": self.store.public()})
+        self.schedule.config_changed()
         self._publish_brightness()
         self.weather.config_changed()
         self.toggles.prune({b["id"] for prof in self.store.data["profiles"]
                             for page in prof["pages"] for b in page["buttons"]})
 
     def _publish_brightness(self):
-        v = int(self.store.data["deck"].get("brightness", 80))
+        v = self.schedule.brightness()
         self.hub.set_state("deck:brightness", {"on": False, "value": v, "bar": v, "text": f"{v} %"})
 
     def is_local(self, request: web.Request) -> bool:
@@ -197,7 +202,8 @@ class RaspDeck:
 
     # --------------------------------------------------------- lifecycle
     async def on_startup(self, app):
-        system.set_backlight(int(self.store.data["deck"].get("brightness", 80)))
+        self.schedule.start()
+        system.set_backlight(self.schedule.brightness())
         self._publish_brightness()
         self.toggles.publish()
         self.hue.start()
@@ -216,6 +222,7 @@ class RaspDeck:
             await c.ws.close(code=1001, message=b"server shutdown")
 
     async def on_cleanup(self, app):
+        self.schedule.stop()
         self.hue.stop()
         self.ha.stop()
         self.weather.stop()
@@ -304,9 +311,15 @@ class RaspDeck:
                                 roles=("deck",))
 
     async def set_brightness(self, value: float):
-        """Deck brightness from a slider: instant on the display, saved and broadcast a moment later."""
-        v = int(max(5, min(100, round(value))))
+        """Deck brightness from a slider: instant on the display, saved and broadcast a moment later.
+
+        At night the change only lasts until the night is over; the daytime value stays as it is."""
+        v = int(max(1 if self.schedule.night else 5, min(100, round(value))))
         system.set_backlight(v)
+        if self.schedule.night:
+            self.schedule.override = v
+            self._publish_brightness()
+            return
         self.store.data["deck"]["brightness"] = v
         self._publish_brightness()
         if self._brightness_handle:
@@ -314,13 +327,31 @@ class RaspDeck:
         self._brightness_handle = asyncio.get_running_loop().call_later(0.8, self.store.changed)
 
     async def screen(self, state: str):
-        deck = self.store.data["deck"]
-        if state == "off":
+        self.screen_state = state if state in ("dim", "off") else "on"
+        self._apply_screen()
+
+    def _apply_screen(self):
+        if self.screen_state == "off":
             system.set_backlight(0)
-        elif state == "dim":
-            system.set_backlight(int(deck.get("dimBrightness", 10)))
+        elif self.screen_state == "dim":
+            dim = int(self.store.data["deck"].get("dimBrightness", 10))
+            system.set_backlight(min(dim, self.schedule.brightness()) if self.schedule.night else dim)
         else:
-            system.set_backlight(int(deck.get("brightness", 80)))
+            system.set_backlight(self.schedule.brightness())
+
+    # --------------------------------------------------------- schedules
+    def _night_changed(self):
+        self._apply_screen()  # a sleeping display stays asleep
+        self._publish_brightness()
+
+    async def _run_scheduled(self, entry: dict):
+        try:
+            await self.runner.run(entry["action"])
+        except ActionError as exc:
+            name = entry["name"] or entry["time"]
+            await self.hub.broadcast({"type": "toast", "level": "error", "text": t("Zeitplan „{name}“: {error}", name=name, error=exc)},
+                                     roles=("deck",))
+            raise
 
 
 # ======================================================================
@@ -438,9 +469,10 @@ async def api_config_patch(request):
     rd = _rd(request)
     data = await _json(request)
     base_rev = data.pop("baseRev", None)
+    before = {k: rd.store.data["deck"].get(k) for k in ("brightness", "night")}
     rd.store.patch(data)
-    if "deck" in data and "brightness" in data["deck"]:
-        system.set_backlight(int(rd.store.data["deck"]["brightness"]))
+    if any(rd.store.data["deck"].get(k) != v for k, v in before.items()):
+        system.set_backlight(rd.schedule.brightness())
     return web.json_response({"ok": True, "rev": rd.store.data["rev"], "baseRev": base_rev})
 
 
