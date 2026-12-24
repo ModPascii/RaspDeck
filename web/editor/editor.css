@@ -559,3 +559,25 @@ button.chip-add:hover { border-color: var(--accent); color: var(--text); }
 .recent-apps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -2px 0 12px; font-size: 12.5px; }
 .recent-apps .muted { margin-right: 4px; }
 .hint + .ui-field, .hint + .ui-toggle, .notice + .ui-field { margin-top: 12px; }
+
+/* --------------------------------------------------------- schedules */
+.schedule-view { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 720px); gap: 16px; align-items: start; }
+@media (max-width: 960px) { .schedule-view { grid-template-columns: minmax(0, 1fr); } }
+.time-input { font-variant-numeric: tabular-nums; min-width: 110px; }
+.schedules { display: flex; flex-direction: column; gap: 8px; }
+.schedule { border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-soft); }
+.schedule.is-open { border-color: var(--line); }
+.schedule-head { display: flex; align-items: center; gap: 8px; padding-right: 10px; }
+.schedule-head .ui-toggle { margin: 0; gap: 0; }
+.schedule-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; padding: 12px 4px 12px 14px; border: 0; background: none; text-align: left; cursor: pointer; }
+.schedule-main strong, .schedule-main small { display: block; overflow-wrap: anywhere; }
+.schedule-main small { color: var(--muted); font-size: 12px; }
+.schedule-main small.text-bad { color: var(--bad); }
+.schedule-time { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.schedule.is-off .schedule-time, .schedule.is-off strong { color: var(--muted); }
+.schedule-body { padding: 14px; border-top: 1px solid var(--line-soft); }
+.schedule-basics { align-items: flex-start; gap: 12px; }
+.day-picker { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.day-picker button { padding: 8px 0; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--text-2); font-weight: 600; cursor: pointer; }
+.day-picker button.is-on { border-color: var(--accent); background: var(--accent-soft); color: #fff; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

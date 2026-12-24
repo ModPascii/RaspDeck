@@ -85,11 +85,11 @@ export function describeAction(a) {
 }
 
 // -------------------------------------------------------------- editor
-export function ActionEditor({ action, onChange, depth = 0 }) {
+export function ActionEditor({ action, onChange, depth = 0, exclude = [] }) {
   const a = action || { type: 'none' };
   const patch = (p) => onChange({ ...a, ...p });
   const setType = (type) => onChange({ type, ...clone(DEFAULTS[type] || {}) });
-  const types = depth > 0 ? ACTION_TYPES.filter((x) => x.value !== 'multi' && x.value !== 'none') : ACTION_TYPES;
+  const types = ACTION_TYPES.filter((x) => !exclude.includes(x.value) && (depth === 0 || (x.value !== 'multi' && x.value !== 'none')));
   return html`<div class="action-editor">
     <div class="action-types">
       ${types.map((x) => html`<button type="button" class=${a.type === x.value ? 'is-on' : ''} onClick=${() => setType(x.value)}
@@ -102,7 +102,7 @@ export function ActionEditor({ action, onChange, depth = 0 }) {
     ${a.type === 'pc' && html`<${PcAction} a=${a} patch=${patch} />`}
     ${a.type === 'obs' && html`<${ObsAction} a=${a} patch=${patch} />`}
     ${a.type === 'http' && html`<${HttpAction} a=${a} patch=${patch} />`}
-    ${a.type === 'multi' && html`<${MultiAction} a=${a} patch=${patch} depth=${depth} />`}
+    ${a.type === 'multi' && html`<${MultiAction} a=${a} patch=${patch} depth=${depth} exclude=${exclude} />`}
     ${a.type === 'deck' && html`<${DeckAction} a=${a} patch=${patch} />`}
   </div>`;
 }
@@ -405,7 +405,7 @@ function HttpAction({ a, patch }) {
 }
 
 // --------------------------------------------------------------- multi
-function MultiAction({ a, patch, depth }) {
+function MultiAction({ a, patch, depth, exclude }) {
   const steps = a.steps || [];
   const setSteps = (s) => patch({ steps: s });
   const upd = (i, p) => setSteps(steps.map((st, j) => (i === j ? { ...st, ...p } : st)));
@@ -426,7 +426,7 @@ function MultiAction({ a, patch, depth }) {
         <${IconButton} icon="arrow-down" title="Nach unten" disabled=${i === steps.length - 1} onClick=${() => move(i, 1)} />
         <${IconButton} icon="delete-outline" danger title="Schritt löschen" onClick=${() => setSteps(steps.filter((_, j) => j !== i))} />
       </div>
-      <${ActionEditor} action=${st.action} depth=${depth + 1} onChange=${(act) => upd(i, { action: act })} />
+      <${ActionEditor} action=${st.action} depth=${depth + 1} exclude=${exclude} onChange=${(act) => upd(i, { action: act })} />
     </div>`)}
     <div class="row gap">
       <${Button} icon="plus" onClick=${() => setSteps([...steps, { delay: steps.length ? 200 : 0, action: { type: 'hue', op: 'toggle' } }])}>Schritt hinzufügen<//>

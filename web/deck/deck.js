@@ -139,17 +139,21 @@ function App() {
     return () => clearTimeout(tm);
   }, [toast]);
 
-  const goSleep = useCallback(() => {
+  const sendScreen = useCallback((asleep) => {
     const mode = cfgRef.current?.deck?.screensaver?.mode || 'clock';
+    send({ type: 'screen', state: !asleep ? 'on' : mode === 'off' ? 'off' : 'dim' });
+  }, []);
+
+  const goSleep = useCallback(() => {
     setSleeping(true);
-    send({ type: 'screen', state: mode === 'off' ? 'off' : 'dim' });
+    sendScreen(true);
   }, []);
 
   const wake = useCallback(() => {
     lastActivity.current = Date.now();
     if (sleepingRef.current) {
       setSleeping(false);
-      send({ type: 'screen', state: 'on' });
+      sendScreen(false);
     }
   }, []);
 
@@ -220,6 +224,8 @@ function App() {
           setPair(msg.pair || null);
           setUpdate(msg.runtime?.update || null);
           setLang(msg.config?.deck?.language);
+          // after a restart the server does not know whether this display is asleep
+          if (IS_KIOSK) sendScreen(sleepingRef.current);
           break;
         case 'config': {
           // Another profile was activated (editor, setup script) → show it.
