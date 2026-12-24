@@ -125,6 +125,7 @@ def default_config() -> dict:
             "language": "de",
             "brightness": 80,
             "dimBrightness": 10,
+            "night": {"enabled": False, "start": "22:00", "end": "07:00", "brightness": 15},
             "screensaver": {"enabled": True, "timeout": 300, "mode": "clock"},
             "statusBar": True,
             "activeProfile": "default",
@@ -143,6 +144,7 @@ def default_config() -> dict:
             }
         ],
         "themes": [],
+        "schedules": [],
         "integrations": {
             "hue": {"bridge": None},
             "homeassistant": {"url": "", "token": ""},
