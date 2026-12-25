@@ -113,6 +113,14 @@ EN: dict[str, str] = {
     "Profil": "Profile",
     # schedules
     "Zeitplan „{name}“: {error}": "Schedule “{name}”: {error}",
+    # OBS
+    "Verbinde …": "Reconnecting …",
+    "OBS wurde auf dem PC nicht gefunden": "OBS was not found on the PC",
+    "In OBS ist der WebSocket-Server ausgeschaltet – siehe Integrationen":
+        "The WebSocket server is turned off in OBS – see Integrations",
+    "OBS ist nicht geöffnet": "OBS is not open",
+    "OBS lehnt das Passwort ab – bitte OBS neu starten": "OBS rejects the password – please restart OBS",
+    "Für OBS bitte die RaspDeck-App am PC aktualisieren": "Please update the RaspDeck app on the PC to use OBS",
 }
 
 _lang = "de"

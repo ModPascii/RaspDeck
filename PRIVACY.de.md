@@ -16,6 +16,8 @@ keine Nutzungsstatistik, keine Werbung, keine Tracker und kein Benutzerkonto.
   - Titel, Interpret und Cover der gerade laufenden Wiedergabe
   - CPU-, Arbeitsspeicher- und Grafikkarten-Auslastung
   - Name und Titel des Programms im Vordergrund, für den automatischen Profilwechsel
+  - bei aktiviertem OBS-WebSocket-Server: Namen der OBS-Szenen und ob Aufnahme oder Stream läuft. Das Passwort dafür
+    liest die App aus den OBS-Einstellungen. Es bleibt auf dem PC
 - Nutzt du den zweiten Bildschirm, überträgt sie dessen Bild verschlüsselt direkt an dein Deck, solange er dort
   angezeigt wird. Übertragen wird nur dieser zusätzliche Bildschirm, nicht dein Hauptbildschirm. Nichts davon
   wird aufgezeichnet.

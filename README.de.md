@@ -42,10 +42,12 @@ RaspDeck verwandelt einen Raspberry Pi mit Touch-Display in ein frei belegbares 
 | 🏠 **Home Assistant** | Beliebige Entitäten schalten, Dienste aufrufen, Sensorwerte als große Anzeige, Live-Status über die WebSocket-API |
 | 🖥️ **PC-Aktionen** | Tastenkombinationen, Text tippen, Medientasten, Lautstärke und Mikrofon stummschalten, Programme oder Dateien öffnen, Webseiten, Befehle |
 | 📺 **Zweiter Bildschirm** | Das Deck wird zum echten zweiten Windows-Monitor, im Vollbild oder als Feld im Raster mit Knöpfen daneben. Ideal für ein YouTube-Video nebenbei. Tippen klickt, zwei Finger scrollen |
+| 🎬 **OBS Studio** | Szenen wechseln, Aufnahme und Stream starten oder pausieren. Der Knopf der aktiven Szene leuchtet, laufende Aufnahmen und Streams sind rot und zeigen die Laufzeit |
 | 🎚️ **Regler** | Schieberegler für Hue-Helligkeit, Home Assistant (Dimmer, Rollläden, Lautstärke, Thermostate), PC-Lautstärke, Mikrofon und Display-Helligkeit. Antippen ohne Ziehen schaltet z. B. das Licht an oder aus |
 | 🔁 **Zwei Zustände** | Umschalt-Knöpfe mit zweitem Symbol, zweiter Beschriftung und eigener Aktion für „aus“, z. B. Mikro an/aus oder Aufnahme starten/stoppen. Der Zustand kommt live vom PC, von Hue oder von Home Assistant |
 | 📊 **Widgets** | Wiedergabe mit Cover (Spotify, Browser …), PC-Auslastung (CPU/RAM/GPU), Wetter mit Vorschau, Timer und Stoppuhr, nächste Termine aus Google-, Outlook- oder iCloud-Kalendern, Uhr, Datum, Sensorwerte |
 | 🔀 **Auto-Profil** | Das Deck wechselt automatisch zum passenden Profil, sobald z. B. OBS, ein Spiel oder Photoshop am PC im Vordergrund ist, und danach wieder zurück |
+| 🧩 **Vorlagen** | Fertige Profile für OBS, Photoshop, Spiele, Meetings, Musik & Video und Browser mit einem Klick übernehmen. Eigene Profile als Datei mit anderen teilen |
 | 🌙 **Zeitpläne** | Das Display wird nachts von selbst dunkler, und Aktionen laufen an ausgewählten Tagen zu festen Uhrzeiten |
 | 🔒 **Schutz** | Kritische Knöpfe fragen nach („Wirklich ausführen?“) oder verlangen eine PIN |
 | 🔗 **Mehr** | Webhooks/HTTP, Multi-Aktionen mit Verzögerung, Bildschirmschoner (Uhr/Dimmen/Aus) |
@@ -135,6 +137,16 @@ Das legt das Profil **„Alltag“** mit diesen Seiten an:
 
 Das Skript verwendet nur Geräte, die wirklich verbunden sind, also Philips Hue und Home Assistant am besten vorher einrichten. Deine bisherigen Profile bleiben erhalten, und eine Sicherung wird gespeichert. Mit `--dry-run` siehst du die Belegung vorher, ohne etwas zu ändern.
 
+### Vorlagen übernehmen und Profile teilen
+
+- **Übernehmen:** Unter **Knöpfe → Vorlagen** ein fertiges Profil ansehen und übernehmen. Es kommt als neues Profil dazu. Auf Wunsch legt RaspDeck auf deiner Startseite gleich einen Knopf zum Wechseln an. Die OBS-Vorlage braucht die Verbindung unter **Integrationen → OBS**.
+- **Teilen:** Unter **Knöpfe → Profil verwalten (⋯) → Teilen** speicherst du ein Profil als Datei, samt Bildern und eigenem Design. Lampen, Home-Assistant-Entitäten, Webhooks, Texte zum Eintippen und Pfade in deinem Benutzerordner bleiben bei dir. Programme, Webseiten und Befehle stehen lesbar in der Datei, RaspDeck zeigt sie dir vorher an.
+- **Datei öffnen:** Unter **Vorlagen → Datei öffnen** siehst du zuerst eine Vorschau und alles, was die Knöpfe auf deinem PC starten, öffnen oder eintippen. Übernimm nur Profile aus Quellen, denen du vertraust.
+
+<p align="center">
+  <img src="docs/screenshots/editor-vorlagen.png" alt="Vorlagen im Editor" width="820">
+</p>
+
 ### Philips Hue
 
 Öffne **Integrationen → Philips Hue → Bridge suchen** und klicke bei deiner Bridge auf **Koppeln**. Drücke dann innerhalb von 45 Sekunden den runden **Link-Knopf** auf der Bridge. Danach kannst du in jedem Knopf unter *Aktion → Philips Hue* Räume, Zonen, Lampen oder Szenen auswählen.
@@ -159,6 +171,14 @@ Das Skript verwendet nur Geräte, die wirklich verbunden sind, also Philips Hue 
 
 - **Wetter:** Unter **Integrationen → Wetter** den Ort suchen. Die Daten kommen von [Open-Meteo](https://open-meteo.com), kostenlos und ohne Konto.
 - **Kalender:** Unter **Integrationen → Kalender** die iCal-Adresse eintragen. Bei Google heißt sie „Privatadresse im iCal-Format“, bei Outlook „Kalender veröffentlichen → ICS“, bei iCloud „Öffentlicher Kalender“. Mehrere Kalender mit eigenen Farben sind möglich.
+
+### OBS Studio
+
+1. In OBS (ab Version 28) einmalig **Werkzeuge → WebSocket-Servereinstellungen → WebSocket-Server aktivieren** anhaken und mit OK bestätigen.
+2. Fertig. Die Windows-App liest Port und Passwort selbst aus den OBS-Einstellungen und verbindet sich, sobald OBS läuft. Unter **Integrationen → OBS Studio** siehst du den Stand.
+3. Bei einem Knopf die Aktion **OBS Studio** wählen: Szene, Aufnahme, Pause oder Stream. Szenen lassen sich nach Name oder nach ihrer Position in der Liste ansprechen.
+
+Ist unter **Gerät** die Statusleiste eingeschaltet, zeigt sie auf jeder Seite **REC** und **LIVE** an. OBS muss auf demselben PC laufen wie die RaspDeck-App. Die portable Version von OBS wird nicht erkannt.
 
 ### Zeitpläne
 
@@ -218,6 +238,7 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
 python -m raspdeck --port 8080 --no-network     # Deck: http://localhost:8080/deck/ · Editor: /editor/
 python -m pytest -q
+node --test ../tools/test/profilefile.test.mjs      # Profildateien (Vorlagen, Teilen)
 
 # Hue-Bridge und Home Assistant simulieren
 python tests/mocks.py --hue-port 8091 --ha-port 8092

@@ -44,10 +44,12 @@ The interface is available in English and German.
 | 🏠 **Home Assistant** | Switch any entity, call services, show sensor values in large type, live state through the WebSocket API |
 | 🖥️ **PC actions** | Keyboard shortcuts, typing text, media keys, volume and microphone mute, opening programs or files, websites, commands |
 | 📺 **Second screen** | The deck becomes a real second Windows monitor, full screen or as a field in the grid with buttons next to it. Great for a YouTube video on the side. Tap to click, scroll with two fingers |
+| 🎬 **OBS Studio** | Switch scenes, start or pause recording and streaming. The button of the active scene lights up, running recordings and streams are red and show the elapsed time |
 | 🎚️ **Sliders** | Sliders for Hue brightness, Home Assistant (dimmers, blinds, volume, thermostats), PC volume, microphone and display brightness. A tap without dragging switches the light on or off, for example |
 | 🔁 **Two states** | Toggle buttons with a second icon, a second label and their own “off” action, e.g. mic on/off or start/stop recording. The state comes live from the PC, Hue or Home Assistant |
 | 📊 **Widgets** | Now playing with cover (Spotify, browser …), PC load (CPU/RAM/GPU), weather with forecast, timer and stopwatch, upcoming events from Google, Outlook or iCloud calendars, clock, date, sensor values |
 | 🔀 **Automatic profiles** | The deck switches to the matching profile as soon as OBS, a game or Photoshop is in the foreground on the PC, and back again afterwards |
+| 🧩 **Templates** | Take over ready-made profiles for OBS, Photoshop, games, meetings, music & video and the browser with one click. Share your own profiles with others as a file |
 | 🌙 **Schedules** | The display dims by itself at night, and actions run at fixed times on the days you choose |
 | 🔒 **Protection** | Critical buttons ask for confirmation or require a PIN |
 | 🔗 **And more** | Webhooks/HTTP, multi-actions with delays, screensaver (clock/dim/off) |
@@ -137,6 +139,26 @@ This creates the profile **“Everyday”** with these pages:
 
 The script only uses devices that are really connected, so it is best to set up Philips Hue and Home Assistant first. Your existing profiles are kept, and a backup is saved. Use `--dry-run` to see the layout without changing anything.
 
+### Vorlagen übernehmen und Profile teilen
+
+- **Übernehmen:** Unter **Knöpfe → Vorlagen** ein fertiges Profil ansehen und übernehmen. Es kommt als neues Profil dazu. Auf Wunsch legt RaspDeck auf deiner Startseite gleich einen Knopf zum Wechseln an. Die OBS-Vorlage braucht die Verbindung unter **Integrationen → OBS**.
+- **Teilen:** Unter **Knöpfe → Profil verwalten (⋯) → Teilen** speicherst du ein Profil als Datei, samt Bildern und eigenem Design. Lampen, Home-Assistant-Entitäten, Webhooks, Texte zum Eintippen und Pfade in deinem Benutzerordner bleiben bei dir. Programme, Webseiten und Befehle stehen lesbar in der Datei, RaspDeck zeigt sie dir vorher an.
+- **Datei öffnen:** Unter **Vorlagen → Datei öffnen** siehst du zuerst eine Vorschau und alles, was die Knöpfe auf deinem PC starten, öffnen oder eintippen. Übernimm nur Profile aus Quellen, denen du vertraust.
+
+<p align="center">
+  <img src="docs/screenshots/editor-vorlagen.png" alt="Vorlagen im Editor" width="820">
+</p>
+
+### Using templates and sharing profiles
+
+- **Use a template:** look at a ready-made profile under **Buttons → Templates** and take it over. It is added as a new profile. If you like, RaspDeck also puts a button for switching to it on your home page. The OBS template needs the connection under **Integrations → OBS**.
+- **Share:** under **Buttons → Manage profile (⋯) → Share** you save a profile as a file, including images and your own theme. Lights, Home Assistant entities, webhooks, texts to type and paths in your user folder stay with you. Programs, websites and commands can be read in the file, and RaspDeck shows them to you first.
+- **Open a file:** under **Templates → Open file** you first see a preview and everything the buttons start, open or type on your PC. Only take over profiles from sources you trust.
+
+<p align="center">
+  <img src="docs/screenshots/en/editor-templates.png" alt="Templates in the editor" width="820">
+</p>
+
 ### Philips Hue
 
 Open **Integrations → Philips Hue → Find bridge** and click **Pair** next to your bridge. Then press the round **link button** on the bridge within 45 seconds. After that you can choose rooms, zones, lights or scenes in every button under *Action → Philips Hue*.
@@ -161,6 +183,14 @@ Open **Integrations → Philips Hue → Find bridge** and click **Pair** next to
 
 - **Weather:** search for your location under **Integrations → Weather**. The data comes from [Open-Meteo](https://open-meteo.com), free and without an account.
 - **Calendar:** enter the iCal address under **Integrations → Calendar**. Google calls it “Secret address in iCal format”, Outlook “Publish a calendar → ICS”, iCloud “Public Calendar”. You can add several calendars, each with its own color.
+
+### OBS Studio
+
+1. In OBS (version 28 or newer), tick **Tools → WebSocket Server Settings → Enable WebSocket server** once and confirm with OK.
+2. That's it. The Windows app reads the port and password from the OBS settings itself and connects as soon as OBS is running. You can see the status under **Integrations → OBS Studio**.
+3. Choose the action **OBS Studio** for a button: scene, recording, pause or stream. Scenes can be addressed by name or by their position in the list.
+
+If the status bar is turned on under **Device**, it shows **REC** and **LIVE** on every page. OBS has to run on the same PC as the RaspDeck app. The portable version of OBS is not detected.
 
 ### Schedules
 
@@ -220,6 +250,8 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
 python -m raspdeck --port 8080 --no-network     # Deck: http://localhost:8080/deck/ · Editor: /editor/
 python -m pytest -q
+node --test ../tools/test/profilefile.test.mjs      # Profile files (templates, sharing)
+node --test ../tools/test/profilefile.test.mjs      # Profildateien (Vorlagen, Teilen)
 
 # Simulate a Hue bridge and Home Assistant
 python tests/mocks.py --hue-port 8091 --ha-port 8092 --lang en

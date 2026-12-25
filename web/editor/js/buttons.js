@@ -1,7 +1,7 @@
 // "Knöpfe" view: profile/page toolbar, live deck preview with drag & drop, inspector.
 import {
   html, useState, useEffect, useRef, useLayoutEffect, useCallback,
-  DeckGrid, DeckSurface, findTheme, allThemes, uid, clone,
+  DeckGrid, DeckSurface, findTheme, allThemes, uid, clone, statusKey,
 } from '../../shared/js/core.js';
 import { t, isText, locale } from '../../shared/js/i18n.js';
 import {
@@ -12,6 +12,7 @@ import {
   Button, IconButton, Field, TextInput, Select, Segmented, Toggle, Slider, ColorField, Section, I, Modal, NumberInput,
 } from './ui.js';
 import { ActionEditor, testAction, EntityCombo, useHue, describeAction } from './actions.js';
+import { TemplatesModal, ShareModal } from './templates.js';
 import { IconPicker, IconPreview, uploadImage } from './iconpicker.js';
 import {
   WIDGET_TYPES, WIDE_WIDGETS, NO_ACTION_WIDGETS, ICON_WIDGETS, NO_LABEL_WIDGETS, widgetDefaults, defaultLabel, isDefaultLabel,
@@ -89,6 +90,7 @@ function Toolbar({ prof, page }) {
       <${Select} value=${prof.id} onChange=${(v) => select({ profile: v, page: null, button: null })}
         options=${S.config.profiles.map((p) => ({ value: p.id, label: p.name }))} />
       <${IconButton} icon="dots-horizontal" title=${t('Profil verwalten')} onClick=${() => setModal('profile')} />
+      <${Button} small icon="view-grid-plus-outline" onClick=${() => setModal('templates')}>${t('Vorlagen')}<//>
     </div>
     <div class="tb-group">
       <span class="tb-label">${t('Design')}</span>
@@ -111,7 +113,9 @@ function Toolbar({ prof, page }) {
     <${IconButton} icon=${onDeck ? 'cast-connected' : 'cast'} active=${onDeck} disabled=${!S.runtime?.decksOnline}
       title=${!S.runtime?.decksOnline ? t('Deck-Display ist nicht verbunden') : onDeck ? t('Diese Seite wird gerade auf dem Deck angezeigt') : t('Diese Seite auf dem Deck anzeigen')}
       onClick=${() => wsSend({ type: 'nav', profile: prof.id, page: page.id })} />
-    ${modal === 'profile' && html`<${ProfileModal} prof=${prof} onClose=${() => setModal(null)} />`}
+    ${modal === 'profile' && html`<${ProfileModal} prof=${prof} onClose=${() => setModal(null)} onShare=${() => setModal('share')} />`}
+    ${modal === 'templates' && html`<${TemplatesModal} onClose=${() => setModal(null)} />`}
+    ${modal === 'share' && html`<${ShareModal} prof=${prof} onClose=${() => setModal(null)} />`}
   </div>`;
 }
 
@@ -123,7 +127,7 @@ function Stepper({ value, min, max, onChange }) {
   </div>`;
 }
 
-function ProfileModal({ prof, onClose }) {
+function ProfileModal({ prof, onClose, onShare }) {
   const [name, setName] = useState(prof.name);
   const addProfile = (copyFrom) => {
     const id = uid('prof-');
@@ -158,6 +162,7 @@ function ProfileModal({ prof, onClose }) {
     <div class="row gap wrap">
       <${Button} icon="plus" onClick=${() => addProfile(null)}>${t('Neues Profil')}<//>
       <${Button} icon="content-copy" onClick=${() => addProfile(prof)}>${t('Duplizieren')}<//>
+      <${Button} icon="share-variant-outline" onClick=${onShare}>${t('Teilen')} …<//>
       <${Button} icon="star-outline" disabled=${S.config.deck.activeProfile === prof.id}
         onClick=${() => { update('deck', (d) => { d.activeProfile = prof.id; }); onClose(); }}>${t('Als Start-Profil')}<//>
       <div class="spacer"></div>
@@ -558,6 +563,7 @@ function ButtonInspector({ button: b, prof, page }) {
   };
   const hasLong = b.longAction && b.longAction.type !== 'none';
   const statusSource = b.status?.source || 'auto';
+  const onAir = ['obs:record', 'obs:stream'].includes(statusKey(b)); // these show their running time by default
 
   return html`<div class="insp">
     <div class="insp-head">
@@ -633,9 +639,9 @@ function ButtonInspector({ button: b, prof, page }) {
 
     ${(wtype === 'button' || wtype === 'sensor') && html`<${Section} title=${t('Status-Anzeige')} icon="eye-outline" open=${false}>
       <p class="hint">${t('Knöpfe zeigen den Zustand von Lampen/Geräten live an – automatisch aus der Aktion oder von einer anderen Quelle.')}</p>
-      <${Field} label=${t('Quelle')}><${Select} value=${statusSource} onChange=${(v) => up((x) => { if (v === 'auto') delete x.status; else x.status = v === 'pc' ? { source: v, key: 'mic' } : { source: v }; })}
+      <${Field} label=${t('Quelle')}><${Select} value=${statusSource} onChange=${(v) => up((x) => { if (v === 'auto') delete x.status; else x.status = v === 'pc' ? { source: v, key: 'mic' } : v === 'obs' ? { source: v, key: 'record' } : { source: v }; })}
         options=${[{ value: 'auto', label: t('Automatisch (aus der Aktion)') }, { value: 'ha', label: t('Home-Assistant-Entität') },
-          { value: 'hue', label: t('Hue Raum/Lampe') }, { value: 'pc', label: t('PC (Ton, Mikro, Wiedergabe)') }, { value: 'none', label: t('Keine') }]} /><//>
+          { value: 'hue', label: t('Hue Raum/Lampe') }, { value: 'pc', label: t('PC (Ton, Mikro, Wiedergabe)') }, { value: 'obs', label: 'OBS Studio' }, { value: 'none', label: t('Keine') }]} /><//>
       ${statusSource === 'ha' && html`<${Field} label=${t('Entität')}><${EntityCombo} value=${b.status?.entity}
         onChange=${(v) => up((x) => { x.status = { source: 'ha', entity: v }; })} /><//>`}
       ${statusSource === 'hue' && html`<${HueStatusPicker} value=${b.status?.target} onChange=${(target) => up((x) => { x.status = { source: 'hue', target }; })} />`}
@@ -643,7 +649,11 @@ function ButtonInspector({ button: b, prof, page }) {
         onChange=${(v) => up((x) => { x.status = { source: 'pc', key: v }; })} options=${[
           { value: 'mic', label: t('Mikrofon stumm') }, { value: 'mute', label: t('Lautsprecher stumm') }, { value: 'volume', label: t('Lautstärke') },
           { value: 'media', label: t('Wiedergabe läuft') }, { value: 'load', label: t('CPU-Auslastung') }, { value: 'display', label: t('Zweiter Bildschirm aktiv') }]} /><//>`}
-      <${Toggle} label=${t('Wert unter der Beschriftung anzeigen')} hint=${t('z. B. „An“, „65 %“, „21,4 °C“')} value=${style.showState} onChange=${(v) => setStyle({ showState: v || null })} />
+      ${statusSource === 'obs' && html`<${Field} label=${t('Wert')}><${Select} value=${b.status?.key || 'record'}
+        onChange=${(v) => up((x) => { x.status = { source: 'obs', key: v }; })} options=${[
+          { value: 'record', label: t('Aufnahme läuft') }, { value: 'stream', label: t('Stream läuft') },
+          { value: 'pause', label: t('Aufnahme pausiert') }, { value: 'scene', label: t('Name der aktiven Szene') }]} /><//>`}
+      <${Toggle} label=${t('Wert unter der Beschriftung anzeigen')} hint=${t('z. B. „An“, „65 %“, „21,4 °C“')} value=${style.showState ?? onAir} onChange=${(v) => setStyle({ showState: v === onAir ? null : v })} />
       <${Toggle} label=${t('Hervorheben, wenn eingeschaltet')} value=${style.highlight !== false} onChange=${(v) => setStyle({ highlight: v ? null : false })} />
       <${Toggle} label=${t('Helligkeitsbalken')} value=${style.showBar !== false} onChange=${(v) => setStyle({ showBar: v ? null : false })} />
     <//>`}

@@ -1,0 +1,344 @@
+{
+ "app": "raspdeck",
+ "kind": "profile",
+ "format": 1,
+ "id": "browser",
+ "info": {
+  "name": "Browser",
+  "description": "Tabs, Zoom und Suche für Chrome, Edge und Firefox.",
+  "icon": "web"
+ },
+ "profile": {
+  "name": "Browser",
+  "theme": "paper",
+  "grid": {
+   "cols": 5,
+   "rows": 3,
+   "gap": 12,
+   "padding": 14
+  },
+  "apps": [],
+  "pages": [
+   {
+    "id": "b",
+    "name": "Browser",
+    "buttons": [
+     {
+      "id": "b1",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Seite zurück",
+      "icon": {
+       "type": "mdi",
+       "value": "arrow-left"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "alt",
+        "left"
+       ]
+      }
+     },
+     {
+      "id": "b2",
+      "x": 1,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Seite vor",
+      "icon": {
+       "type": "mdi",
+       "value": "arrow-right"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "alt",
+        "right"
+       ]
+      }
+     },
+     {
+      "id": "b3",
+      "x": 2,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Neu laden",
+      "icon": {
+       "type": "mdi",
+       "value": "refresh"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "f5"
+       ]
+      }
+     },
+     {
+      "id": "b4",
+      "x": 3,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Suchen",
+      "icon": {
+       "type": "mdi",
+       "value": "magnify"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "f"
+       ]
+      }
+     },
+     {
+      "id": "b5",
+      "x": 4,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Lesezeichen",
+      "icon": {
+       "type": "mdi",
+       "value": "star-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "d"
+       ]
+      }
+     },
+     {
+      "id": "b6",
+      "x": 0,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Neuer Tab",
+      "icon": {
+       "type": "mdi",
+       "value": "tab-plus"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "t"
+       ]
+      }
+     },
+     {
+      "id": "b7",
+      "x": 1,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Tab schließen",
+      "icon": {
+       "type": "mdi",
+       "value": "tab-remove"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": "b8",
+      "x": 2,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Wieder öffnen",
+      "icon": {
+       "type": "mdi",
+       "value": "tab-unselected"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "shift",
+        "t"
+       ]
+      }
+     },
+     {
+      "id": "b9",
+      "x": 3,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Voriger Tab",
+      "icon": {
+       "type": "mdi",
+       "value": "chevron-left"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "shift",
+        "tab"
+       ]
+      }
+     },
+     {
+      "id": "b10",
+      "x": 4,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Nächster Tab",
+      "icon": {
+       "type": "mdi",
+       "value": "chevron-right"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "tab"
+       ]
+      }
+     },
+     {
+      "id": "b11",
+      "x": 0,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Verkleinern",
+      "icon": {
+       "type": "mdi",
+       "value": "magnify-minus-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "minus"
+       ]
+      }
+     },
+     {
+      "id": "b12",
+      "x": 1,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Vergrößern",
+      "icon": {
+       "type": "mdi",
+       "value": "magnify-plus-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "plus"
+       ]
+      }
+     },
+     {
+      "id": "b13",
+      "x": 2,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Vollbild",
+      "icon": {
+       "type": "mdi",
+       "value": "fullscreen"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "f11"
+       ]
+      }
+     },
+     {
+      "id": "b14",
+      "x": 3,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Adresszeile",
+      "icon": {
+       "type": "mdi",
+       "value": "form-textbox"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "l"
+       ]
+      }
+     },
+     {
+      "id": "b15",
+      "x": 4,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Verlassen",
+      "icon": {
+       "type": "mdi",
+       "value": "exit-to-app"
+      },
+      "action": {
+       "type": "profile",
+       "profile": "__home"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "en": {
+  "Seite zurück": "Go back",
+  "Seite vor": "Go forward",
+  "Neu laden": "Reload",
+  "Suchen": "Find",
+  "Lesezeichen": "Bookmark",
+  "Neuer Tab": "New tab",
+  "Tab schließen": "Close tab",
+  "Wieder öffnen": "Reopen tab",
+  "Voriger Tab": "Previous tab",
+  "Nächster Tab": "Next tab",
+  "Verkleinern": "Zoom out",
+  "Vergrößern": "Zoom in",
+  "Vollbild": "Full screen",
+  "Adresszeile": "Address bar",
+  "Verlassen": "Leave",
+  "Tabs, Zoom und Suche für Chrome, Edge und Firefox.": "Tabs, zoom and search for Chrome, Edge and Firefox."
+ }
+}

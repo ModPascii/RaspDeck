@@ -77,6 +77,19 @@ const EN = {
   'Stummschalten wird auf diesem System nicht unterstützt': 'Muting is not supported on this system',
   'Unbekannte PC-Aktion: {op}': 'Unknown PC action: {op}',
 
+  // OBS
+  'OBS wurde auf diesem PC nicht gefunden': 'OBS was not found on this PC',
+  'In OBS ist der WebSocket-Server ausgeschaltet (Werkzeuge → WebSocket-Servereinstellungen)': 'The WebSocket server is turned off in OBS (Tools → WebSocket Server Settings)',
+  'OBS ist nicht geöffnet': 'OBS is not open',
+  'OBS lehnt das Passwort ab – bitte OBS neu starten': 'OBS rejects the password – please restart OBS',
+  'OBS-Fehler {code}': 'OBS error {code}',
+  'OBS antwortet nicht': 'OBS does not respond',
+  'Es läuft gerade keine Aufnahme': 'Nothing is being recorded right now',
+  'Unbekannte OBS-Aktion: {op}': 'Unknown OBS action: {op}',
+  'In OBS gibt es keine {n}. Szene': 'OBS has no scene number {n}',
+  'Keine Szene gewählt': 'No scene selected',
+  'Die Szene „{name}“ gibt es in OBS nicht': 'The scene “{name}” does not exist in OBS',
+
   // errors of winhelper.ps1 and displaysetup.ps1, translated by tError()
   'SendInput blockiert (Fehler {n}) - läuft das Zielprogramm als Administrator?': 'SendInput blocked (error {n}) - is the target program running as administrator?',
   'Der Bildschirm-Treiber ist nicht installiert': 'The screen driver is not installed',

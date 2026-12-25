@@ -10,6 +10,7 @@ const { Agent } = require('./agent');
 const pc = require('./pcactions');
 const { PcMonitor } = require('./pcstate');
 const { DisplayShare } = require('./display');
+const { ObsLink } = require('./obs');
 const { setupDriver } = require('./displaysetup');
 const { t, setLang, getLang, EN } = require('./i18n');
 
@@ -176,7 +177,7 @@ function startAgent() {
     return;
   }
   agent = new Agent({ host: deck.host, port: deck.port, token, version: app.getVersion(), execute: pc.execute,
-    monitor: new PcMonitor(), display: displayShare });
+    monitor: new PcMonitor(), display: displayShare, obs: new ObsLink() });
   agent.on('status', (s) => {
     if (s === 'unpaired') {
       settings.setToken(deck.id, null);

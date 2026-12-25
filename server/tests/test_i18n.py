@@ -18,7 +18,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 WEB = [p for d in ("deck", "editor/js", "shared/js") for p in sorted((ROOT / "web" / d).glob("*.js")) if p.name != "en.js"]
 DESKTOP = [p for p in sorted((ROOT / "desktop" / "src").rglob("*.js")) if p.name != "i18n.js"]
 STRING = r"'((?:[^'\\\n]|\\.)*)'"
-SAME = {"Timer"}  # words that are the same in both languages
+# names and words that are the same in both languages
+SAME = {"Timer", "Countdown", "Deck", "Deutsch", "Display", "Emoji", "English", "HA", "Home Assistant", "Hue", "Icons",
+        "Neon", "OBS Studio", "PIN", "Philips Hue", "Play / Pause", "Webhook / HTTP"}
 GERMAN = re.compile(r"[äöüÄÖÜß„]")
 
 
@@ -49,11 +51,14 @@ def check_js(files, en):
         used = [unescape(s) for s in re.findall(rf"\b(?:t|tr|tx|tError|isText)\((?:[\w.]+, )?{STRING}", src)]
         for a, b in re.findall(rf"\\bt\\([^()'\\n]*(?:\\([^()]*\\)[^()'\\n]*)?\\? {STRING} : {STRING}\\)", src):
             used += [unescape(a), unescape(b)]
+        # errors are translated where they are shown: t(e.message)
+        used += [unescape(s) for s in re.findall(rf"new Error\({STRING}\)", src)]
+        used += [unescape(s) for s in re.findall(rf"\blabel: {STRING}", src)]
         missing += [f"{path.name}: {s}" for s in used if s not in en and s not in SAME]
         # texts in option lists, translated where they are shown; user interface without t() at all
         rest = re.sub(r"lang === 'en' \? '[^']*' : '[^']*'", "", src)
         used += [unescape(s) for s in re.findall(STRING, rest) if GERMAN.search(s)]
-        missing += [f"{path.name}: {s}" for s in used if s not in en and (GERMAN.search(s) or " " in s)]
+        missing += [f"{path.name}: {s}" for s in used if s not in en and s not in SAME and (GERMAN.search(s) or " " in s)]
         # German text directly in a template or attribute
         bare = re.sub(STRING, "''", rest)
         missing += [f"{path.name}: {line.strip()[:100]}" for line in bare.splitlines() if GERMAN.search(line)]

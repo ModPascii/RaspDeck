@@ -1,0 +1,398 @@
+{
+ "app": "raspdeck",
+ "kind": "profile",
+ "format": 1,
+ "id": "medien",
+ "info": {
+  "name": "Musik & Video",
+  "description": "Große Wiedergabe, Lautstärke und eine Seite zum Steuern von YouTube.",
+  "icon": "music-box-outline",
+  "note": "Die YouTube-Seite wirkt, wenn das Video im Browser vorne ist und einmal angeklickt wurde."
+ },
+ "profile": {
+  "name": "Musik & Video",
+  "theme": "sunset",
+  "grid": {
+   "cols": 5,
+   "rows": 3,
+   "gap": 12,
+   "padding": 14
+  },
+  "apps": [
+   "Spotify"
+  ],
+  "pages": [
+   {
+    "id": "m",
+    "name": "Musik",
+    "buttons": [
+     {
+      "id": "m1",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 2,
+      "label": "Wiedergabe",
+      "action": {
+       "type": "pc",
+       "op": "media",
+       "media": "playpause"
+      },
+      "widget": {
+       "type": "media"
+      }
+     },
+     {
+      "id": "m2",
+      "x": 4,
+      "y": 0,
+      "w": 1,
+      "h": 2,
+      "label": "Lautstärke",
+      "action": {
+       "type": "pc",
+       "op": "mute",
+       "target": "speaker",
+       "mode": "toggle"
+      },
+      "widget": {
+       "type": "slider",
+       "source": "pc",
+       "target": "speaker"
+      }
+     },
+     {
+      "id": "m3",
+      "x": 0,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Zurück",
+      "icon": {
+       "type": "mdi",
+       "value": "skip-previous"
+      },
+      "action": {
+       "type": "pc",
+       "op": "media",
+       "media": "prev"
+      }
+     },
+     {
+      "id": "m4",
+      "x": 1,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Play / Pause",
+      "icon": {
+       "type": "mdi",
+       "value": "play-pause"
+      },
+      "action": {
+       "type": "pc",
+       "op": "media",
+       "media": "playpause"
+      }
+     },
+     {
+      "id": "m5",
+      "x": 2,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Weiter",
+      "icon": {
+       "type": "mdi",
+       "value": "skip-next"
+      },
+      "action": {
+       "type": "pc",
+       "op": "media",
+       "media": "next"
+      }
+     },
+     {
+      "id": "m6",
+      "x": 3,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "YouTube",
+      "icon": {
+       "type": "mdi",
+       "value": "youtube"
+      },
+      "action": {
+       "type": "page",
+       "page": "y"
+      }
+     },
+     {
+      "id": "m7",
+      "x": 4,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Verlassen",
+      "icon": {
+       "type": "mdi",
+       "value": "arrow-left"
+      },
+      "action": {
+       "type": "profile",
+       "profile": "__home"
+      }
+     }
+    ]
+   },
+   {
+    "id": "y",
+    "name": "YouTube",
+    "buttons": [
+     {
+      "id": "y1",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "10 s zurück",
+      "icon": {
+       "type": "mdi",
+       "value": "rewind-10"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "j"
+       ]
+      }
+     },
+     {
+      "id": "y2",
+      "x": 1,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "Play / Pause",
+      "icon": {
+       "type": "mdi",
+       "value": "play-pause"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "k"
+       ]
+      }
+     },
+     {
+      "id": "y3",
+      "x": 3,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "10 s vor",
+      "icon": {
+       "type": "mdi",
+       "value": "fast-forward-10"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "l"
+       ]
+      }
+     },
+     {
+      "id": "y4",
+      "x": 4,
+      "y": 0,
+      "w": 1,
+      "h": 2,
+      "label": "Lautstärke",
+      "action": {
+       "type": "pc",
+       "op": "mute",
+       "target": "speaker",
+       "mode": "toggle"
+      },
+      "widget": {
+       "type": "slider",
+       "source": "pc",
+       "target": "speaker"
+      }
+     },
+     {
+      "id": "y5",
+      "x": 0,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Vollbild",
+      "icon": {
+       "type": "mdi",
+       "value": "fullscreen"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "f"
+       ]
+      }
+     },
+     {
+      "id": "y6",
+      "x": 1,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Untertitel",
+      "icon": {
+       "type": "mdi",
+       "value": "closed-caption-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "c"
+       ]
+      }
+     },
+     {
+      "id": "y7",
+      "x": 2,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Miniplayer",
+      "icon": {
+       "type": "mdi",
+       "value": "picture-in-picture-bottom-right"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "i"
+       ]
+      }
+     },
+     {
+      "id": "y8",
+      "x": 3,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Nächstes Video",
+      "icon": {
+       "type": "mdi",
+       "value": "skip-next"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "shift",
+        "n"
+       ]
+      }
+     },
+     {
+      "id": "y9",
+      "x": 0,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Musik",
+      "icon": {
+       "type": "mdi",
+       "value": "arrow-left"
+      },
+      "action": {
+       "type": "page",
+       "page": "m"
+      }
+     },
+     {
+      "id": "y10",
+      "x": 1,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Von vorn",
+      "icon": {
+       "type": "mdi",
+       "value": "restart"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "0"
+       ]
+      }
+     },
+     {
+      "id": "y11",
+      "x": 2,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "YouTube öffnen",
+      "icon": {
+       "type": "mdi",
+       "value": "youtube"
+      },
+      "action": {
+       "type": "pc",
+       "op": "url",
+       "url": "https://www.youtube.com"
+      }
+     },
+     {
+      "id": "y12",
+      "x": 3,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "Einschlafen",
+      "action": {
+       "type": "none"
+      },
+      "widget": {
+       "type": "timer",
+       "mode": "countdown",
+       "seconds": 1800
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "en": {
+  "Wiedergabe": "Now playing",
+  "Lautstärke": "Volume",
+  "Zurück": "Previous",
+  "Weiter": "Next",
+  "Verlassen": "Leave",
+  "10 s zurück": "Back 10 s",
+  "10 s vor": "Forward 10 s",
+  "Vollbild": "Full screen",
+  "Untertitel": "Captions",
+  "Miniplayer": "Miniplayer",
+  "Nächstes Video": "Next video",
+  "Musik": "Music",
+  "Von vorn": "Restart",
+  "YouTube öffnen": "Open YouTube",
+  "Einschlafen": "Sleep timer",
+  "Musik & Video": "Music & video",
+  "Große Wiedergabe, Lautstärke und eine Seite zum Steuern von YouTube.": "Large now playing, volume and a page to control YouTube.",
+  "Die YouTube-Seite wirkt, wenn das Video im Browser vorne ist und einmal angeklickt wurde.": "The YouTube page works while the video is in front in the browser and was clicked once."
+ }
+}

@@ -15,6 +15,7 @@ export function IntegrationsView() {
       <${HueCard} />
       <${HaCard} />
       <${PcCard} />
+      <${ObsCard} />
       <${WeatherCard} />
       <${CalendarCard} />
     </div>
@@ -198,6 +199,39 @@ function PcCard() {
     : html`<div class="notice notice-soft">${I('download')}
         <div>${isDesktop ? t('Diese App verbindet sich automatisch als PC – bitte kurz warten.')
     : tx('Lade die Desktop-App von {link} (RaspDeck-Setup.exe).', { link: html`<a href="https://github.com/ModPascii/RaspDeck/releases/latest" target="_blank" rel="noreferrer">GitHub Releases</a>` })}</div></div>`}
+  <//>`;
+}
+
+// ------------------------------------------------------------------ OBS
+const OBS_STATUS = {
+  connected: ['connected', 'Verbunden'], closed: ['off', 'OBS nicht geöffnet'], disabled: ['connecting', 'In OBS einschalten'],
+  auth: ['error', 'Passwort abgelehnt'], missing: ['off', 'Nicht gefunden'],
+};
+
+function ObsCard() {
+  const obs = S.runtime?.obs || {};
+  const agents = S.runtime?.agents || [];
+  const [pill, label] = OBS_STATUS[obs.status] || ['off', agents.length ? 'App aktualisieren' : 'Kein PC online'];
+  let body;
+  if (obs.status === 'connected') {
+    body = html`<dl class="kv">
+      <dt>${t('PC')}</dt><dd>${obs.pc}</dd>
+      <dt>${t('Szenen')}</dt><dd>${obs.scenes.join(', ') || '–'}</dd>
+    </dl>`;
+  } else if (obs.status === 'closed') {
+    body = html`<p class="hint">${t('Sobald du OBS am PC öffnest, verbindet sich RaspDeck von selbst.')}</p>`;
+  } else if (obs.status === 'auth') {
+    body = html`<p class="hint">${t('Starte OBS einmal neu, damit das Passwort aus den OBS-Einstellungen gilt.')}</p>`;
+  } else if (obs.status) {
+    body = html`<p class="hint">${t('Einmalig in OBS (ab Version 28) am PC:')} <strong>${t('Werkzeuge → WebSocket-Servereinstellungen → WebSocket-Server aktivieren')}</strong>${t(', dann OK.')}
+      ${' '}${t('Das Passwort liest die RaspDeck-App selbst aus. Es bleibt auf dem PC.')}</p>`;
+  } else {
+    body = html`<p class="hint">${agents.length ? t('Die RaspDeck-App auf dem PC ist zu alt für OBS. Bitte aktualisieren.')
+      : t('Die Verbindung läuft über die RaspDeck-App auf dem PC, auf dem OBS installiert ist.')}</p>`;
+  }
+  return html`<${Card} title="OBS Studio" icon="video-outline" status=${html`<${StatusPill} status=${pill} label=${t(label)} />`}>
+    <p>${t('Szenen wechseln, Aufnahme und Stream starten und live sehen, was gerade läuft.')}</p>
+    ${body}
   <//>`;
 }
 

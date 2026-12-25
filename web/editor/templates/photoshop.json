@@ -1,0 +1,740 @@
+{
+ "app": "raspdeck",
+ "kind": "profile",
+ "format": 1,
+ "id": "photoshop",
+ "info": {
+  "name": "Photoshop",
+  "description": "Werkzeuge, Ebenen und Bildkorrekturen auf einen Tipp.",
+  "icon": "image-edit-outline",
+  "note": "Nutzt die Standard-Tastenkürzel von Photoshop. Hast du sie geändert, passe die Knöpfe an."
+ },
+ "profile": {
+  "name": "Photoshop",
+  "theme": "midnight",
+  "grid": {
+   "cols": 6,
+   "rows": 3,
+   "gap": 12,
+   "padding": 14
+  },
+  "apps": [
+   "Photoshop"
+  ],
+  "pages": [
+   {
+    "id": "w",
+    "name": "Werkzeuge",
+    "buttons": [
+     {
+      "id": "w1",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Rückgängig",
+      "icon": {
+       "type": "mdi",
+       "value": "undo"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": "w2",
+      "x": 1,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Wiederholen",
+      "icon": {
+       "type": "mdi",
+       "value": "redo"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "shift",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": "w3",
+      "x": 2,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Verschieben",
+      "icon": {
+       "type": "mdi",
+       "value": "cursor-move"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "v"
+       ]
+      }
+     },
+     {
+      "id": "w4",
+      "x": 3,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Pinsel",
+      "icon": {
+       "type": "mdi",
+       "value": "brush"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "b"
+       ]
+      }
+     },
+     {
+      "id": "w5",
+      "x": 4,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Radierer",
+      "icon": {
+       "type": "mdi",
+       "value": "eraser"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "e"
+       ]
+      }
+     },
+     {
+      "id": "w6",
+      "x": 5,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Speichern",
+      "icon": {
+       "type": "mdi",
+       "value": "content-save-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "s"
+       ]
+      }
+     },
+     {
+      "id": "w7",
+      "x": 0,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Lasso",
+      "icon": {
+       "type": "mdi",
+       "value": "lasso"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "l"
+       ]
+      }
+     },
+     {
+      "id": "w8",
+      "x": 1,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Schnellauswahl",
+      "icon": {
+       "type": "mdi",
+       "value": "auto-fix"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "w"
+       ]
+      },
+      "style": {
+       "labelSize": 13
+      }
+     },
+     {
+      "id": "w9",
+      "x": 2,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Stempel",
+      "icon": {
+       "type": "mdi",
+       "value": "stamper"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "s"
+       ]
+      }
+     },
+     {
+      "id": "w10",
+      "x": 3,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Reparatur",
+      "icon": {
+       "type": "mdi",
+       "value": "bandage"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "j"
+       ]
+      }
+     },
+     {
+      "id": "w11",
+      "x": 4,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Freistellen",
+      "icon": {
+       "type": "mdi",
+       "value": "crop"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "c"
+       ]
+      }
+     },
+     {
+      "id": "w12",
+      "x": 5,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Pipette",
+      "icon": {
+       "type": "mdi",
+       "value": "eyedropper"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "i"
+       ]
+      }
+     },
+     {
+      "id": "w13",
+      "x": 0,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Farben tauschen",
+      "icon": {
+       "type": "mdi",
+       "value": "swap-horizontal"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "x"
+       ]
+      }
+     },
+     {
+      "id": "w14",
+      "x": 1,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Text",
+      "icon": {
+       "type": "mdi",
+       "value": "format-text"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "t"
+       ]
+      }
+     },
+     {
+      "id": "w15",
+      "x": 2,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Einpassen",
+      "icon": {
+       "type": "mdi",
+       "value": "fit-to-page-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "0"
+       ]
+      }
+     },
+     {
+      "id": "w16",
+      "x": 3,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "100 %",
+      "icon": {
+       "type": "mdi",
+       "value": "magnify"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "1"
+       ]
+      }
+     },
+     {
+      "id": "w17",
+      "x": 4,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Ebenen",
+      "icon": {
+       "type": "mdi",
+       "value": "layers-outline"
+      },
+      "action": {
+       "type": "page",
+       "page": "e"
+      }
+     },
+     {
+      "id": "w18",
+      "x": 5,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Zurück",
+      "icon": {
+       "type": "mdi",
+       "value": "arrow-left"
+      },
+      "action": {
+       "type": "profile",
+       "profile": "__home"
+      }
+     }
+    ]
+   },
+   {
+    "id": "e",
+    "name": "Ebenen & Farbe",
+    "buttons": [
+     {
+      "id": "e1",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Neue Ebene",
+      "icon": {
+       "type": "mdi",
+       "value": "layers-plus"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "shift",
+        "n"
+       ]
+      }
+     },
+     {
+      "id": "e2",
+      "x": 1,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Duplizieren",
+      "icon": {
+       "type": "mdi",
+       "value": "content-duplicate"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "j"
+       ]
+      }
+     },
+     {
+      "id": "e3",
+      "x": 2,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Gruppieren",
+      "icon": {
+       "type": "mdi",
+       "value": "folder-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "g"
+       ]
+      }
+     },
+     {
+      "id": "e4",
+      "x": 3,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Verbinden",
+      "icon": {
+       "type": "mdi",
+       "value": "arrow-collapse-down"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "e"
+       ]
+      }
+     },
+     {
+      "id": "e5",
+      "x": 4,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Transformieren",
+      "icon": {
+       "type": "mdi",
+       "value": "vector-square"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "t"
+       ]
+      },
+      "style": {
+       "labelSize": 13
+      }
+     },
+     {
+      "id": "e6",
+      "x": 5,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Löschen",
+      "icon": {
+       "type": "mdi",
+       "value": "delete-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "delete"
+       ]
+      }
+     },
+     {
+      "id": "e7",
+      "x": 0,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Auswahl aufheben",
+      "icon": {
+       "type": "mdi",
+       "value": "selection-off"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "d"
+       ]
+      }
+     },
+     {
+      "id": "e8",
+      "x": 1,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Auswahl umkehren",
+      "icon": {
+       "type": "mdi",
+       "value": "select-inverse"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "shift",
+        "i"
+       ]
+      }
+     },
+     {
+      "id": "e9",
+      "x": 2,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Tonwerte",
+      "icon": {
+       "type": "mdi",
+       "value": "chart-histogram"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "l"
+       ]
+      }
+     },
+     {
+      "id": "e10",
+      "x": 3,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Kurven",
+      "icon": {
+       "type": "mdi",
+       "value": "chart-bell-curve-cumulative"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "m"
+       ]
+      }
+     },
+     {
+      "id": "e11",
+      "x": 4,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Farbton",
+      "icon": {
+       "type": "mdi",
+       "value": "palette-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "u"
+       ]
+      }
+     },
+     {
+      "id": "e12",
+      "x": 5,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Farbbalance",
+      "icon": {
+       "type": "mdi",
+       "value": "scale-balance"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "b"
+       ]
+      }
+     },
+     {
+      "id": "e13",
+      "x": 0,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Werkzeuge",
+      "icon": {
+       "type": "mdi",
+       "value": "arrow-left"
+      },
+      "action": {
+       "type": "page",
+       "page": "__back"
+      }
+     },
+     {
+      "id": "e14",
+      "x": 1,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Umkehren",
+      "icon": {
+       "type": "mdi",
+       "value": "invert-colors"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "i"
+       ]
+      }
+     },
+     {
+      "id": "e15",
+      "x": 2,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Speichern unter",
+      "icon": {
+       "type": "mdi",
+       "value": "content-save-edit-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "shift",
+        "s"
+       ]
+      }
+     },
+     {
+      "id": "e16",
+      "x": 3,
+      "y": 2,
+      "w": 3,
+      "h": 1,
+      "label": "Lautstärke",
+      "action": {
+       "type": "pc",
+       "op": "mute",
+       "target": "speaker",
+       "mode": "toggle"
+      },
+      "widget": {
+       "type": "slider",
+       "source": "pc",
+       "target": "speaker"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "en": {
+  "Rückgängig": "Undo",
+  "Wiederholen": "Redo",
+  "Verschieben": "Move",
+  "Pinsel": "Brush",
+  "Radierer": "Eraser",
+  "Speichern": "Save",
+  "Schnellauswahl": "Quick select",
+  "Stempel": "Clone stamp",
+  "Reparatur": "Healing",
+  "Freistellen": "Crop",
+  "Pipette": "Eyedropper",
+  "Farben tauschen": "Swap colors",
+  "Einpassen": "Fit",
+  "Ebenen": "Layers",
+  "Zurück": "Back",
+  "Neue Ebene": "New layer",
+  "Duplizieren": "Duplicate",
+  "Gruppieren": "Group",
+  "Verbinden": "Merge down",
+  "Transformieren": "Transform",
+  "Löschen": "Delete",
+  "Auswahl aufheben": "Deselect",
+  "Auswahl umkehren": "Invert selection",
+  "Tonwerte": "Levels",
+  "Kurven": "Curves",
+  "Farbton": "Hue/Saturation",
+  "Farbbalance": "Color balance",
+  "Werkzeuge": "Tools",
+  "Umkehren": "Invert",
+  "Speichern unter": "Save as",
+  "Lautstärke": "Volume",
+  "Werkzeuge, Ebenen und Bildkorrekturen auf einen Tipp.": "Tools, layers and adjustments at a tap.",
+  "Nutzt die Standard-Tastenkürzel von Photoshop. Hast du sie geändert, passe die Knöpfe an.": "Uses Photoshop's default shortcuts. If you changed yours, adjust the buttons.",
+  "Ebenen & Farbe": "Layers & color"
+ }
+}

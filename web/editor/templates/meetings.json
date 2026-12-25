@@ -1,0 +1,471 @@
+{
+ "app": "raspdeck",
+ "kind": "profile",
+ "format": 1,
+ "id": "meetings",
+ "info": {
+  "name": "Meetings",
+  "description": "Mikro, Kamera, Hand heben und Auflegen für Teams und Zoom.",
+  "icon": "account-group-outline",
+  "note": "Die Kürzel wirken, wenn Teams oder Zoom im Vordergrund ist."
+ },
+ "profile": {
+  "name": "Meetings",
+  "theme": "ocean",
+  "grid": {
+   "cols": 5,
+   "rows": 3,
+   "gap": 12,
+   "padding": 14
+  },
+  "apps": [
+   "ms-teams",
+   "Zoom"
+  ],
+  "pages": [
+   {
+    "id": "t",
+    "name": "Teams",
+    "buttons": [
+     {
+      "id": "t1",
+      "x": 0,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "Mikrofon",
+      "icon": {
+       "type": "mdi",
+       "value": "microphone"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "shift",
+        "m"
+       ]
+      }
+     },
+     {
+      "id": "t2",
+      "x": 2,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "Kamera",
+      "icon": {
+       "type": "mdi",
+       "value": "video-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "shift",
+        "o"
+       ]
+      }
+     },
+     {
+      "id": "t3",
+      "x": 4,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Hand heben",
+      "icon": {
+       "type": "mdi",
+       "value": "hand-back-right-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "shift",
+        "k"
+       ]
+      }
+     },
+     {
+      "id": "t4",
+      "x": 0,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "Bildschirm teilen",
+      "icon": {
+       "type": "mdi",
+       "value": "monitor-share"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "shift",
+        "e"
+       ]
+      }
+     },
+     {
+      "id": "t5",
+      "x": 2,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "Lautstärke",
+      "action": {
+       "type": "pc",
+       "op": "mute",
+       "target": "speaker",
+       "mode": "toggle"
+      },
+      "widget": {
+       "type": "slider",
+       "source": "pc",
+       "target": "speaker"
+      }
+     },
+     {
+      "id": "t6",
+      "x": 4,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Auflegen",
+      "icon": {
+       "type": "mdi",
+       "value": "phone-hangup"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "shift",
+        "h"
+       ]
+      },
+      "confirm": "ask",
+      "style": {
+       "bg": "#B3263A"
+      }
+     },
+     {
+      "id": "t7",
+      "x": 0,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Annehmen",
+      "icon": {
+       "type": "mdi",
+       "value": "phone"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "shift",
+        "s"
+       ]
+      }
+     },
+     {
+      "id": "t8",
+      "x": 1,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Ablehnen",
+      "icon": {
+       "type": "mdi",
+       "value": "phone-cancel-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "shift",
+        "d"
+       ]
+      }
+     },
+     {
+      "id": "t9",
+      "x": 2,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Kalender",
+      "icon": {
+       "type": "mdi",
+       "value": "calendar-month-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "3"
+       ]
+      }
+     },
+     {
+      "id": "t10",
+      "x": 3,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Zoom",
+      "icon": {
+       "type": "mdi",
+       "value": "arrow-right"
+      },
+      "action": {
+       "type": "page",
+       "page": "z"
+      }
+     },
+     {
+      "id": "t11",
+      "x": 4,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Zurück",
+      "icon": {
+       "type": "mdi",
+       "value": "arrow-left"
+      },
+      "action": {
+       "type": "profile",
+       "profile": "__home"
+      }
+     }
+    ]
+   },
+   {
+    "id": "z",
+    "name": "Zoom",
+    "buttons": [
+     {
+      "id": "z1",
+      "x": 0,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "Mikrofon",
+      "icon": {
+       "type": "mdi",
+       "value": "microphone"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "alt",
+        "a"
+       ]
+      }
+     },
+     {
+      "id": "z2",
+      "x": 2,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "Kamera",
+      "icon": {
+       "type": "mdi",
+       "value": "video-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "alt",
+        "v"
+       ]
+      }
+     },
+     {
+      "id": "z3",
+      "x": 4,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Hand heben",
+      "icon": {
+       "type": "mdi",
+       "value": "hand-back-right-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "alt",
+        "y"
+       ]
+      }
+     },
+     {
+      "id": "z4",
+      "x": 0,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "Bildschirm teilen",
+      "icon": {
+       "type": "mdi",
+       "value": "monitor-share"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "alt",
+        "s"
+       ]
+      }
+     },
+     {
+      "id": "z5",
+      "x": 2,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "Lautstärke",
+      "action": {
+       "type": "pc",
+       "op": "mute",
+       "target": "speaker",
+       "mode": "toggle"
+      },
+      "widget": {
+       "type": "slider",
+       "source": "pc",
+       "target": "speaker"
+      }
+     },
+     {
+      "id": "z6",
+      "x": 4,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Verlassen",
+      "icon": {
+       "type": "mdi",
+       "value": "phone-hangup"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "alt",
+        "q"
+       ]
+      },
+      "style": {
+       "bg": "#B3263A"
+      }
+     },
+     {
+      "id": "z7",
+      "x": 0,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Chat",
+      "icon": {
+       "type": "mdi",
+       "value": "chat-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "alt",
+        "h"
+       ]
+      }
+     },
+     {
+      "id": "z8",
+      "x": 1,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Teilnehmer",
+      "icon": {
+       "type": "mdi",
+       "value": "account-multiple-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "alt",
+        "u"
+       ]
+      }
+     },
+     {
+      "id": "z9",
+      "x": 2,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "Nächste Termine",
+      "action": {
+       "type": "none"
+      },
+      "widget": {
+       "type": "calendar"
+      }
+     },
+     {
+      "id": "z10",
+      "x": 4,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Teams",
+      "icon": {
+       "type": "mdi",
+       "value": "arrow-left"
+      },
+      "action": {
+       "type": "page",
+       "page": "t"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "en": {
+  "Lautstärke": "Volume",
+  "Auflegen": "Leave",
+  "Annehmen": "Accept",
+  "Ablehnen": "Decline",
+  "Kalender": "Calendar",
+  "Zurück": "Back",
+  "Mikrofon": "Microphone",
+  "Kamera": "Camera",
+  "Hand heben": "Raise hand",
+  "Bildschirm teilen": "Share screen",
+  "Verlassen": "Leave",
+  "Teilnehmer": "Participants",
+  "Nächste Termine": "Upcoming",
+  "Mikro, Kamera, Hand heben und Auflegen für Teams und Zoom.": "Mic, camera, raise hand and hang up for Teams and Zoom.",
+  "Die Kürzel wirken, wenn Teams oder Zoom im Vordergrund ist.": "The shortcuts work while Teams or Zoom is in front."
+ }
+}

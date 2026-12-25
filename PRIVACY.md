@@ -15,6 +15,8 @@ ads, no trackers and no user account.
   - title, artist and cover of what is currently playing
   - CPU, memory and graphics card load
   - name and title of the program in the foreground, for switching profiles automatically
+  - if the OBS WebSocket server is enabled: names of the OBS scenes and whether a recording or stream is running.
+    The app reads the password for this from the OBS settings. It stays on the PC
 - If you use the second screen, the app sends its picture, encrypted, straight to your deck for as long as it is
   shown there. Only this additional screen is transmitted, not your main screen. Nothing is recorded.
 - It runs actions that you created in the editor yourself, such as keyboard shortcuts, programs or commands.
