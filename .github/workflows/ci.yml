@@ -41,6 +41,8 @@ jobs:
       - name: JavaScript-Syntax
         run: |
           for f in $(git ls-files 'web/**/*.js' | grep -v vendor); do node --check --input-type=module < "$f" || exit 1; done
+      - name: Profildateien testen
+        run: node --test tools/test/profilefile.test.mjs
       - name: Pi-Paket bauen
         run: tools/make_pi_package.sh
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,507 @@
+{
+ "app": "raspdeck",
+ "kind": "profile",
+ "format": 1,
+ "id": "spiele",
+ "info": {
+  "name": "Spiele",
+  "description": "Ton, Mikro, Mitschnitte und Auslastung griffbereit neben dem Spiel.",
+  "icon": "gamepad-variant-outline",
+  "note": "Mitschnitte und Screenshots laufen über die Xbox Game Bar von Windows. Trage unter „Profil verwalten“ deine Spiele ein, dann erscheint das Profil von selbst."
+ },
+ "profile": {
+  "name": "Spiele",
+  "theme": "neon",
+  "grid": {
+   "cols": 5,
+   "rows": 3,
+   "gap": 12,
+   "padding": 14
+  },
+  "apps": [],
+  "pages": [
+   {
+    "id": "s",
+    "name": "Spiel",
+    "buttons": [
+     {
+      "id": "s1",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 2,
+      "label": "Lautstärke",
+      "action": {
+       "type": "pc",
+       "op": "mute",
+       "target": "speaker",
+       "mode": "toggle"
+      },
+      "widget": {
+       "type": "slider",
+       "source": "pc",
+       "target": "speaker"
+      }
+     },
+     {
+      "id": "s2",
+      "x": 1,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Mikro an",
+      "icon": {
+       "type": "mdi",
+       "value": "microphone"
+      },
+      "action": {
+       "type": "pc",
+       "op": "mute",
+       "target": "mic",
+       "mode": "toggle"
+      },
+      "mode": "toggle",
+      "label2": "Mikro aus",
+      "icon2": {
+       "type": "mdi",
+       "value": "microphone-off"
+      },
+      "style": {
+       "activeBg": "#E5384F"
+      }
+     },
+     {
+      "id": "s3",
+      "x": 2,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Ton an",
+      "icon": {
+       "type": "mdi",
+       "value": "volume-high"
+      },
+      "action": {
+       "type": "pc",
+       "op": "mute",
+       "target": "speaker",
+       "mode": "toggle"
+      },
+      "mode": "toggle",
+      "label2": "Ton aus",
+      "icon2": {
+       "type": "mdi",
+       "value": "volume-off"
+      },
+      "style": {
+       "activeBg": "#E5384F"
+      }
+     },
+     {
+      "id": "s4",
+      "x": 3,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "PC-Auslastung",
+      "action": {
+       "type": "none"
+      },
+      "widget": {
+       "type": "pcload"
+      }
+     },
+     {
+      "id": "s5",
+      "x": 1,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Screenshot",
+      "icon": {
+       "type": "mdi",
+       "value": "camera-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "win",
+        "alt",
+        "printscreen"
+       ]
+      }
+     },
+     {
+      "id": "s6",
+      "x": 2,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Letzte 30 s",
+      "icon": {
+       "type": "mdi",
+       "value": "history"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "win",
+        "alt",
+        "g"
+       ]
+      }
+     },
+     {
+      "id": "s7",
+      "x": 3,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Aufnahme",
+      "icon": {
+       "type": "mdi",
+       "value": "record-circle-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "win",
+        "alt",
+        "r"
+       ]
+      }
+     },
+     {
+      "id": "s8",
+      "x": 4,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Game Bar",
+      "icon": {
+       "type": "mdi",
+       "value": "microsoft-xbox"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "win",
+        "g"
+       ]
+      }
+     },
+     {
+      "id": "s9",
+      "x": 0,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "Wiedergabe",
+      "action": {
+       "type": "pc",
+       "op": "media",
+       "media": "playpause"
+      },
+      "widget": {
+       "type": "media"
+      }
+     },
+     {
+      "id": "s10",
+      "x": 2,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Weiter",
+      "icon": {
+       "type": "mdi",
+       "value": "skip-next"
+      },
+      "action": {
+       "type": "pc",
+       "op": "media",
+       "media": "next"
+      }
+     },
+     {
+      "id": "s11",
+      "x": 3,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Mehr",
+      "icon": {
+       "type": "mdi",
+       "value": "dots-horizontal"
+      },
+      "action": {
+       "type": "page",
+       "page": "m"
+      }
+     },
+     {
+      "id": "s12",
+      "x": 4,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Zurück",
+      "icon": {
+       "type": "mdi",
+       "value": "arrow-left"
+      },
+      "action": {
+       "type": "profile",
+       "profile": "__home"
+      }
+     }
+    ]
+   },
+   {
+    "id": "m",
+    "name": "Mehr",
+    "buttons": [
+     {
+      "id": "m1",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Steam",
+      "icon": {
+       "type": "mdi",
+       "value": "steam"
+      },
+      "action": {
+       "type": "pc",
+       "op": "url",
+       "url": "steam://open/games"
+      }
+     },
+     {
+      "id": "m2",
+      "x": 1,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Discord",
+      "icon": {
+       "type": "mdi",
+       "value": "message-text-outline"
+      },
+      "action": {
+       "type": "pc",
+       "op": "url",
+       "url": "discord://"
+      }
+     },
+     {
+      "id": "m3",
+      "x": 2,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Task-Manager",
+      "icon": {
+       "type": "mdi",
+       "value": "chart-line"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "ctrl",
+        "shift",
+        "esc"
+       ]
+      }
+     },
+     {
+      "id": "m4",
+      "x": 3,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "HDR",
+      "icon": {
+       "type": "mdi",
+       "value": "hdr"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "win",
+        "alt",
+        "b"
+       ]
+      }
+     },
+     {
+      "id": "m5",
+      "x": 4,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "label": "Mikro im Clip",
+      "icon": {
+       "type": "mdi",
+       "value": "microphone-settings"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "win",
+        "alt",
+        "m"
+       ]
+      }
+     },
+     {
+      "id": "m6",
+      "x": 0,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "Pause",
+      "action": {
+       "type": "none"
+      },
+      "widget": {
+       "type": "timer",
+       "mode": "countdown",
+       "seconds": 900
+      }
+     },
+     {
+      "id": "m7",
+      "x": 2,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "Spielzeit",
+      "action": {
+       "type": "none"
+      },
+      "widget": {
+       "type": "timer",
+       "mode": "stopwatch"
+      }
+     },
+     {
+      "id": "m8",
+      "x": 4,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "label": "Fenster wechseln",
+      "icon": {
+       "type": "mdi",
+       "value": "swap-horizontal"
+      },
+      "action": {
+       "type": "pc",
+       "op": "hotkey",
+       "keys": [
+        "alt",
+        "tab"
+       ]
+      }
+     },
+     {
+      "id": "m9",
+      "x": 0,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Spiel",
+      "icon": {
+       "type": "mdi",
+       "value": "arrow-left"
+      },
+      "action": {
+       "type": "page",
+       "page": "__back"
+      }
+     },
+     {
+      "id": "m10",
+      "x": 1,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "",
+      "action": {
+       "type": "none"
+      },
+      "widget": {
+       "type": "clock"
+      }
+     },
+     {
+      "id": "m11",
+      "x": 3,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Dunkler",
+      "icon": {
+       "type": "mdi",
+       "value": "brightness-5"
+      },
+      "action": {
+       "type": "deck",
+       "op": "brightness_down"
+      }
+     },
+     {
+      "id": "m12",
+      "x": 4,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "label": "Heller",
+      "icon": {
+       "type": "mdi",
+       "value": "brightness-7"
+      },
+      "action": {
+       "type": "deck",
+       "op": "brightness_up"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "en": {
+  "Lautstärke": "Volume",
+  "Mikro an": "Mic on",
+  "Mikro aus": "Mic off",
+  "Ton an": "Sound on",
+  "Ton aus": "Sound off",
+  "PC-Auslastung": "PC load",
+  "Letzte 30 s": "Last 30 s",
+  "Aufnahme": "Record",
+  "Wiedergabe": "Now playing",
+  "Weiter": "Next",
+  "Mehr": "More",
+  "Zurück": "Back",
+  "Task-Manager": "Task Manager",
+  "Mikro im Clip": "Clip mic",
+  "Pause": "Break",
+  "Spielzeit": "Play time",
+  "Fenster wechseln": "Switch window",
+  "Spiel": "Game",
+  "Dunkler": "Dimmer",
+  "Heller": "Brighter",
+  "Spiele": "Gaming",
+  "Ton, Mikro, Mitschnitte und Auslastung griffbereit neben dem Spiel.": "Sound, mic, clips and PC load right next to your game.",
+  "Mitschnitte und Screenshots laufen über die Xbox Game Bar von Windows. Trage unter „Profil verwalten“ deine Spiele ein, dann erscheint das Profil von selbst.": "Clips and screenshots use the Windows Xbox Game Bar. Add your games under “Manage profile” and the profile appears by itself."
+ }
+}

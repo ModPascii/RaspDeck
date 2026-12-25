@@ -45,6 +45,7 @@ RaspDeck verwandelt einen Raspberry Pi mit Touch-Display in ein frei belegbares 
 | 🔁 **Zwei Zustände** | Umschalt-Knöpfe mit zweitem Symbol, zweiter Beschriftung und eigener Aktion für „aus“, z. B. Mikro an/aus oder Aufnahme starten/stoppen. Der Zustand kommt live vom PC, von Hue oder von Home Assistant |
 | 📊 **Widgets** | Wiedergabe mit Cover (Spotify, Browser …), PC-Auslastung (CPU/RAM/GPU), Wetter mit Vorschau, Timer und Stoppuhr, nächste Termine aus Google-, Outlook- oder iCloud-Kalendern, Uhr, Datum, Sensorwerte |
 | 🔀 **Auto-Profil** | Das Deck wechselt automatisch zum passenden Profil, sobald z. B. OBS, ein Spiel oder Photoshop am PC im Vordergrund ist, und danach wieder zurück |
+| 🧩 **Vorlagen** | Fertige Profile für OBS, Photoshop, Spiele, Meetings, Musik & Video und Browser mit einem Klick übernehmen. Eigene Profile als Datei mit anderen teilen |
 | 🌙 **Zeitpläne** | Das Display wird nachts von selbst dunkler, und Aktionen laufen an ausgewählten Tagen zu festen Uhrzeiten |
 | 🔒 **Schutz** | Kritische Knöpfe fragen nach („Wirklich ausführen?“) oder verlangen eine PIN |
 | 🔗 **Mehr** | Webhooks/HTTP, Multi-Aktionen mit Verzögerung, Bildschirmschoner (Uhr/Dimmen/Aus) |
@@ -131,6 +132,16 @@ Das legt das Profil **„Alltag“** mit diesen Seiten an:
 - **Medien:** Wiedergabe mit Cover, großer Lautstärkeregler, Mikro- und Ton-Umschalter, Display-Helligkeit, Timer, YouTube und Spotify
 
 Das Skript verwendet nur Geräte, die wirklich verbunden sind, also Philips Hue und Home Assistant am besten vorher einrichten. Deine bisherigen Profile bleiben erhalten, und eine Sicherung wird gespeichert. Mit `--dry-run` siehst du die Belegung vorher, ohne etwas zu ändern.
+
+### Vorlagen übernehmen und Profile teilen
+
+- **Übernehmen:** Unter **Knöpfe → Vorlagen** ein fertiges Profil ansehen und übernehmen. Es kommt als neues Profil dazu. Auf Wunsch legt RaspDeck auf deiner Startseite gleich einen Knopf zum Wechseln an. Die OBS-Vorlage braucht die Verbindung unter **Integrationen → OBS**.
+- **Teilen:** Unter **Knöpfe → Profil verwalten (⋯) → Teilen** speicherst du ein Profil als Datei, samt Bildern und eigenem Design. Lampen, Home-Assistant-Entitäten, Webhooks, Texte zum Eintippen und Pfade in deinem Benutzerordner bleiben bei dir. Programme, Webseiten und Befehle stehen lesbar in der Datei, RaspDeck zeigt sie dir vorher an.
+- **Datei öffnen:** Unter **Vorlagen → Datei öffnen** siehst du zuerst eine Vorschau und alles, was die Knöpfe auf deinem PC starten, öffnen oder eintippen. Übernimm nur Profile aus Quellen, denen du vertraust.
+
+<p align="center">
+  <img src="docs/screenshots/editor-vorlagen.png" alt="Vorlagen im Editor" width="820">
+</p>
 
 ### Philips Hue
 
@@ -223,6 +234,7 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
 python -m raspdeck --port 8080 --no-network     # Deck: http://localhost:8080/deck/ · Editor: /editor/
 python -m pytest -q
+node --test ../tools/test/profilefile.test.mjs      # Profildateien (Vorlagen, Teilen)
 
 # Hue-Bridge und Home Assistant simulieren
 python tests/mocks.py --hue-port 8091 --ha-port 8092
