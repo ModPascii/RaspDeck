@@ -4,6 +4,8 @@ from __future__ import annotations
 import copy
 import secrets
 
+from .i18n import get_lang, t
+
 SCHEMA_VERSION = 1
 
 
@@ -90,18 +92,18 @@ def default_config() -> dict:
     start_id, more_id = new_id("p"), new_id("p")
     start = {
         "id": start_id,
-        "name": "Start",
+        "name": t("Start"),
         "buttons": [
             _btn(0, 0, "", None, {"type": "none"}, w=2, widget={"type": "clock"}),
-            _btn(2, 0, "Heller", {"type": "mdi", "value": "brightness-7"},
+            _btn(2, 0, t("Heller"), {"type": "mdi", "value": "brightness-7"},
                  {"type": "deck", "op": "brightness_up"}),
-            _btn(3, 0, "Dunkler", {"type": "mdi", "value": "brightness-5"},
+            _btn(3, 0, t("Dunkler"), {"type": "mdi", "value": "brightness-5"},
                  {"type": "deck", "op": "brightness_down"}),
-            _btn(4, 0, "Schlafen", {"type": "mdi", "value": "power-sleep"},
+            _btn(4, 0, t("Schlafen"), {"type": "mdi", "value": "power-sleep"},
                  {"type": "deck", "op": "sleep"}),
-            _btn(0, 1, "Willkommen", {"type": "emoji", "value": "👋"},
+            _btn(0, 1, t("Willkommen"), {"type": "emoji", "value": "👋"},
                  {"type": "deck", "op": "info"}),
-            _btn(1, 1, "Mehr", {"type": "mdi", "value": "folder-outline"},
+            _btn(1, 1, t("Mehr"), {"type": "mdi", "value": "folder-outline"},
                  {"type": "page", "page": more_id}),
             _btn(4, 2, "Info", {"type": "mdi", "value": "information-outline"},
                  {"type": "deck", "op": "info"}),
@@ -109,9 +111,9 @@ def default_config() -> dict:
     }
     more = {
         "id": more_id,
-        "name": "Mehr",
+        "name": t("Mehr"),
         "buttons": [
-            _btn(0, 0, "Zurück", {"type": "mdi", "value": "arrow-left"},
+            _btn(0, 0, t("Zurück"), {"type": "mdi", "value": "arrow-left"},
                  {"type": "page", "page": "__back"}),
             _btn(1, 0, "", None, {"type": "none"}, w=2, widget={"type": "date"}),
         ],
@@ -122,7 +124,7 @@ def default_config() -> dict:
         "deck": {
             "id": new_id("deck-"),
             "name": "RaspDeck",
-            "language": "de",
+            "language": get_lang(),
             "brightness": 80,
             "dimBrightness": 10,
             "night": {"enabled": False, "start": "22:00", "end": "07:00", "brightness": 15},
@@ -137,7 +139,7 @@ def default_config() -> dict:
         "profiles": [
             {
                 "id": "default",
-                "name": "Standard",
+                "name": t("Standard"),
                 "theme": "midnight",
                 "grid": {"cols": 5, "rows": 3, "gap": 12, "padding": 14},
                 "pages": [start, more],

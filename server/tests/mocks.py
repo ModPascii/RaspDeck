@@ -20,6 +20,31 @@ HUE_KEY = "mock-app-key"
 HA_TOKEN = "test-token"
 
 
+# Demo home in English, for screenshots (--lang en, also used by tools/seed_demo.py). Order matters.
+DEMO_EN = [
+    ("Temperatur Wohnzimmer", "Living room temp"), ("temperatur_wohnzimmer", "living_room_temperature"),
+    ("Sonos Wohnzimmer", "Living room Sonos"), ("Wohnzimmer Licht", "Living room light"),
+    ("Wohnzimmer-Deck", "Living room deck"), ("Wohnzimmer", "Living room"), ("wohnzimmer", "living_room"),
+    ("Küchenzeile", "Counter lights"), ("Küche", "Kitchen"), ("Stehlampe", "Floor lamp"),
+    ("Deckenlicht", "Ceiling light"), ("Entspannen", "Relax"), ("Hell\"", "Bright\""), ("Kochen", "Cooking"),
+    ("Flur", "Hallway"), ("flur", "hallway"), ("Kaffeemaschine", "Coffee maker"), ("kaffeemaschine", "coffee_maker"),
+    ("Luftfeuchte", "Humidity"), ("luftfeuchte", "humidity"), ("Heizung Soll", "Heating target"),
+    ("heizung_soll", "heating_target"), ("Filmabend", "Movie night"), ("filmabend", "movie_night"),
+    ("Gute Nacht", "Good night"), ("gute_nacht", "good_night"), ("Haustür", "Front door"), ("haustuer", "front_door"),
+    ("Rollladen", "Blinds"), ("rollladen", "blinds"), ("Temperatur", "Temperature"), ("Kaffee", "Coffee"),
+    ("Musik", "Music"), ("Heller", "Brighter"), ("Zurück", "Back"), ("Stumm", "Mute"), ("Leiser", "Quieter"),
+    ("Lauter", "Louder"), ("Rechner", "Calculator"), ("Sperren", "Lock"), ("Kopieren", "Copy"), ("Zuhause", "Home"),
+    ("PC & Medien", "PC & media"),
+]
+
+
+def english(data):
+    text = json.dumps(data, ensure_ascii=False)
+    for de, en in DEMO_EN:
+        text = text.replace(de, en)
+    return json.loads(text)
+
+
 # ---------------------------------------------------------------- Hue
 def _light(lid, name, on, bri, color=True):
     item = {"id": lid, "type": "light", "metadata": {"name": name, "archetype": "sultan_bulb"},
@@ -263,8 +288,11 @@ class FakeHomeAssistant:
         return ws
 
 
-async def _serve(hue_port: int, ha_port: int):
+async def _serve(hue_port: int, ha_port: int, lang: str = "de"):
     hue, ha = FakeHueBridge(), FakeHomeAssistant()
+    sensor = "sensor.temperatur_wohnzimmer"
+    if lang == "en":
+        hue.res, ha.states, sensor = english(hue.res), english(ha.states), english(sensor)
     for app, port in ((hue.app(), hue_port), (ha.app(), ha_port)):
         runner = web.AppRunner(app)
         await runner.setup()
@@ -277,7 +305,7 @@ async def _serve(hue_port: int, ha_port: int):
         while True:
             await asyncio.sleep(5)
             t = round(t + 0.1 if t < 22.5 else 20.8, 1)
-            await ha.set_state("sensor.temperatur_wohnzimmer", str(t))
+            await ha.set_state(sensor, str(t))
 
     await wander()
 
@@ -286,5 +314,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--hue-port", type=int, default=8091)
     ap.add_argument("--ha-port", type=int, default=8092)
+    ap.add_argument("--lang", choices=["de", "en"], default="de")
     a = ap.parse_args()
-    asyncio.run(_serve(a.hue_port, a.ha_port))
+    asyncio.run(_serve(a.hue_port, a.ha_port, a.lang))

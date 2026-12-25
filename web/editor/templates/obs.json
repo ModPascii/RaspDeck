@@ -383,7 +383,7 @@
       "y": 1,
       "w": 2,
       "h": 1,
-      "label": "Pause",
+      "label": "Pausenzeit",
       "action": {
        "type": "none"
       },
@@ -498,7 +498,7 @@
   "Wiedergabe": "Now playing",
   "Weiter": "Next",
   "Gleich geht's los": "Starting soon",
-  "Pause": "Break",
+  "Pausenzeit": "Break",
   "Dunkler": "Dimmer",
   "Heller": "Brighter",
   "Szenen wechseln, Aufnahme und Stream starten, Mikro und Ton im Blick.": "Switch scenes, start recording and streaming, keep an eye on mic and sound.",

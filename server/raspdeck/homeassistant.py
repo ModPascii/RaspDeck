@@ -8,6 +8,8 @@ from typing import Any
 
 import aiohttp
 
+from .i18n import get_lang, t
+
 log = logging.getLogger(__name__)
 
 ON_STATES = {"on", "open", "opening", "playing", "home", "unlocked", "unlocking", "active",
@@ -41,7 +43,7 @@ def ws_url(base: str) -> str:
     return "ws://" + base + "/api/websocket"
 
 
-def format_state(st: dict, lang: str = "de") -> str:
+def format_state(st: dict) -> str:
     state = st.get("state", "")
     attrs = st.get("attributes", {})
     unit = attrs.get("unit_of_measurement")
@@ -49,15 +51,15 @@ def format_state(st: dict, lang: str = "de") -> str:
         try:
             num = float(state)
             txt = f"{num:.1f}".rstrip("0").rstrip(".") if abs(num) < 1000 else f"{num:.0f}"
-            if lang == "de":
+            if get_lang() == "de":
                 txt = txt.replace(".", ",")
             return f"{txt} {unit}".strip()
         except ValueError:
             return f"{state} {unit}"
     translate = {"on": "An", "off": "Aus", "open": "Offen", "closed": "Zu", "locked": "Verriegelt",
-                 "unlocked": "Offen", "playing": "Spielt", "paused": "Pause", "idle": "Bereit",
+                 "unlocked": "Offen" if get_lang() == "de" else "Unlocked", "playing": "Spielt", "paused": "Pause", "idle": "Bereit",
                  "unavailable": "–", "unknown": "?", "home": "Zuhause", "not_home": "Weg"}
-    return translate.get(state, state)
+    return t(translate[state]) if state in translate else state
 
 
 def _float(v) -> float | None:
@@ -144,7 +146,7 @@ class HomeAssistantClient:
             self._task = None
         for fut in self._pending.values():
             if not fut.done():
-                fut.set_exception(HAError("Verbindung getrennt"))
+                fut.set_exception(HAError(t("Verbindung getrennt")))
         self._pending.clear()
 
     async def _run(self):
@@ -169,11 +171,11 @@ class HomeAssistantClient:
     async def _authenticate(self, ws, token: str) -> str:
         first = await ws.receive_json(timeout=10)
         if first.get("type") != "auth_required":
-            raise HAError("Unerwartete Antwort – ist das wirklich Home Assistant?")
+            raise HAError(t("Unerwartete Antwort – ist das wirklich Home Assistant?"))
         await ws.send_json({"type": "auth", "access_token": token})
         res = await ws.receive_json(timeout=10)
         if res.get("type") != "auth_ok":
-            raise HAError("Token ungültig – bitte neuen Long-Lived Access Token erstellen")
+            raise HAError(t("Token ungültig – bitte neuen Long-Lived Access Token erstellen"))
         return res.get("ha_version", "")
 
     async def _session(self, url: str, token: str):
@@ -186,8 +188,7 @@ class HomeAssistantClient:
             try:
                 states = await self.call({"type": "get_states"})
                 self.states = {s["entity_id"]: s for s in states}
-                for st in states:
-                    self._publish(st)
+                self.publish_all()
                 await self.call({"type": "subscribe_events", "event_type": "state_changed"})
                 self.services = await self.call({"type": "get_services"})
                 self._set_status("connected")
@@ -203,7 +204,7 @@ class HomeAssistantClient:
             data = msg.json()
             for item in data if isinstance(data, list) else [data]:
                 self._dispatch(item)
-        raise HAError("Verbindung zu Home Assistant getrennt")
+        raise HAError(t("Verbindung zu Home Assistant getrennt"))
 
     def _dispatch(self, msg: dict):
         mtype = msg.get("type")
@@ -214,7 +215,7 @@ class HomeAssistantClient:
                     fut.set_result(msg.get("result"))
                 else:
                     err = msg.get("error", {})
-                    fut.set_exception(HAError(err.get("message") or err.get("code") or "Fehler"))
+                    fut.set_exception(HAError(err.get("message") or err.get("code") or t("Fehler")))
         elif mtype == "event":
             ev = msg.get("event", {})
             if ev.get("event_type") == "state_changed":
@@ -229,12 +230,16 @@ class HomeAssistantClient:
                     self.states[eid] = new
                     self._publish(new)
 
+    def publish_all(self):
+        for st in self.states.values():
+            self._publish(st)
+
     def _publish(self, st: dict):
         attrs = st.get("attributes", {})
         state: dict[str, Any] = {
             "on": st.get("state") in ON_STATES,
             "state": st.get("state"),
-            "text": format_state(st, self.store.data["deck"].get("language", "de")),
+            "text": format_state(st),
         }
         if "brightness" in attrs and attrs["brightness"] is not None:
             state["brightness"] = round(attrs["brightness"] / 2.55)
@@ -245,7 +250,7 @@ class HomeAssistantClient:
 
     async def call(self, msg: dict, timeout: float = 15) -> Any:
         if not self._ws or self._ws.closed:
-            raise HAError("Home Assistant ist nicht verbunden")
+            raise HAError(t("Home Assistant ist nicht verbunden"))
         mid = next(self._ids)
         fut = asyncio.get_running_loop().create_future()
         self._pending[mid] = fut
@@ -270,7 +275,7 @@ class HomeAssistantClient:
         if op == "service":
             svc = (action.get("service") or "").strip()
             if "." not in svc:
-                raise HAError("Dienst im Format domain.service angeben, z. B. light.turn_on")
+                raise HAError(t("Dienst im Format domain.service angeben, z. B. light.turn_on"))
             domain, service = svc.split(".", 1)
             data = action.get("data") or {}
             if isinstance(data, str):
@@ -278,11 +283,11 @@ class HomeAssistantClient:
                 try:
                     data = json.loads(data) if data.strip() else {}
                 except json.JSONDecodeError as exc:
-                    raise HAError(f"Service-Daten sind kein gültiges JSON: {exc}") from exc
+                    raise HAError(t("Service-Daten sind kein gültiges JSON: {error}", error=exc)) from exc
             await self.call_service(domain, service, data, entity or None)
             return
         if not entity:
-            raise HAError("Keine Entität gewählt")
+            raise HAError(t("Keine Entität gewählt"))
         domain = entity.split(".", 1)[0]
         if op == "toggle":
             if domain == "lock":
@@ -301,7 +306,7 @@ class HomeAssistantClient:
                 data["brightness_pct"] = int(action["brightness"])
             await self.call_service(target_domain, op, data, entity)
         else:
-            raise HAError(f"Unbekannte Home-Assistant-Aktion: {op}")
+            raise HAError(t("Unbekannte Home-Assistant-Aktion: {op}", op=op))
 
     async def set_value(self, entity: str, value: float):
         """Slider: brightness, position, volume, fan speed, number or target temperature."""
@@ -322,7 +327,7 @@ class HomeAssistantClient:
         elif domain == "climate":
             await self.call_service("climate", "set_temperature", {"temperature": value}, entity)
         else:
-            raise HAError("Diese Entität lässt sich nicht mit einem Regler steuern")
+            raise HAError(t("Diese Entität lässt sich nicht mit einem Regler steuern"))
 
     # ------------------------------------------------------------ editor
     def entities(self) -> list[dict]:
@@ -346,4 +351,4 @@ class HomeAssistantClient:
         except HAError as exc:
             return {"ok": False, "error": str(exc)}
         except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
-            return {"ok": False, "error": f"Nicht erreichbar: {exc.__class__.__name__} {exc}".strip()}
+            return {"ok": False, "error": t("Nicht erreichbar: {error}", error=f"{exc.__class__.__name__} {exc}".strip())}

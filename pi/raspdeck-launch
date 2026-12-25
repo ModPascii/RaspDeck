@@ -37,13 +37,13 @@ PY
     rollback*)
       prev=$(printf '%s' "$decision" | cut -f2)
       failed=$(printf '%s' "$decision" | cut -f3)
-      echo "RaspDeck: Update $failed startet nicht – zurück zu $(basename "$prev")" >&2
+      echo "RaspDeck: update $failed does not start – going back to $(basename "$prev")" >&2
       ln -sfn "$prev" "$HOME_DIR/.current.new" && mv -Tf "$HOME_DIR/.current.new" "$HOME_DIR/current"
       printf '{"version": "%s", "time": %s}\n' "$failed" "$(date +%s)" > "$DATA/update-rollback.json"
       rm -f "$STATE"
       ;;
     try*)
-      echo "RaspDeck: Start nach Update, Versuch $(printf '%s' "$decision" | cut -f2)/$MAX_ATTEMPTS" >&2
+      echo "RaspDeck: start after update, attempt $(printf '%s' "$decision" | cut -f2)/$MAX_ATTEMPTS" >&2
       ;;
   esac
 fi

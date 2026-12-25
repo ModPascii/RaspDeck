@@ -1,6 +1,6 @@
 // "Zeitpläne" view: darker display at night and actions at fixed times.
 import { html, useState } from '../../shared/js/core.js';
-import { getLang, t } from '../../shared/js/i18n.js';
+import { locale, t } from '../../shared/js/i18n.js';
 import { S, update, toast } from './store.js';
 import {
   Button, Card, Combo, Empty, Field, I, IconButton, Slider, StatusPill, TextInput, Toggle,
@@ -91,7 +91,7 @@ function ScheduleList() {
 function LastRun({ id }) {
   const r = S.runtime?.schedule?.results?.[id];
   if (!r) return null;
-  const at = new Date(r.ts * 1000).toLocaleString(getLang() === 'en' ? 'en-GB' : 'de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const at = new Date(r.ts * 1000).toLocaleString(locale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   return html`<small class=${r.ok ? '' : 'text-bad'}>${r.ok ? `${t('Zuletzt ausgeführt')}: ${at}` : `${t('Fehlgeschlagen')} (${at}): ${r.error}`}</small>`;
 }
 

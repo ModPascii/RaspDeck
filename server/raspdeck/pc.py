@@ -6,12 +6,10 @@ import logging
 import time
 from typing import Any
 
+from .i18n import t
+
 log = logging.getLogger(__name__)
 
-TEXTS = {
-    "de": {"muted": "Stumm", "sound": "Ton an", "mic_off": "Mikro aus", "mic_on": "Mikro an", "idle": "Nichts läuft"},
-    "en": {"muted": "Muted", "sound": "Sound on", "mic_off": "Mic off", "mic_on": "Mic on", "idle": "Nothing playing"},
-}
 MAX_COVER = 400_000  # bytes of the data URL – the helper sends ~15 kB
 
 
@@ -40,8 +38,9 @@ class PcStates:
         self.focus: dict | None = None
 
     # ------------------------------------------------------------ agents
-    def _lang(self) -> dict:
-        return TEXTS.get(self.store.data["deck"].get("language", "de"), TEXTS["de"])
+    def resync(self):
+        if self.primary is not None:
+            self.hub.send_soon(self.primary, {"type": "resync"})
 
     def agent_hello(self, client):
         if self.primary is None and "pcstate" in (client.info.get("features") or []):
@@ -71,13 +70,12 @@ class PcStates:
         if "cover" in msg:
             cover = msg.get("cover")
             self.cover = cover if isinstance(cover, str) and cover.startswith("data:image/") and len(cover) < MAX_COVER else None
-        t = self._lang()
         audio = state.get("audio")
         if isinstance(audio, dict) and _num(audio.get("volume")) is not None:
             vol, muted = _num(audio["volume"]), bool(audio.get("muted"))
             self.hub.set_state("pc:volume", {"on": False, "value": vol, "bar": 0 if muted else vol,
-                                             "muted": muted, "text": t["muted"] if muted else f"{vol} %"})
-            self.hub.set_state("pc:mute", {"on": muted, "text": t["muted"] if muted else t["sound"]})
+                                             "muted": muted, "text": t("Stumm") if muted else f"{vol} %"})
+            self.hub.set_state("pc:mute", {"on": muted, "text": t("Stumm") if muted else t("Ton an")})
         else:
             self.hub.set_state("pc:volume", None)
             self.hub.set_state("pc:mute", None)
@@ -85,7 +83,7 @@ class PcStates:
         if isinstance(mic, dict) and _num(mic.get("volume")) is not None:
             muted = bool(mic.get("muted"))
             self.hub.set_state("pc:mic", {"on": muted, "value": _num(mic["volume"]), "muted": muted,
-                                          "text": t["mic_off"] if muted else t["mic_on"]})
+                                          "text": t("Mikro aus") if muted else t("Mikro an")})
         else:
             self.hub.set_state("pc:mic", None)
         media = state.get("media")
@@ -99,7 +97,7 @@ class PcStates:
                 m["cover"] = self.cover
             self.hub.set_state("pc:media", m)
         else:
-            self.hub.set_state("pc:media", {"on": False, "idle": True, "text": t["idle"]})
+            self.hub.set_state("pc:media", {"on": False, "idle": True, "text": t("Nichts läuft")})
         load = state.get("load")
         if isinstance(load, dict):
             out: dict[str, Any] = {"on": False}

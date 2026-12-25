@@ -6,132 +6,138 @@
 </p>
 
 <p align="center">
-  <b>Dein eigenes Stream Deck – mit Raspberry Pi und Touch-Display.</b><br>
-  Knöpfe am PC gestalten, auf dem Pi drücken: Smart Home, Medien, Programme, Tastenkürzel.
+  <b>Your own stream deck, built with a Raspberry Pi and a touch display.</b><br>
+  Design buttons on your PC, press them on the Pi: smart home, media, programs, keyboard shortcuts.
 </p>
+
+<p align="center"><b>English</b> · <a href="README.de.md">Deutsch</a></p>
 
 <p align="center">
   <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/ModPascii/RaspDeck?label=Version&color=ff3d7f"></a>
   <a href="../../actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ModPascii/RaspDeck/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Lizenz" src="https://img.shields.io/badge/Lizenz-MIT-blue">
-  <a href="https://github.com/sponsors/ModPascii"><img alt="Unterstützen" src="https://img.shields.io/badge/Unterst%C3%BCtzen-%E2%99%A5-ff3d7f?logo=githubsponsors&logoColor=white"></a>
+  <img alt="License" src="https://img.shields.io/badge/License-MIT-blue">
+  <a href="https://github.com/sponsors/ModPascii"><img alt="Sponsor" src="https://img.shields.io/badge/Sponsor-%E2%99%A5-ff3d7f?logo=githubsponsors&logoColor=white"></a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/deck-smarthome.png" alt="RaspDeck auf dem 7-Zoll-Display" width="640">
+  <img src="docs/screenshots/en/deck-smarthome.png" alt="RaspDeck on the 7-inch display" width="640">
 </p>
 
-## Was ist RaspDeck?
+## What is RaspDeck?
 
-RaspDeck verwandelt einen Raspberry Pi mit Touch-Display in ein frei belegbares Bedienfeld.
+RaspDeck turns a Raspberry Pi with a touch display into a control panel you can lay out freely.
 
-- **Auf dem Pi** laufen der Server und die Touch-Oberfläche (Vollbild, startet automatisch).
-- **Auf dem PC** richtest du mit der **RaspDeck-App für Windows** alles ein. Änderungen erscheinen sofort auf dem Display. Die App führt auch die PC-Aktionen aus (Tastenkürzel, Programme, Medientasten) und meldet Lautstärke, Wiedergabe und Auslastung ans Deck.
-- **Updates** kommen über GitHub-Releases, für den Pi genauso wie für die Windows-App.
+- **On the Pi** run the server and the touch interface (full screen, starts automatically).
+- **On the PC** you set everything up with the **RaspDeck app for Windows**. Changes appear on the display right away. The app also runs the PC actions (keyboard shortcuts, programs, media keys) and reports volume, playback and system load to the deck.
+- **Updates** come from GitHub releases, for the Pi as well as for the Windows app.
 
-## Funktionen
+The interface is available in English and German.
+
+## Features
 
 | | |
 |---|---|
-| 🎛️ **Eigene Knöpfe** | Beschriftung, über 7 000 Symbole, Emojis, eigene Bilder, Farben pro Knopf, Ordner/Seiten, Aktion für langes Drücken |
-| 🔲 **Freies Raster** | 1–12 Spalten × 1–8 Zeilen, Knöpfe über mehrere Felder, Drag & Drop, beliebig viele Seiten und Profile |
-| 🎨 **Designs** | 8 mitgelieferte Designs (Midnight, Raspberry, OLED, Paper, Neon, Terminal, Sunset, Ocean) und ein Editor für eigene: Hintergrund mit Verlauf oder Bild, Knopfstil, Schrift, Rundung, Drück-Effekt |
-| 💡 **Philips Hue** | Bridge wird automatisch gefunden. Räume, Zonen, Lampen und Szenen schalten oder dimmen, Farbe und Farbtemperatur setzen. Der Status ist live (Eventstream) |
-| 🏠 **Home Assistant** | Beliebige Entitäten schalten, Dienste aufrufen, Sensorwerte als große Anzeige, Live-Status über die WebSocket-API |
-| 🖥️ **PC-Aktionen** | Tastenkombinationen, Text tippen, Medientasten, Lautstärke und Mikrofon stummschalten, Programme oder Dateien öffnen, Webseiten, Befehle |
-| 📺 **Zweiter Bildschirm** | Das Deck wird zum echten zweiten Windows-Monitor, im Vollbild oder als Feld im Raster mit Knöpfen daneben. Ideal für ein YouTube-Video nebenbei. Tippen klickt, zwei Finger scrollen |
-| 🎬 **OBS Studio** | Szenen wechseln, Aufnahme und Stream starten oder pausieren. Der Knopf der aktiven Szene leuchtet, laufende Aufnahmen und Streams sind rot und zeigen die Laufzeit |
-| 🎚️ **Regler** | Schieberegler für Hue-Helligkeit, Home Assistant (Dimmer, Rollläden, Lautstärke, Thermostate), PC-Lautstärke, Mikrofon und Display-Helligkeit. Antippen ohne Ziehen schaltet z. B. das Licht an oder aus |
-| 🔁 **Zwei Zustände** | Umschalt-Knöpfe mit zweitem Symbol, zweiter Beschriftung und eigener Aktion für „aus“, z. B. Mikro an/aus oder Aufnahme starten/stoppen. Der Zustand kommt live vom PC, von Hue oder von Home Assistant |
-| 📊 **Widgets** | Wiedergabe mit Cover (Spotify, Browser …), PC-Auslastung (CPU/RAM/GPU), Wetter mit Vorschau, Timer und Stoppuhr, nächste Termine aus Google-, Outlook- oder iCloud-Kalendern, Uhr, Datum, Sensorwerte |
-| 🔀 **Auto-Profil** | Das Deck wechselt automatisch zum passenden Profil, sobald z. B. OBS, ein Spiel oder Photoshop am PC im Vordergrund ist, und danach wieder zurück |
-| 🧩 **Vorlagen** | Fertige Profile für OBS, Photoshop, Spiele, Meetings, Musik & Video und Browser mit einem Klick übernehmen. Eigene Profile als Datei mit anderen teilen |
-| 🌙 **Zeitpläne** | Das Display wird nachts von selbst dunkler, und Aktionen laufen an ausgewählten Tagen zu festen Uhrzeiten |
-| 🔒 **Schutz** | Kritische Knöpfe fragen nach („Wirklich ausführen?“) oder verlangen eine PIN |
-| 🔗 **Mehr** | Webhooks/HTTP, Multi-Aktionen mit Verzögerung, Bildschirmschoner (Uhr/Dimmen/Aus) |
-| 🔄 **Updates** | Ein Klick im Editor (auf Wunsch automatisch). Startet eine neue Version nicht, kehrt der Pi von selbst zur vorherigen zurück |
+| 🎛️ **Your own buttons** | Labels, more than 7,000 icons, emojis, your own images, colors per button, folders/pages, a separate action for a long press |
+| 🔲 **Flexible grid** | 1–12 columns × 1–8 rows, buttons that span several cells, drag & drop, as many pages and profiles as you like |
+| 🎨 **Themes** | 8 built-in themes (Midnight, Raspberry, OLED, Paper, Neon, Terminal, Sunset, Ocean) and an editor for your own: gradient or image background, button style, font, corner radius, press effect |
+| 💡 **Philips Hue** | The bridge is found automatically. Switch or dim rooms, zones, lights and scenes, set color and color temperature. The state is live (event stream) |
+| 🏠 **Home Assistant** | Switch any entity, call services, show sensor values in large type, live state through the WebSocket API |
+| 🖥️ **PC actions** | Keyboard shortcuts, typing text, media keys, volume and microphone mute, opening programs or files, websites, commands |
+| 📺 **Second screen** | The deck becomes a real second Windows monitor, full screen or as a field in the grid with buttons next to it. Great for a YouTube video on the side. Tap to click, scroll with two fingers |
+| 🎬 **OBS Studio** | Switch scenes, start or pause recording and streaming. The button of the active scene lights up, running recordings and streams are red and show the elapsed time |
+| 🎚️ **Sliders** | Sliders for Hue brightness, Home Assistant (dimmers, blinds, volume, thermostats), PC volume, microphone and display brightness. A tap without dragging switches the light on or off, for example |
+| 🔁 **Two states** | Toggle buttons with a second icon, a second label and their own “off” action, e.g. mic on/off or start/stop recording. The state comes live from the PC, Hue or Home Assistant |
+| 📊 **Widgets** | Now playing with cover (Spotify, browser …), PC load (CPU/RAM/GPU), weather with forecast, timer and stopwatch, upcoming events from Google, Outlook or iCloud calendars, clock, date, sensor values |
+| 🔀 **Automatic profiles** | The deck switches to the matching profile as soon as OBS, a game or Photoshop is in the foreground on the PC, and back again afterwards |
+| 🧩 **Templates** | Take over ready-made profiles for OBS, Photoshop, games, meetings, music & video and the browser with one click. Share your own profiles with others as a file |
+| 🌙 **Schedules** | The display dims by itself at night, and actions run at fixed times on the days you choose |
+| 🔒 **Protection** | Critical buttons ask for confirmation or require a PIN |
+| 🔗 **And more** | Webhooks/HTTP, multi-actions with delays, screensaver (clock/dim/off) |
+| 🔄 **Updates** | One click in the editor (or automatic, if you like). If a new version does not start, the Pi goes back to the previous one by itself |
 
 <p align="center">
-  <img src="docs/screenshots/editor-buttons.png" alt="Editor" width="820">
+  <img src="docs/screenshots/en/editor-buttons.png" alt="Editor" width="820">
 </p>
 
-| Start mit Wiedergabe und Lautstärkeregler | Medien: Regler, Mikro-Umschalter, Timer |
+| Home with now playing and volume slider | Media: sliders, microphone toggle, timer |
 |---|---|
-| ![Start](docs/screenshots/deck-start.png) | ![Medien](docs/screenshots/deck-medien.png) |
+| ![Home](docs/screenshots/en/deck-start.png) | ![Media](docs/screenshots/en/deck-media.png) |
 
 <details>
-<summary><b>Weitere Bilder</b></summary>
+<summary><b>More pictures</b></summary>
 
-| Regler im Editor einstellen |
+| Setting up a slider in the editor |
 |---|
-| ![Editor: Regler](docs/screenshots/editor-widgets.png) |
+| ![Editor: slider](docs/screenshots/en/editor-widgets.png) |
 
-| Designs | Integrationen |
+| Themes | Integrations |
 |---|---|
-| ![Designs](docs/screenshots/editor-designs.png) | ![Integrationen](docs/screenshots/editor-integrations.png) |
+| ![Themes](docs/screenshots/en/editor-themes.png) | ![Integrations](docs/screenshots/en/editor-integrations.png) |
 
-| PC-Seite auf dem Deck | Windows-App: Deck verbinden |
+| PC page on the deck | Windows app: connecting a deck |
 |---|---|
-| ![PC-Seite](docs/screenshots/deck-pc.png) | ![Windows-App](docs/screenshots/desktop-start.png) |
+| ![PC page](docs/screenshots/en/deck-pc.png) | ![Windows app](docs/screenshots/en/desktop-start.png) |
 
 </details>
 
-## Was du brauchst
+## What you need
 
-- Raspberry Pi 4 oder 5 (ein Pi 3B+ sollte auch gehen, reagiert aber träger)
-- Offizielles 7"-Touch-Display (800 × 480). Andere Touch-Displays gehen ebenfalls, das Raster passt sich an
-- Raspberry Pi OS **Bookworm oder neuer**, mit Desktop oder Lite
-- Einen Windows-PC (10/11) im selben Netzwerk
+- Raspberry Pi 4 or 5 (a Pi 3B+ should work too, but responds more slowly)
+- The official 7" touch display (800 × 480). Other touch displays work as well, the grid adapts
+- Raspberry Pi OS **Bookworm or newer**, with desktop or Lite
+- A Windows PC (10/11) on the same network
 
 ## Installation
 
 ### 1. Raspberry Pi
 
-Per SSH (oder im Terminal auf dem Pi) eingeben:
+Enter this over SSH (or in a terminal on the Pi):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ModPascii/RaspDeck/main/pi/install.sh | sudo bash
 ```
 
-Das Skript:
+The script:
 
-- installiert RaspDeck nach `/opt/raspdeck` und richtet den Dienst `raspdeck` ein,
-- startet die Touch-Oberfläche automatisch im Vollbild. Mit Desktop geschieht das per Autostart, bei Pi OS Lite über den schlanken Kiosk-Compositor `cage`,
-- schaltet die Bildschirmabschaltung des Systems aus, denn RaspDeck hat einen eigenen Bildschirmschoner,
-- gibt RaspDeck die Rechte, die Display-Helligkeit zu steuern.
+- installs RaspDeck to `/opt/raspdeck` and sets up the `raspdeck` service,
+- starts the touch interface in full screen automatically. With a desktop this uses autostart, on Pi OS Lite the lightweight kiosk compositor `cage`,
+- turns off the system's screen blanking, because RaspDeck has its own screensaver,
+- gives RaspDeck permission to control the display brightness.
 
-Danach einmal `sudo reboot`. Optionen: `--port 8080`, `--user pi`, `--no-kiosk` (nur Server), `--version 1.2.3`.
+Then run `sudo reboot` once. Options: `--port 8080`, `--user pi`, `--no-kiosk` (server only), `--version 1.2.3`, `--lang en` or `--lang de`.
 
-### 2. Windows-App
+On a new installation the language follows your Pi. You can change it at any time in the editor under **Device → Language**. The deck, the editor and the Windows app switch together.
 
-1. Lade **`RaspDeck-Setup-x.y.z.exe`** von der [Release-Seite](../../releases/latest) herunter und starte sie.
-   > Das Setup-Programm ist nicht signiert. Windows SmartScreen meldet deshalb „Der Computer wurde durch Windows geschützt“. Klicke auf **Weitere Informationen → Trotzdem ausführen**.
-2. Die App findet dein Deck automatisch im Netzwerk. Alternativ gibst du die Adresse ein, z. B. `raspberrypi.local` oder `192.168.1.50:8080`.
-3. Klicke auf **Code auf dem Deck anzeigen** und gib den 6-stelligen Code vom Display ein. Fertig.
+### 2. Windows app
 
-Die App startet mit Windows im Hintergrund (Symbol im Infobereich), damit PC-Knöpfe immer funktionieren. Das lässt sich im Tray-Menü abschalten.
+1. Download **`RaspDeck-Setup-x.y.z.exe`** from the [release page](../../releases/latest) and run it.
+   > The installer is not signed, so Windows SmartScreen shows “Windows protected your PC”. Click **More info → Run anyway**.
+2. The app finds your deck on the network automatically. You can also enter the address, e.g. `raspberrypi.local` or `192.168.1.50:8080`.
+3. Click **Show code on the deck** and enter the 6-digit code from the display. Done.
 
-> **Ohne App:** Der Editor läuft auch im Browser unter `http://<pi>:8080/editor/`. PC-Aktionen gibt es dann aber nicht.
+The app starts with Windows in the background (icon in the notification area) so that PC buttons always work. You can turn this off in the tray menu.
 
-## Einrichtung
+> **Without the app:** The editor also runs in the browser at `http://<pi>:8080/editor/`, but without PC actions.
 
-### Fertige Belegung in einem Schritt
+## Setup
 
-Wer nicht bei null anfangen will, lässt RaspDeck eine Belegung erstellen. Dazu auf dem Pi (per SSH) eingeben:
+### A ready-made layout in one step
+
+If you don't want to start from scratch, let RaspDeck create a layout. Enter this on the Pi (over SSH):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ModPascii/RaspDeck/main/tools/auto_layout.py | python3 -
 ```
 
-Das legt das Profil **„Alltag“** mit diesen Seiten an:
+This creates the profile **“Everyday”** with these pages:
 
-- **Start:** Uhr, Wetter oder Temperatur, Gute Nacht, Licht, laufende Wiedergabe und Lautstärkeregler
-- **Licht:** Räume, Szenen, Helligkeitsregler und Lichtfarbe
-- **Smart Home:** Home-Assistant-Geräte und Sensoren
-- **PC:** Explorer, Task-Manager, Screenshot, PC-Auslastung, Fenster anordnen, virtuelle Desktops
-- **Medien:** Wiedergabe mit Cover, großer Lautstärkeregler, Mikro- und Ton-Umschalter, Display-Helligkeit, Timer, YouTube und Spotify
+- **Home:** clock, weather or temperature, good night, lights, now playing and a volume slider
+- **Lights:** rooms, scenes, brightness slider and light color
+- **Smart Home:** Home Assistant devices and sensors
+- **PC:** Explorer, Task Manager, screenshot, PC load, arranging windows, virtual desktops
+- **Media:** now playing with cover, a large volume slider, microphone and sound toggles, display brightness, timer, YouTube and Spotify
 
-Das Skript verwendet nur Geräte, die wirklich verbunden sind, also Philips Hue und Home Assistant am besten vorher einrichten. Deine bisherigen Profile bleiben erhalten, und eine Sicherung wird gespeichert. Mit `--dry-run` siehst du die Belegung vorher, ohne etwas zu ändern.
+The script only uses devices that are really connected, so it is best to set up Philips Hue and Home Assistant first. Your existing profiles are kept, and a backup is saved. Use `--dry-run` to see the layout without changing anything.
 
 ### Vorlagen übernehmen und Profile teilen
 
@@ -143,89 +149,99 @@ Das Skript verwendet nur Geräte, die wirklich verbunden sind, also Philips Hue 
   <img src="docs/screenshots/editor-vorlagen.png" alt="Vorlagen im Editor" width="820">
 </p>
 
+### Using templates and sharing profiles
+
+- **Use a template:** look at a ready-made profile under **Buttons → Templates** and take it over. It is added as a new profile. If you like, RaspDeck also puts a button for switching to it on your home page. The OBS template needs the connection under **Integrations → OBS**.
+- **Share:** under **Buttons → Manage profile (⋯) → Share** you save a profile as a file, including images and your own theme. Lights, Home Assistant entities, webhooks, texts to type and paths in your user folder stay with you. Programs, websites and commands can be read in the file, and RaspDeck shows them to you first.
+- **Open a file:** under **Templates → Open file** you first see a preview and everything the buttons start, open or type on your PC. Only take over profiles from sources you trust.
+
+<p align="center">
+  <img src="docs/screenshots/en/editor-templates.png" alt="Templates in the editor" width="820">
+</p>
+
 ### Philips Hue
 
-Öffne **Integrationen → Philips Hue → Bridge suchen** und klicke bei deiner Bridge auf **Koppeln**. Drücke dann innerhalb von 45 Sekunden den runden **Link-Knopf** auf der Bridge. Danach kannst du in jedem Knopf unter *Aktion → Philips Hue* Räume, Zonen, Lampen oder Szenen auswählen.
+Open **Integrations → Philips Hue → Find bridge** and click **Pair** next to your bridge. Then press the round **link button** on the bridge within 45 seconds. After that you can choose rooms, zones, lights or scenes in every button under *Action → Philips Hue*.
 
 ### Home Assistant
 
-1. Erstelle in Home Assistant einen Token: *Profil → Sicherheit → Langlebige Zugriffstoken → Token erstellen*.
-2. Trage unter **Integrationen → Home Assistant** die Adresse (z. B. `http://homeassistant.local:8123`) und den Token ein und klicke auf **Testen** und dann auf **Speichern & verbinden**.
-3. Knöpfe können Entitäten umschalten oder beliebige Dienste aufrufen, z. B. `script.turn_on` oder `climate.set_temperature`. Mit einem **Sensorwert**-Knopf zeigst du Temperaturen und Ähnliches groß an.
+1. Create a token in Home Assistant: *Profile → Security → Long-lived access tokens → Create token*.
+2. Enter the address (e.g. `http://homeassistant.local:8123`) and the token under **Integrations → Home Assistant**, click **Test** and then **Save & connect**.
+3. Buttons can toggle entities or call any service, e.g. `script.turn_on` or `climate.set_temperature`. A **Sensor value** button shows temperatures and similar values in large type.
 
-### Knöpfe
+### Buttons
 
-- **Leeres Feld anklicken** legt einen neuen Knopf an. **Ziehen** verschiebt oder tauscht Knöpfe, die **Ecke** ändert die Größe.
-- **Doppelklick** im Editor löst den Knopf auf dem Deck aus (zum Testen).
-- `Strg+Z` macht rückgängig, `Strg+C`/`Strg+V` kopieren Knöpfe, `Strg+D` dupliziert, `Entf` löscht, die Pfeiltasten verschieben.
-- Bilder kannst du direkt auf einen Knopf ziehen.
-- Unter **Inhalt** wird aus einem Knopf ein Regler oder Widget (Wiedergabe, PC-Auslastung, Wetter, Timer, Termine …).
-- **Zwei Zustände** macht aus einem Knopf einen Umschalter, z. B. „Mikro an“/„Mikro aus“ mit rotem Hintergrund.
-- **Sicherheitsabfrage** schützt Knöpfe wie „PC herunterfahren“ mit einer Rückfrage oder einer PIN (PIN festlegen unter **Gerät**).
+- **Click an empty cell** to create a button. **Drag** to move or swap buttons, drag the **corner** to resize.
+- **Double-click** in the editor triggers the button on the deck (for testing).
+- `Ctrl+Z` undoes, `Ctrl+C`/`Ctrl+V` copy buttons, `Ctrl+D` duplicates, `Del` deletes, the arrow keys move.
+- You can drag images straight onto a button.
+- Under **Content** a button becomes a slider or widget (now playing, PC load, weather, timer, events …).
+- **Two states** turns a button into a toggle, e.g. “Mic on”/“Mic off” with a red background.
+- **Confirmation** protects buttons like “Shut down PC” with a question or a PIN (set the PIN under **Device**).
 
-### Wetter und Kalender
+### Weather and calendar
 
-- **Wetter:** Unter **Integrationen → Wetter** den Ort suchen. Die Daten kommen von [Open-Meteo](https://open-meteo.com), kostenlos und ohne Konto.
-- **Kalender:** Unter **Integrationen → Kalender** die iCal-Adresse eintragen. Bei Google heißt sie „Privatadresse im iCal-Format“, bei Outlook „Kalender veröffentlichen → ICS“, bei iCloud „Öffentlicher Kalender“. Mehrere Kalender mit eigenen Farben sind möglich.
+- **Weather:** search for your location under **Integrations → Weather**. The data comes from [Open-Meteo](https://open-meteo.com), free and without an account.
+- **Calendar:** enter the iCal address under **Integrations → Calendar**. Google calls it “Secret address in iCal format”, Outlook “Publish a calendar → ICS”, iCloud “Public Calendar”. You can add several calendars, each with its own color.
 
 ### OBS Studio
 
-1. In OBS (ab Version 28) einmalig **Werkzeuge → WebSocket-Servereinstellungen → WebSocket-Server aktivieren** anhaken und mit OK bestätigen.
-2. Fertig. Die Windows-App liest Port und Passwort selbst aus den OBS-Einstellungen und verbindet sich, sobald OBS läuft. Unter **Integrationen → OBS Studio** siehst du den Stand.
-3. Bei einem Knopf die Aktion **OBS Studio** wählen: Szene, Aufnahme, Pause oder Stream. Szenen lassen sich nach Name oder nach ihrer Position in der Liste ansprechen.
+1. In OBS (version 28 or newer), tick **Tools → WebSocket Server Settings → Enable WebSocket server** once and confirm with OK.
+2. That's it. The Windows app reads the port and password from the OBS settings itself and connects as soon as OBS is running. You can see the status under **Integrations → OBS Studio**.
+3. Choose the action **OBS Studio** for a button: scene, recording, pause or stream. Scenes can be addressed by name or by their position in the list.
 
-Ist unter **Gerät** die Statusleiste eingeschaltet, zeigt sie auf jeder Seite **REC** und **LIVE** an. OBS muss auf demselben PC laufen wie die RaspDeck-App. Die portable Version von OBS wird nicht erkannt.
+If the status bar is turned on under **Device**, it shows **REC** and **LIVE** on every page. OBS has to run on the same PC as the RaspDeck app. The portable version of OBS is not detected.
 
-### Zeitpläne
+### Schedules
 
-Unter **Zeitpläne** im Editor:
+Under **Schedules** in the editor:
 
-- **Nachts dunkler:** Beginn, Ende und Helligkeit einstellen. Änderst du die Helligkeit nachts am Deck, gilt das nur bis zum Morgen.
-- **Aktionen zu festen Zeiten:** Uhrzeit, Wochentage und Aktion auswählen, oder die Aktion von einem vorhandenen Knopf übernehmen.
+- **Darker at night:** set the start, end and brightness. If you change the brightness on the deck at night, that only lasts until the morning.
+- **Actions at fixed times:** choose the time, weekdays and action, or copy the action from an existing button.
 
-Es gilt die Uhrzeit des Raspberry Pi. Ist der Pi zur eingestellten Zeit aus, wird die Aktion nicht nachgeholt. PC-Aktionen brauchen einen eingeschalteten PC mit laufender RaspDeck-App.
+The clock of the Raspberry Pi applies. If the Pi is off at the set time, the action is not made up for. PC actions need a PC that is switched on with the RaspDeck app running.
 
-### Deck als zweiter Bildschirm
+### The deck as a second screen
 
-1. In der Windows-App unter **Gerät → Zweiter Bildschirm** einmalig auf **Bildschirm-Treiber installieren** klicken. Windows fragt nach Administrator-Rechten und ob du der Software von „SignPath Foundation“ vertraust. RaspDeck bringt dafür den quelloffenen [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) mit (MIT-Lizenz).
-2. Dann gibt es zwei Möglichkeiten, die sich auch kombinieren lassen:
-   - **Feld im Raster:** Bei einem Knopf als Inhalt **PC-Bildschirm** wählen und das Feld so groß ziehen, wie du möchtest. Daneben bleiben deine Knöpfe. Der Bildschirm nimmt die passende Form an.
-   - **Vollbild:** Einen Knopf mit der Aktion **PC → Zweiter Bildschirm** anlegen.
-3. Starten und am PC ein Fenster nach rechts auf den neuen Bildschirm schieben. Mit `Win + Umschalt + →` springt das aktive Fenster direkt hinüber.
+1. In the Windows app, click **Install screen driver** once under **Device → Second screen**. Windows asks for administrator rights and whether you trust software from “SignPath Foundation”. RaspDeck includes the open-source [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) for this (MIT license).
+2. Then there are two ways, which you can also combine:
+   - **Field in the grid:** choose **PC screen** as the content of a button and make the field as large as you like. Your buttons stay next to it. The screen takes on the matching shape.
+   - **Full screen:** create a button with the action **PC → Second screen**.
+3. Start it and move a window to the right onto the new screen on your PC. `Win + Shift + →` sends the active window straight over.
 
-Tippen auf dem Deck wirkt wie ein Mausklick, Ziehen wie Ziehen mit der Maus, zwei Finger scrollen. Über die kleine Lasche am linken Rand wechselst du zwischen Feld und Vollbild oder beendest die Anzeige. Der Bildschirm ist in Windows nur da, solange das Deck ihn zeigt. Danach wandern offene Fenster zurück auf den Hauptbildschirm.
+A tap on the deck works like a mouse click, dragging like dragging with the mouse, and two fingers scroll. The small tab on the left edge switches between field and full screen or ends the display. The screen only exists in Windows while the deck is showing it. Afterwards, open windows move back to the main screen.
 
-Der Ton bleibt am PC. Für Spiele ist die Verzögerung zu groß, und kopiergeschützte Videos (z. B. Netflix) bleiben schwarz. Bild und Eingaben gehen direkt vom PC zum Deck und verlassen dein Heimnetz nicht.
+The sound stays on the PC. The delay is too long for games, and copy-protected videos (e.g. Netflix) stay black. Picture and input go straight from the PC to the deck and never leave your home network.
 
-### Profil automatisch wechseln
+### Switching profiles automatically
 
-Unter **Knöpfe → Profil verwalten (⋯)** trägst du ein, bei welchen Programmen ein Profil erscheinen soll, z. B. `obs64` oder `spotify`. Die zuletzt am PC benutzten Programme stehen dort als Vorschlag zum Anklicken. Verlässt du das Programm, kehrt das Deck zur vorherigen Seite zurück. Abschalten lässt sich das unter **Gerät → Deck**.
+Under **Buttons → Manage profile (⋯)** you enter the programs for which a profile should appear, e.g. `obs64` or `spotify`. The programs used last on the PC are listed there as suggestions to click. When you leave the program, the deck returns to the previous page. You can turn this off under **Device → Deck**.
 
-## Sicherheit
+## Security
 
-- Jedes Gerät (Windows-App oder Browser) muss einmalig mit einem Code gekoppelt werden, der nur auf dem Display erscheint. Gekoppelte Geräte verwaltest du unter **Gerät → Gekoppelte Geräte** und kannst sie dort wieder entfernen.
-- **PC-Aktionen** wie „Befehl ausführen“ oder „Programm starten“ werden mit deinen Benutzerrechten ausgeführt. Koppel deshalb nur Geräte, denen du vertraust, und betreibe das Deck nur in deinem Heimnetz, nicht offen im Internet.
-- Hue-Schlüssel, der Home-Assistant-Token, Kalender-Adressen und die PIN (nur als Hash) bleiben auf dem Pi und werden nie an den Editor geschickt.
-- Was RaspDeck überträgt und was nicht, steht in der [Datenschutzerklärung](PRIVACY.md).
+- Every device (Windows app or browser) has to be paired once with a code that only appears on the display. You manage paired devices under **Device → Paired devices** and can remove them there.
+- **PC actions** such as “Run command” or “Open program” run with your user rights. So only pair devices you trust, and use the deck only on your home network, not openly on the internet.
+- Hue keys, the Home Assistant token, calendar addresses and the PIN (only as a hash) stay on the Pi and are never sent to the editor.
+- The [privacy policy](PRIVACY.md) explains what RaspDeck transmits and what it doesn't.
 
 ## Updates
 
-- **Pi:** Unter **Gerät → Updates** im Editor, mit der Option *Updates automatisch installieren*. Vor dem Wechsel prüft RaspDeck die Prüfsumme. Startet die neue Version dreimal nicht, wird automatisch die vorherige wiederhergestellt.
-- **Windows-App:** Sie aktualisiert sich selbst und installiert neue Versionen beim Beenden. Über das Tray-Menü kannst du auch sofort suchen.
+- **Pi:** under **Device → Updates** in the editor, with the option *Install updates automatically*. RaspDeck verifies the checksum before switching. If the new version fails to start three times, the previous one is restored automatically.
+- **Windows app:** it updates itself and installs new versions when you quit. You can also check right away from the tray menu.
 
-## Fehlerbehebung
+## Troubleshooting
 
-| Problem | Lösung |
+| Problem | Solution |
 |---|---|
-| Die App findet das Deck nicht | Adresse manuell eingeben (`hostname -I` auf dem Pi zeigt die IP). PC und Pi müssen im selben Netz sein, Gast-WLANs blockieren das oft |
-| Display bleibt schwarz | `journalctl -u raspdeck -f` prüfen. Mit Desktop: Ist die automatische Anmeldung aktiv? (`sudo raspi-config` → System → Boot/Auto Login) |
-| Helligkeit lässt sich nicht ändern | Einmal neu starten, damit die udev-Regel greift |
-| Tastenkürzel wirken nicht in einem Programm | Programme, die als Administrator laufen, nehmen keine Eingaben von normalen Programmen an. Starte RaspDeck dann ebenfalls als Administrator |
-| Zweiter Bildschirm: „Keine Bildverbindung zum PC“ | PC und Pi müssen im selben Netz sein. Falls die Windows-Firewall fragt, RaspDeck für private Netzwerke zulassen |
-| Bildschirm-Treiber entfernen | In der Windows-App unter **Gerät → Zweiter Bildschirm → Treiber entfernen**, am besten vor dem Deinstallieren der App |
-| Deinstallieren | `sudo /opt/raspdeck/bin/raspdeck-uninstall` (mit `--purge` auch die Einstellungen löschen) |
+| The app does not find the deck | Enter the address manually (`hostname -I` on the Pi shows the IP). PC and Pi must be on the same network, guest Wi-Fi often blocks this |
+| The display stays black | Check `journalctl -u raspdeck -f`. With a desktop: is automatic login enabled? (`sudo raspi-config` → System → Boot/Auto Login) |
+| The brightness cannot be changed | Restart once so that the udev rule takes effect |
+| Keyboard shortcuts don't work in a program | Programs running as administrator don't accept input from normal programs. Run RaspDeck as administrator as well |
+| Second screen: “No picture from the PC” | PC and Pi must be on the same network. If the Windows firewall asks, allow RaspDeck on private networks |
+| Removing the screen driver | In the Windows app under **Device → Second screen → Remove driver**, preferably before uninstalling the app |
+| Uninstalling | `sudo /opt/raspdeck/bin/raspdeck-uninstall` (add `--purge` to delete the settings too) |
 
-## Entwicklung
+## Development
 
 ```bash
 # Server (Python ≥ 3.11)
@@ -234,39 +250,42 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
 python -m raspdeck --port 8080 --no-network     # Deck: http://localhost:8080/deck/ · Editor: /editor/
 python -m pytest -q
+node --test ../tools/test/profilefile.test.mjs      # Profile files (templates, sharing)
 node --test ../tools/test/profilefile.test.mjs      # Profildateien (Vorlagen, Teilen)
 
-# Hue-Bridge und Home Assistant simulieren
-python tests/mocks.py --hue-port 8091 --ha-port 8092
+# Simulate a Hue bridge and Home Assistant
+python tests/mocks.py --hue-port 8091 --ha-port 8092 --lang en
 
-# Windows-App
+# Windows app
 cd desktop && npm install && npm start
 ```
 
-Die Weboberflächen (`web/`) nutzen Preact + htm ohne Build-Schritt. Speichern und neu laden reicht.
+The web interfaces (`web/`) use Preact + htm without a build step. Save and reload is enough.
+
+Texts are written in German in the code, wrapped in `t('…')`. The English version goes into `web/shared/js/en.js` (interface), `server/raspdeck/i18n.py` (server) or `desktop/src/i18n.js` (Windows app). `tests/test_i18n.py` reports missing translations. Issues and pull requests in English or German are both welcome.
 
 ```
-server/      Python-Server (aiohttp): REST, WebSocket, Hue, Home Assistant, Updater
-web/deck/    Touch-Oberfläche für den Pi (800 × 480)
-web/editor/  Editor (läuft in der Windows-App und im Browser)
-desktop/     Windows-App (Electron): Editor-Fenster, PC-Aktionen, Tray, Auto-Update
-pi/          Installation, Launcher mit Rollback, Kiosk-Start
-tools/       Logo, Paketbau, Versionsnummer
+server/      Python server (aiohttp): REST, WebSocket, Hue, Home Assistant, updater
+web/deck/    Touch interface for the Pi (800 × 480)
+web/editor/  Editor (runs in the Windows app and in the browser)
+desktop/     Windows app (Electron): editor window, PC actions, tray, auto-update
+pi/          Installation, launcher with rollback, kiosk start
+tools/       Logo, packaging, version number
 ```
 
-### Neue Version veröffentlichen
+### Publishing a new version
 
 ```bash
 python tools/bump_version.py 0.2.0
 git commit -am "Version 0.2.0" && git tag v0.2.0 && git push --follow-tags
 ```
 
-Der Workflow *Release* testet, baut das Pi-Paket und den Windows-Installer und veröffentlicht beides als GitHub-Release. Decks und Apps finden das Update danach von selbst. Versionen mit Bindestrich (`0.2.0-beta.1`) erscheinen als Vorabversion.
+The *Release* workflow runs the tests, builds the Pi package and the Windows installer and publishes both as a GitHub release. Decks and apps then find the update by themselves. Versions with a hyphen (`0.2.0-beta.1`) are published as pre-releases.
 
-## Unterstützen
+## Support
 
-RaspDeck ist kostenlos, quelloffen und ohne Werbung. Wenn es dir gefällt und du die Weiterentwicklung unterstützen möchtest, freue ich mich über eine Spende über [GitHub Sponsors](https://github.com/sponsors/ModPascii). Fehlermeldungen und Ideen als [Issue](../../issues) helfen genauso.
+RaspDeck is free, open source and has no ads. If you like it and want to support its development, I'd be happy about a donation through [GitHub Sponsors](https://github.com/sponsors/ModPascii). Bug reports and ideas as an [issue](../../issues) help just as much.
 
-## Lizenz
+## License
 
-[MIT](LICENSE) © 2026 ModPascii. Enthält [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0), die Schrift [Inter](https://rsms.me/inter/) (OFL 1.1), [Preact](https://preactjs.com) (MIT), [htm](https://github.com/developit/htm) (Apache 2.0) und den [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) (MIT).
+[MIT](LICENSE) © 2026 ModPascii. Includes [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0), the font [Inter](https://rsms.me/inter/) (OFL 1.1), [Preact](https://preactjs.com) (MIT), [htm](https://github.com/developit/htm) (Apache 2.0) and the [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) (MIT).

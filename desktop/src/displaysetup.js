@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
+const { t, tError } = require('./i18n');
 
 const FILES = ['MttVDD.inf', 'MttVDD.cat', 'MttVDD.dll', 'vdd_settings.xml', 'LICENSE.txt'];
 
@@ -18,8 +19,8 @@ const quote = (s) => `'${String(s).replace(/'/g, "''")}'`;
 
 /** mode: install | uninstall. Resolves with { reboot, foreign } or throws with a readable message. */
 async function setupDriver(mode, workDir) {
-  if (process.platform !== 'win32') throw new Error('Den Bildschirm-Treiber gibt es nur für Windows');
-  if (process.arch !== 'x64') throw new Error('Der Bildschirm-Treiber ist nur für Windows auf x64 dabei');
+  if (process.platform !== 'win32') throw new Error(t('Den Bildschirm-Treiber gibt es nur für Windows'));
+  if (process.arch !== 'x64') throw new Error(t('Der Bildschirm-Treiber ist nur für Windows auf x64 dabei'));
   const script = unpack(workDir);
   const result = path.join(workDir, 'result.json');
   fs.rmSync(result, { force: true });
@@ -32,14 +33,14 @@ async function setupDriver(mode, workDir) {
     p.on('error', reject);
     p.on('exit', resolve);
   });
-  if (code === 5) throw new Error('Abgebrochen: Windows braucht dafür deine Zustimmung als Administrator');
+  if (code === 5) throw new Error(t('Abgebrochen: Windows braucht dafür deine Zustimmung als Administrator'));
   let res;
   try {
     res = JSON.parse(fs.readFileSync(result, 'utf8').replace(/^\uFEFF/, ''));
   } catch {
-    throw new Error('Die Einrichtung wurde nicht abgeschlossen');
+    throw new Error(t('Die Einrichtung wurde nicht abgeschlossen'));
   }
-  if (!res.ok) throw new Error(res.error || 'Unbekannter Fehler');
+  if (!res.ok) throw new Error(tError(res.error || 'Unbekannter Fehler'));
   return { reboot: !!res.reboot, foreign: !!res.foreign };
 }
 

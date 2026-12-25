@@ -2,10 +2,8 @@
 button states and sends the OBS actions to the right PC."""
 from __future__ import annotations
 
-TEXTS = {
-    "de": {"off": "Aus", "live": "Live", "paused": "Pause", "reconnecting": "Verbinde …"},
-    "en": {"off": "Off", "live": "Live", "paused": "Paused", "reconnecting": "Reconnecting …"},
-}
+from .i18n import t
+
 ERRORS = {
     "missing": "OBS wurde auf dem PC nicht gefunden",
     "disabled": "In OBS ist der WebSocket-Server ausgeschaltet – siehe Integrationen",
@@ -59,14 +57,14 @@ class ObsStates:
             self._changed()
 
     def _changed(self):
-        self._publish()
+        self.publish()
         summary = self.summary()
         if summary != self._summary:
             self._summary = summary
             self.runtime_changed()
 
     # ------------------------------------------------------------- state
-    def _publish(self):
+    def publish(self):
         _agent, rep = self._best()
         states = self._states(rep) if rep.get("status") == "connected" else {}
         for key in [k for k in self.hub.states if k.startswith("obs:") and k not in states]:
@@ -75,23 +73,22 @@ class ObsStates:
             self.hub.set_state(key, value)
 
     def _states(self, rep: dict) -> dict[str, dict]:
-        t = TEXTS.get(self.store.data["deck"].get("language", "de"), TEXTS["de"])
         rec, stream, scene = rep["record"], rep["stream"], rep["scene"]
         recording, paused, live = bool(rec.get("active")), bool(rec.get("paused")), bool(stream.get("active"))
         time = _clock(rec.get("seconds"))
         out = {
             # "onair": red button with the running time, see DeckButton in web/shared/js/core.js
             "obs:record": {"on": recording, "onair": recording, "paused": paused,
-                           "text": (f"{t['paused']} {time}" if paused else time) if recording else t["off"]},
-            "obs:pause": {"on": paused, "text": t["paused"] if paused else t["off"]},
+                           "text": (f"{t('Pause')} {time}" if paused else time) if recording else t("Aus")},
+            "obs:pause": {"on": paused, "text": t("Pause") if paused else t("Aus")},
             "obs:stream": {"on": live, "onair": live,
-                           "text": (t["reconnecting"] if stream.get("reconnecting") else _clock(stream.get("seconds")))
-                           if live else t["off"]},
+                           "text": (t("Verbinde …") if stream.get("reconnecting") else _clock(stream.get("seconds")))
+                           if live else t("Aus")},
             "obs:scene": {"on": False, "text": scene},
         }
         for i, name in enumerate(rep["scenes"], 1):
             on = name == scene
-            out[f"obs:scene:{name}"] = {"on": on, "text": t["live"] if on else ""}
+            out[f"obs:scene:{name}"] = {"on": on, "text": "Live" if on else ""}
             out[f"obs:scene#{i}"] = {"on": on, "text": name}
         return out
 
@@ -105,8 +102,8 @@ class ObsStates:
         agent, rep = self._best()
         if agent is None:
             if self.hub.agents():
-                raise RuntimeError("Für OBS bitte die RaspDeck-App am PC aktualisieren")
-            raise RuntimeError("Kein PC verbunden – läuft die RaspDeck-App?")
+                raise RuntimeError(t("Für OBS bitte die RaspDeck-App am PC aktualisieren"))
+            raise RuntimeError(t("Kein PC verbunden – läuft die RaspDeck-App?"))
         if rep["status"] != "connected":
-            raise RuntimeError(ERRORS[rep["status"]])
+            raise RuntimeError(t(ERRORS[rep["status"]]))
         await self.hub.request_agent(agent, {"type": "obs", "action": action})

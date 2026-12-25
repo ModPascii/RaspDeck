@@ -8,6 +8,7 @@ const os = require('os');
 const path = require('path');
 const { EventEmitter } = require('events');
 const WebSocket = require('ws');
+const { t } = require('./i18n');
 
 const RETRY_MS = 4000;
 const POLL_MS = 1000;       // only while recording or streaming (running time)
@@ -113,7 +114,7 @@ class ObsLink extends EventEmitter {
     }
     for (const p of this.pending.values()) {
       clearTimeout(p.timer);
-      p.reject(new Error(REASONS.closed));
+      p.reject(new Error(t(REASONS.closed)));
     }
     this.pending.clear();
   }
@@ -170,17 +171,17 @@ class ObsLink extends EventEmitter {
       this.pending.delete(d.requestId);
       clearTimeout(p.timer);
       if (d.requestStatus.result) p.resolve(d.responseData || {});
-      else p.reject(Object.assign(new Error(d.requestStatus.comment || `OBS-Fehler ${d.requestStatus.code}`), { code: d.requestStatus.code }));
+      else p.reject(Object.assign(new Error(d.requestStatus.comment || t('OBS-Fehler {code}', { code: d.requestStatus.code })), { code: d.requestStatus.code }));
     }
   }
 
   request(requestType, requestData) {
-    if (!this.ready) return Promise.reject(new Error(REASONS[this.report.status] || REASONS.closed));
+    if (!this.ready) return Promise.reject(new Error(t(REASONS[this.report.status] || REASONS.closed)));
     const requestId = String(++this.seq);
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(requestId);
-        reject(new Error('OBS antwortet nicht'));
+        reject(new Error(t('OBS antwortet nicht')));
       }, REQUEST_MS);
       this.pending.set(requestId, { resolve, reject, timer });
       this.send(6, { requestType, requestId, requestData });
@@ -224,10 +225,10 @@ class ObsLink extends EventEmitter {
       case 'stream': return this.output('Stream', action.mode);
       case 'pause': {
         const { outputActive } = await this.request('GetRecordStatus');
-        if (!outputActive) throw new Error('Es läuft gerade keine Aufnahme');
+        if (!outputActive) throw new Error(t('Es läuft gerade keine Aufnahme'));
         return this.request('ToggleRecordPause');
       }
-      default: throw new Error(`Unbekannte OBS-Aktion: ${action.op}`);
+      default: throw new Error(t('Unbekannte OBS-Aktion: {op}', { op: action.op }));
     }
   }
 
@@ -236,15 +237,15 @@ class ObsLink extends EventEmitter {
     if (action.index) {
       const { scenes } = await this.request('GetSceneList');
       name = scenes[scenes.length - action.index]?.sceneName;
-      if (!name) throw new Error(`In OBS gibt es keine ${action.index}. Szene`);
+      if (!name) throw new Error(t('In OBS gibt es keine {n}. Szene', { n: action.index }));
     }
-    if (!name) throw new Error('Keine Szene gewählt');
+    if (!name) throw new Error(t('Keine Szene gewählt'));
     try {
       await this.request('SetCurrentProgramScene', { sceneName: name });
       this.refreshSoon(0); // the event only comes after the transition
       return undefined;
     } catch (err) {
-      throw err.code === NOT_FOUND ? new Error(`Die Szene „${name}“ gibt es in OBS nicht`) : err;
+      throw err.code === NOT_FOUND ? new Error(t('Die Szene „{name}“ gibt es in OBS nicht', { name })) : err;
     }
   }
 

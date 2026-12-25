@@ -21,6 +21,7 @@ from .display import DisplayRelay
 from .homeassistant import HomeAssistantClient
 from .hub import Client, Hub
 from .hue import HueClient
+from .i18n import get_lang, t
 from .ical import Calendars
 from .obs import ObsStates
 from .pc import PcStates
@@ -68,7 +69,7 @@ class Pairing:
     async def start(self, name: str, kind: str) -> str:
         self._cleanup()
         if len(self.requests) >= 5:
-            raise web.HTTPTooManyRequests(text="Zu viele offene Kopplungsanfragen")
+            raise web.HTTPTooManyRequests(text=t("Zu viele offene Kopplungsanfragen"))
         rid = secrets.token_urlsafe(12)
         self.requests[rid] = {"code": f"{secrets.randbelow(1_000_000):06d}", "name": name[:60],
                               "kind": kind, "expires": time.time() + PAIR_TTL, "attempts": 0}
@@ -79,14 +80,14 @@ class Pairing:
         self._cleanup()
         req = self.requests.get(rid)
         if not req:
-            raise web.HTTPGone(text="Kopplungsanfrage abgelaufen – bitte neu starten")
+            raise web.HTTPGone(text=t("Kopplungsanfrage abgelaufen – bitte neu starten"))
         if not secrets.compare_digest(req["code"], "".join(c for c in code if c.isdigit())):
             req["attempts"] += 1
             if req["attempts"] >= 5:
                 self.requests.pop(rid, None)
                 await self._announce()
-                raise web.HTTPGone(text="Zu viele Fehlversuche – bitte neu starten")
-            raise web.HTTPForbidden(text="Falscher Code")
+                raise web.HTTPGone(text=t("Zu viele Fehlversuche – bitte neu starten"))
+            raise web.HTTPForbidden(text=t("Falscher Code"))
         self.requests.pop(rid, None)
         await self._announce()
         return req
@@ -134,6 +135,7 @@ class RaspDeck:
         self.hub.on_runtime_change = self.runtime_changed
         self.hue.on_status = self.runtime_changed
         self.ha.on_status = self.runtime_changed
+        self._lang = get_lang()
         self.store.on_change(self._config_changed)
 
     # ------------------------------------------------------------ basics
@@ -169,7 +171,20 @@ class RaspDeck:
         self._runtime_handle = loop.call_later(
             0.1, lambda: self.hub.broadcast_soon({"type": "runtime", "runtime": self.runtime()}))
 
+    def _language_changed(self):
+        """Live states carry finished texts ("Aus"/"Off") – publish them again."""
+        self.hue.publish_all()
+        self.ha.publish_all()
+        self.pc.resync()
+        self.obs.publish()
+        self.display.publish()
+        if self.weather.enabled:
+            self.weather.start()
+
     def _config_changed(self, _data):
+        if get_lang() != self._lang:
+            self._lang = get_lang()
+            self._language_changed()
         self.hub.broadcast_soon({"type": "config", "config": self.store.public()})
         self.schedule.config_changed()
         self._publish_brightness()
@@ -296,7 +311,7 @@ class RaspDeck:
         self.sliders.submit(key, fn, value, SLIDER_INTERVAL.get(src, 0.2))
 
     def _slider_error(self, key: str, exc: Exception):
-        self.hub.broadcast_soon({"type": "toast", "level": "error", "text": str(exc) or "Regler: Fehler"},
+        self.hub.broadcast_soon({"type": "toast", "level": "error", "text": str(exc) or t("Regler: Fehler")},
                                 roles=("deck",))
 
     async def set_brightness(self, value: float):
@@ -338,7 +353,7 @@ class RaspDeck:
             await self.runner.run(entry["action"])
         except ActionError as exc:
             name = entry["name"] or entry["time"]
-            await self.hub.broadcast({"type": "toast", "level": "error", "text": f"Zeitplan „{name}“: {exc}"},
+            await self.hub.broadcast({"type": "toast", "level": "error", "text": t("Zeitplan „{name}“: {error}", name=name, error=exc)},
                                      roles=("deck",))
             raise
 
@@ -355,9 +370,9 @@ async def _json(request: web.Request) -> dict:
     try:
         data = await request.json()
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-        raise web.HTTPBadRequest(text="Ungültiges JSON") from exc
+        raise web.HTTPBadRequest(text=t("Ungültiges JSON")) from exc
     if not isinstance(data, dict):
-        raise web.HTTPBadRequest(text="JSON-Objekt erwartet")
+        raise web.HTTPBadRequest(text=t("JSON-Objekt erwartet"))
     return data
 
 
@@ -368,7 +383,7 @@ async def auth_middleware(request: web.Request, handler):
         if not rd.is_local(request):
             device = rd.device_for(request)
             if not device:
-                return web.json_response({"error": "Nicht gekoppelt"}, status=401)
+                return web.json_response({"error": t("Nicht gekoppelt")}, status=401)
             now = int(time.time())
             if (device.get("lastSeen") or 0) < now - 300:
                 device["lastSeen"] = now
@@ -421,7 +436,7 @@ async def api_info(request):
     deck = rd.store.data["deck"]
     return web.json_response({
         "app": "raspdeck", "id": deck["id"], "name": deck.get("name", "RaspDeck"),
-        "version": __version__, "hostname": system.info()["hostname"],
+        "version": __version__, "hostname": system.info()["hostname"], "language": get_lang(),
         "paired": rd.is_local(request) or rd.device_for(request) is not None,
     })
 
@@ -440,7 +455,7 @@ async def api_pair_finish(request):
     req = await rd.pairing.finish(str(data.get("requestId", "")), str(data.get("code", "")))
     token = secrets.token_urlsafe(32)
     dev = rd.store.add_device(req["name"], req["kind"], token)
-    await rd.hub.broadcast({"type": "toast", "level": "ok", "text": f"{dev['name']} gekoppelt"},
+    await rd.hub.broadcast({"type": "toast", "level": "ok", "text": t("{name} gekoppelt", name=dev["name"])},
                            roles=("deck",))
     rd.runtime_changed()
     deck = rd.store.data["deck"]
@@ -496,10 +511,10 @@ async def api_upload(request):
     reader = await request.multipart()
     part = await reader.next()
     if part is None or part.name != "file":
-        raise web.HTTPBadRequest(text="Feld 'file' fehlt")
+        raise web.HTTPBadRequest(text=t("Feld 'file' fehlt"))
     ctype = (part.headers.get("Content-Type") or "").split(";")[0].strip().lower()
     if ctype not in UPLOAD_TYPES:
-        raise web.HTTPUnsupportedMediaType(text="Nur PNG, JPG, GIF, WEBP oder SVG")
+        raise web.HTTPUnsupportedMediaType(text=t("Nur PNG, JPG, GIF, WEBP oder SVG"))
     data = bytearray()
     while chunk := await part.read_chunk(64 * 1024):
         data += chunk
@@ -594,7 +609,7 @@ async def api_weather_search(request):
     try:
         results = await rd.weather.search(request.query.get("q", ""))
     except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
-        raise web.HTTPBadGateway(text=f"Ortssuche nicht erreichbar: {exc.__class__.__name__}") from exc
+        raise web.HTTPBadGateway(text=t("Ortssuche nicht erreichbar: {error}", error=exc.__class__.__name__)) from exc
     return web.json_response({"results": results})
 
 
@@ -603,7 +618,7 @@ async def api_weather_refresh(request):
     try:
         await rd.weather.refresh()
     except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
-        rd.weather.error = f"Open-Meteo nicht erreichbar: {exc.__class__.__name__}"
+        rd.weather.error = t("Open-Meteo nicht erreichbar: {error}", error=exc.__class__.__name__)
         return web.json_response({"ok": False, "error": rd.weather.error})
     except RuntimeError as exc:
         return web.json_response({"ok": False, "error": str(exc)})
@@ -641,7 +656,7 @@ async def api_system(request):
 
 async def api_system_restart(request):
     rd = _rd(request)
-    await rd.hub.broadcast({"type": "toast", "level": "info", "text": "RaspDeck startet neu …"})
+    await rd.hub.broadcast({"type": "toast", "level": "info", "text": t("RaspDeck startet neu …")})
     asyncio.get_running_loop().call_later(1.0, lambda: os.kill(os.getpid(), 15))
     return web.json_response({"ok": True})
 
@@ -654,7 +669,7 @@ async def api_device_delete(request):
     rd = _rd(request)
     dev_id = request.match_info["id"]
     if not rd.store.remove_device(dev_id):
-        raise web.HTTPNotFound(text="Gerät nicht gefunden")
+        raise web.HTTPNotFound(text=t("Gerät nicht gefunden"))
     for c in list(rd.hub.clients):
         if c.device and c.device["id"] == dev_id:
             await c.ws.close(code=4001, message=b"unpaired")
@@ -695,7 +710,7 @@ async def ws_handler(request):
     local = rd.is_local(request)
     device = rd.device_for(request)
     if not local and not device:
-        raise web.HTTPUnauthorized(text="Nicht gekoppelt")
+        raise web.HTTPUnauthorized(text=t("Nicht gekoppelt"))
 
     ws = web.WebSocketResponse(heartbeat=25, max_msg_size=8 * 1024 * 1024)
     await ws.prepare(request)

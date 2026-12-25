@@ -11,7 +11,6 @@ import {
 } from './profilefile.js';
 
 const BASE = '/editor/templates/';
-const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
 const knownTypes = () => ACTION_TYPES.map((x) => x.value);
 
 let cache = null;
@@ -85,7 +84,7 @@ async function takeOver(tpl, { link }) {
     }
   });
   select({ profile: placed.profile.id, page: null, button: null });
-  toast(fill(t('Profil „{name}“ angelegt'), { name: placed.profile.name }), 'ok');
+  toast(t('Profil „{name}“ angelegt', { name: placed.profile.name }), 'ok');
 }
 
 // --------------------------------------------------------------- dialogs
@@ -157,7 +156,7 @@ function TemplateDetail({ tpl, foreign, onBack, onClose }) {
       <${Button} icon="arrow-left" onClick=${onBack}>${t('Zurück')}<//>
       <div class="spacer"></div>
       <${Button} kind="primary" icon="check" busy=${busy} onClick=${apply}>${t('Übernehmen')}<//>`}>
-    <p class="tpl-intro">${tpl.info.description}${tpl.info.author && html` <span class="muted">${fill(t('Von {name}'), { name: tpl.info.author })}</span>`}</p>
+    <p class="tpl-intro">${tpl.info.description}${tpl.info.author && html` <span class="muted">${t('Von {name}', { name: tpl.info.author })}</span>`}</p>
     <div class="tpl-stage"><${ProfilePreview} tpl=${tpl} pageIndex=${pageIndex} width=${560} /></div>
     ${tpl.profile.pages.length > 1 && html`<div class="ui-seg tpl-pages">${tpl.profile.pages.map((p, i) => html`<button type="button"
       class=${i === pageIndex ? 'is-on' : ''} onClick=${() => setPageIndex(i)}><span>${p.name}</span></button>`)}</div>`}
@@ -170,9 +169,9 @@ function TemplateDetail({ tpl, foreign, onBack, onClose }) {
     ${open.length > 0 && html`<div class="notice notice-soft">${I('tune-vertical')}<div>
       ${t('Danach noch zuordnen:')} <strong>${open.join(', ')}</strong></div></div>`}
     ${tpl.info.note && html`<p class="hint">${tpl.info.note}</p>`}
-    ${tpl.profile.apps.length > 0 && html`<p class="hint">${fill(t('Erscheint von selbst, wenn dieses Programm am PC vorne ist: {apps}'), { apps: tpl.profile.apps.join(', ') })}</p>`}
-    ${canLink && html`<${Toggle} label=${fill(t('Knopf zum Wechseln in „{name}“ anlegen'), { name: from.name })}
-      hint=${fill(t('Auf der Seite „{page}“, im ersten freien Feld'), { page: from.pages[0].name })} value=${link} onChange=${setLink} />`}
+    ${tpl.profile.apps.length > 0 && html`<p class="hint">${t('Erscheint von selbst, wenn dieses Programm am PC vorne ist: {apps}', { apps: tpl.profile.apps.join(', ') })}</p>`}
+    ${canLink && html`<${Toggle} label=${t('Knopf zum Wechseln in „{name}“ anlegen', { name: from.name })}
+      hint=${t('Auf der Seite „{page}“, im ersten freien Feld', { page: from.pages[0].name })} value=${link} onChange=${setLink} />`}
   <//>`;
 }
 
@@ -218,11 +217,11 @@ export function ShareModal({ prof, onClose }) {
   const { file, removed, images } = pack();
   const visible = notableActions(file.profile);
   const left = [
-    removed.home && fill(t('{n}× Hue und Home Assistant (Lampen, Szenen, Entitäten)'), { n: removed.home }),
-    removed.http && fill(t('{n}× Webhook-Adressen samt Zugangsdaten'), { n: removed.http }),
-    removed.text && fill(t('{n}× Texte zum Eintippen'), { n: removed.text }),
-    removed.path && fill(t('{n}× Pfade in deinem Benutzerordner'), { n: removed.path }),
-    removed.profile && fill(t('{n}× Wechsel zu anderen Profilen'), { n: removed.profile }),
+    removed.home && t('{n}× Hue und Home Assistant (Lampen, Szenen, Entitäten)', { n: removed.home }),
+    removed.http && t('{n}× Webhook-Adressen samt Zugangsdaten', { n: removed.http }),
+    removed.text && t('{n}× Texte zum Eintippen', { n: removed.text }),
+    removed.path && t('{n}× Pfade in deinem Benutzerordner', { n: removed.path }),
+    removed.profile && t('{n}× Wechsel zu anderen Profilen', { n: removed.profile }),
   ].filter(Boolean);
   const save = async () => {
     setBusy(true);
@@ -243,7 +242,7 @@ export function ShareModal({ prof, onClose }) {
       setBusy(false);
     }
   };
-  return html`<${Modal} title=${fill(t('„{name}“ teilen'), { name: prof.name })} onClose=${onClose} footer=${html`
+  return html`<${Modal} title=${t('„{name}“ teilen', { name: prof.name })} onClose=${onClose} footer=${html`
       <${Button} onClick=${onClose}>${t('Abbrechen')}<//>
       <${Button} kind="primary" icon="download" busy=${busy} disabled=${!name.trim()} onClick=${save}>${t('Datei speichern')}<//>`}>
     <p class="muted tpl-intro">${t('Speichert dieses Profil als Datei, z. B. für Discord. Andere öffnen sie unter „Vorlagen“.')}</p>

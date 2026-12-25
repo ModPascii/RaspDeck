@@ -4,6 +4,7 @@
 const path = require('path');
 const { EventEmitter } = require('events');
 const { BrowserWindow, desktopCapturer, ipcMain, screen, session } = require('electron');
+const { t } = require('./i18n');
 
 const PAGE = path.join(__dirname, 'display', 'capture.html');
 
@@ -40,7 +41,7 @@ class DisplayShare extends EventEmitter {
     this.pointerBusy = false;
     this.pointerQueue = [];
     this.onRemoved = (_e, d) => {
-      if (this.current && d.id === this.current.displayId) this.end('Der zweite Bildschirm wurde am PC getrennt');
+      if (this.current && d.id === this.current.displayId) this.end(t('Der zweite Bildschirm wurde am PC getrennt'));
     };
     this.onIpc = (e, msg) => this.fromPage(e, msg);
     ipcMain.on('display:page', this.onIpc);
@@ -70,8 +71,8 @@ class DisplayShare extends EventEmitter {
   async doStart({ session: id, aspect, space }) {
     this.closeCapture();
     const info = await this.backend.info();
-    if (!info) throw new Error('Der zweite Bildschirm wird auf diesem System nicht unterstützt');
-    if (!info.installed) throw new Error('Der Bildschirm-Treiber fehlt noch. Du installierst ihn am PC in der RaspDeck-App unter Gerät');
+    if (!info) throw new Error(t('Der zweite Bildschirm wird auf diesem System nicht unterstützt'));
+    if (!info.installed) throw new Error(t('Der Bildschirm-Treiber fehlt noch. Du installierst ihn am PC in der RaspDeck-App unter Gerät'));
     // A screen that was on before (driver also used by another program) stays on afterwards.
     if (!info.active) this.memory.set(true);
     try {
@@ -98,7 +99,7 @@ class DisplayShare extends EventEmitter {
       if (hit) return hit;
       await sleep(150);
     }
-    throw new Error('Windows meldet den zweiten Bildschirm nicht');
+    throw new Error(t('Windows meldet den zweiten Bildschirm nicht'));
   }
 
   async findSource(display) {
@@ -109,7 +110,7 @@ class DisplayShare extends EventEmitter {
       if (hit) return hit;
       await sleep(200);
     }
-    throw new Error('Der zweite Bildschirm lässt sich nicht aufnehmen');
+    throw new Error(t('Der zweite Bildschirm lässt sich nicht aufnehmen'));
   }
 
   async openCapture(display) {
@@ -135,7 +136,7 @@ class DisplayShare extends EventEmitter {
       win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
       win.webContents.on('will-navigate', (e) => e.preventDefault());
       win.webContents.on('render-process-gone', () => {
-        if (this.current?.win === win) this.end('Die Übertragung wurde unerwartet beendet');
+        if (this.current?.win === win) this.end(t('Die Übertragung wurde unerwartet beendet'));
       });
       await win.loadFile(PAGE);
       const res = await win.webContents.executeJavaScript('startCapture()', true); // true = counts as a user gesture

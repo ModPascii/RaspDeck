@@ -4,6 +4,7 @@ const { spawn, exec } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const readline = require('readline');
+const { t, tError } = require('./i18n');
 
 const VK = {
   ctrl: 0x11, shift: 0x10, alt: 0x12, win: 0x5b,
@@ -57,7 +58,7 @@ class WinHelper {
         '-File', this.scriptPath()], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
       this.proc = proc;
       const rl = readline.createInterface({ input: proc.stdout });
-      const timeout = setTimeout(() => reject(new Error('PowerShell-Helfer startet nicht')), 20000);
+      const timeout = setTimeout(() => reject(new Error(t('PowerShell-Helfer startet nicht'))), 20000);
       rl.on('line', (line) => {
         let msg;
         try { msg = JSON.parse(line.trim()); } catch { return; }
@@ -71,7 +72,7 @@ class WinHelper {
         this.pending.delete(msg.id);
         clearTimeout(p.timer);
         if (msg.ok) p.resolve(msg.result ?? undefined);
-        else p.reject(new Error(msg.error || 'Befehl fehlgeschlagen'));
+        else p.reject(new Error(tError(msg.error || 'Befehl fehlgeschlagen')));
       });
       let stderr = '';
       proc.stderr.on('data', (d) => { stderr = (stderr + d.toString()).slice(-2000); });
@@ -80,12 +81,12 @@ class WinHelper {
         clearTimeout(timeout);
         for (const p of this.pending.values()) {
           clearTimeout(p.timer);
-          p.reject(new Error(`Helfer beendet ${stderr.slice(-200)}`));
+          p.reject(new Error(t('Helfer beendet {error}', { error: stderr.slice(-200) })));
         }
         this.pending.clear();
         this.proc = null;
         this.ready = null;
-        reject(new Error(`PowerShell-Helfer beendet ${stderr.slice(-300)}`));
+        reject(new Error(t('PowerShell-Helfer beendet {error}', { error: stderr.slice(-300) })));
       });
     });
     return this.ready;
@@ -98,7 +99,7 @@ class WinHelper {
       const timer = setTimeout(() => {
         if (this.pending.has(id)) {
           this.pending.delete(id);
-          reject(new Error('Zeitüberschreitung beim Windows-Helfer'));
+          reject(new Error(t('Zeitüberschreitung beim Windows-Helfer')));
         }
       }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
@@ -120,8 +121,8 @@ function run(cmd, args) {
     const p = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'ignore'] });
     let out = '';
     p.stdout.on('data', (d) => { out += d.toString(); });
-    p.on('error', (e) => reject(new Error(e.code === 'ENOENT' ? `${cmd} ist nicht installiert` : e.message)));
-    p.on('exit', (code) => (code === 0 ? resolve(out) : reject(new Error(`${cmd} beendet mit ${code}`))));
+    p.on('error', (e) => reject(new Error(e.code === 'ENOENT' ? t('{cmd} ist nicht installiert', { cmd }) : e.message)));
+    p.on('exit', (code) => (code === 0 ? resolve(out) : reject(new Error(t('{cmd} beendet mit {code}', { cmd, code })))));
   });
 }
 
@@ -135,44 +136,44 @@ function parseArgs(str) {
 
 // -------------------------------------------------------------- actions
 async function hotkey(keys) {
-  if (!keys || !keys.length) throw new Error('Keine Tastenkombination festgelegt');
+  if (!keys || !keys.length) throw new Error(t('Keine Tastenkombination festgelegt'));
   if (win) {
     const vks = keys.map((k) => {
       const vk = VK[k];
-      if (!vk) throw new Error(`Unbekannte Taste: ${k}`);
+      if (!vk) throw new Error(t('Unbekannte Taste: {key}', { key: k }));
       return vk;
     });
     return win.send({ cmd: 'combo', vks });
   }
   if (process.platform === 'linux') return run('xdotool', ['key', keys.map((k) => XDO_KEYS[k] || k).join('+')]);
-  throw new Error('Tastenkürzel werden auf diesem System nicht unterstützt');
+  throw new Error(t('Tastenkürzel werden auf diesem System nicht unterstützt'));
 }
 
 async function typeText(text, enter) {
-  const t = `${text || ''}${enter ? '\n' : ''}`;
-  if (!t) return undefined;
-  if (win) return win.send({ cmd: 'text', text: t });
-  if (process.platform === 'linux') return run('xdotool', ['type', '--delay', '5', t]);
-  throw new Error('Texteingabe wird auf diesem System nicht unterstützt');
+  const typed = `${text || ''}${enter ? '\n' : ''}`;
+  if (!typed) return undefined;
+  if (win) return win.send({ cmd: 'text', text: typed });
+  if (process.platform === 'linux') return run('xdotool', ['type', '--delay', '5', typed]);
+  throw new Error(t('Texteingabe wird auf diesem System nicht unterstützt'));
 }
 
 async function media(what, steps) {
   const n = what === 'volup' || what === 'voldown' ? Math.max(1, Math.min(10, steps || 2)) : 1;
   if (win) {
     const vk = MEDIA[what];
-    if (!vk) throw new Error(`Unbekannte Medienfunktion: ${what}`);
+    if (!vk) throw new Error(t('Unbekannte Medienfunktion: {what}', { what }));
     return win.send({ cmd: 'tap', vk, n });
   }
   if (process.platform === 'linux') {
     for (let i = 0; i < n; i++) await run('xdotool', ['key', XDO_MEDIA[what]]);
     return undefined;
   }
-  throw new Error('Mediensteuerung wird auf diesem System nicht unterstützt');
+  throw new Error(t('Mediensteuerung wird auf diesem System nicht unterstützt'));
 }
 
 async function launch(target, args) {
   const p = (target || '').trim().replace(/^"(.*)"$/, '$1');
-  if (!p) throw new Error('Kein Programm angegeben');
+  if (!p) throw new Error(t('Kein Programm angegeben'));
   if (!args || !args.trim()) {
     const err = await shell.openPath(p);
     if (err) throw new Error(err);
@@ -180,7 +181,7 @@ async function launch(target, args) {
   }
   return new Promise((resolve, reject) => {
     const child = spawn(p, parseArgs(args), { detached: true, stdio: 'ignore', cwd: path.isAbsolute(p) ? path.dirname(p) : undefined });
-    child.on('error', (e) => reject(new Error(e.code === 'ENOENT' ? `Nicht gefunden: ${p}` : e.message)));
+    child.on('error', (e) => reject(new Error(e.code === 'ENOENT' ? t('Nicht gefunden: {path}', { path: p }) : e.message)));
     child.on('spawn', () => {
       child.unref();
       resolve();
@@ -190,14 +191,14 @@ async function launch(target, args) {
 
 async function openUrl(url) {
   const u = (url || '').trim();
-  if (!u) throw new Error('Keine Adresse angegeben');
-  if (/^(javascript|file|data):/i.test(u)) throw new Error('Diese Adresse wird aus Sicherheitsgründen nicht geöffnet');
+  if (!u) throw new Error(t('Keine Adresse angegeben'));
+  if (/^(javascript|file|data):/i.test(u)) throw new Error(t('Diese Adresse wird aus Sicherheitsgründen nicht geöffnet'));
   await shell.openExternal(/^[a-z][a-z0-9+.-]*:/i.test(u) ? u : `https://${u}`);
 }
 
 function command(cmd, showWindow) {
   const c = (cmd || '').trim();
-  if (!c) throw new Error('Kein Befehl angegeben');
+  if (!c) throw new Error(t('Kein Befehl angegeben'));
   return new Promise((resolve, reject) => {
     if (process.platform === 'win32' && showWindow) {
       const child = spawn('cmd.exe', ['/c', 'start', '"RaspDeck"', 'cmd.exe', '/k', c], { detached: true, stdio: 'ignore', windowsVerbatimArguments: true });
@@ -239,7 +240,7 @@ async function volume(action) {
     await run('pactl', flow === 1 ? ['set-source-volume', '@DEFAULT_SOURCE@', `${value}%`] : ['set-sink-volume', '@DEFAULT_SINK@', `${value}%`]);
     return { volume: value };
   }
-  throw new Error('Lautstärke wird auf diesem System nicht unterstützt');
+  throw new Error(t('Lautstärke wird auf diesem System nicht unterstützt'));
 }
 
 // {op:'mute', target:'speaker'|'mic', mode:'toggle'|'mute'|'unmute'}
@@ -252,7 +253,7 @@ async function mute(action) {
     await run('pactl', flow === 1 ? ['set-source-mute', '@DEFAULT_SOURCE@', arg] : ['set-sink-mute', '@DEFAULT_SINK@', arg]);
     return undefined;
   }
-  throw new Error('Stummschalten wird auf diesem System nicht unterstützt');
+  throw new Error(t('Stummschalten wird auf diesem System nicht unterstützt'));
 }
 
 // Backend of the second screen (display.js). Linux has no virtual screen: there the main
@@ -284,7 +285,7 @@ async function execute(action) {
     case 'command': return command(action.command, action.showWindow);
     case 'volume': return volume(action);
     case 'mute': return mute(action);
-    default: throw new Error(`Unbekannte PC-Aktion: ${action.op}`);
+    default: throw new Error(t('Unbekannte PC-Aktion: {op}', { op: action.op }));
   }
 }
 
