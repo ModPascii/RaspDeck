@@ -51,6 +51,9 @@ class ActionRunner:
     async def _do_ha(self, action, depth):
         await self.ctx.ha.command(action)
 
+    async def _do_obs(self, action, depth):
+        await self.ctx.obs.action(action)
+
     async def _do_pc(self, action, depth):
         if action.get("op") == "display":
             await self.ctx.display.action(action)

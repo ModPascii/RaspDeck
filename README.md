@@ -40,6 +40,7 @@ RaspDeck verwandelt einen Raspberry Pi mit Touch-Display in ein frei belegbares 
 | 🏠 **Home Assistant** | Beliebige Entitäten schalten, Dienste aufrufen, Sensorwerte als große Anzeige, Live-Status über die WebSocket-API |
 | 🖥️ **PC-Aktionen** | Tastenkombinationen, Text tippen, Medientasten, Lautstärke und Mikrofon stummschalten, Programme oder Dateien öffnen, Webseiten, Befehle |
 | 📺 **Zweiter Bildschirm** | Das Deck wird zum echten zweiten Windows-Monitor, im Vollbild oder als Feld im Raster mit Knöpfen daneben. Ideal für ein YouTube-Video nebenbei. Tippen klickt, zwei Finger scrollen |
+| 🎬 **OBS Studio** | Szenen wechseln, Aufnahme und Stream starten oder pausieren. Der Knopf der aktiven Szene leuchtet, laufende Aufnahmen und Streams sind rot und zeigen die Laufzeit |
 | 🎚️ **Regler** | Schieberegler für Hue-Helligkeit, Home Assistant (Dimmer, Rollläden, Lautstärke, Thermostate), PC-Lautstärke, Mikrofon und Display-Helligkeit. Antippen ohne Ziehen schaltet z. B. das Licht an oder aus |
 | 🔁 **Zwei Zustände** | Umschalt-Knöpfe mit zweitem Symbol, zweiter Beschriftung und eigener Aktion für „aus“, z. B. Mikro an/aus oder Aufnahme starten/stoppen. Der Zustand kommt live vom PC, von Hue oder von Home Assistant |
 | 📊 **Widgets** | Wiedergabe mit Cover (Spotify, Browser …), PC-Auslastung (CPU/RAM/GPU), Wetter mit Vorschau, Timer und Stoppuhr, nächste Termine aus Google-, Outlook- oder iCloud-Kalendern, Uhr, Datum, Sensorwerte |
@@ -155,6 +156,14 @@ Das Skript verwendet nur Geräte, die wirklich verbunden sind, also Philips Hue 
 
 - **Wetter:** Unter **Integrationen → Wetter** den Ort suchen. Die Daten kommen von [Open-Meteo](https://open-meteo.com), kostenlos und ohne Konto.
 - **Kalender:** Unter **Integrationen → Kalender** die iCal-Adresse eintragen. Bei Google heißt sie „Privatadresse im iCal-Format“, bei Outlook „Kalender veröffentlichen → ICS“, bei iCloud „Öffentlicher Kalender“. Mehrere Kalender mit eigenen Farben sind möglich.
+
+### OBS Studio
+
+1. In OBS (ab Version 28) einmalig **Werkzeuge → WebSocket-Servereinstellungen → WebSocket-Server aktivieren** anhaken und mit OK bestätigen.
+2. Fertig. Die Windows-App liest Port und Passwort selbst aus den OBS-Einstellungen und verbindet sich, sobald OBS läuft. Unter **Integrationen → OBS Studio** siehst du den Stand.
+3. Bei einem Knopf die Aktion **OBS Studio** wählen: Szene, Aufnahme, Pause oder Stream. Szenen lassen sich nach Name oder nach ihrer Position in der Liste ansprechen.
+
+Ist unter **Gerät** die Statusleiste eingeschaltet, zeigt sie auf jeder Seite **REC** und **LIVE** an. OBS muss auf demselben PC laufen wie die RaspDeck-App. Die portable Version von OBS wird nicht erkannt.
 
 ### Zeitpläne
 

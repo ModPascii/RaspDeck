@@ -14,6 +14,7 @@ log = logging.getLogger(__name__)
 
 PC_KEYS = ("volume", "mute", "mic", "media", "load", "display")
 WIDGET_KEYS = {"media": "pc:media", "pcload": "pc:load", "display": "pc:display", "weather": "weather", "calendar": "calendar"}
+OBS_KEYS = ("record", "stream", "pause", "scene")
 MEDIA_KEYS = {"playpause": "pc:media", "mute": "pc:mute", "volup": "pc:volume", "voldown": "pc:volume"}
 
 
@@ -36,6 +37,12 @@ def action_key(action: dict | None) -> str | None:
             return "pc:mic" if a.get("target") == "mic" else "pc:mute"
         if op == "display":
             return "pc:display"
+    if t == "obs":
+        if op == "scene":
+            if a.get("index"):
+                return f"obs:scene#{a['index']}"
+            return f"obs:scene:{a['scene']}" if a.get("scene") else None
+        return f"obs:{op}" if op in OBS_KEYS else None
     if t == "deck" and str(op or "").startswith("brightness"):
         return "deck:brightness"
     return None
@@ -65,6 +72,8 @@ def status_key(button: dict) -> str | None:
         return f"hue:{st['target'].get('type') or 'grouped_light'}:{st['target']['id']}"
     if src == "pc" and st.get("key") in PC_KEYS:
         return f"pc:{st['key']}"
+    if src == "obs" and st.get("key") in OBS_KEYS:
+        return f"obs:{st['key']}"
     w = button.get("widget") or {}
     wt = w.get("type")
     if wt == "sensor" and w.get("entity"):
