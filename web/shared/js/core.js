@@ -96,6 +96,7 @@ export function findTheme(config, id) {
 // Mirror of status_key() in server/raspdeck/controls.py – keep both in sync.
 const PC_KEYS = ['volume', 'mute', 'mic', 'media', 'load', 'display'];
 const WIDGET_KEYS = { media: 'pc:media', pcload: 'pc:load', display: 'pc:display', weather: 'weather', calendar: 'calendar' };
+const OBS_KEYS = ['record', 'stream', 'pause', 'scene'];
 const MEDIA_KEYS = { playpause: 'pc:media', mute: 'pc:mute', volup: 'pc:volume', voldown: 'pc:volume' };
 
 export function actionKey(a) {
@@ -107,6 +108,10 @@ export function actionKey(a) {
     if (a.op === 'volume') return a.target === 'mic' ? 'pc:mic' : 'pc:volume';
     if (a.op === 'mute') return a.target === 'mic' ? 'pc:mic' : 'pc:mute';
     if (a.op === 'display') return 'pc:display';
+  }
+  if (a.type === 'obs') {
+    if (a.op === 'scene') return a.index ? `obs:scene#${a.index}` : a.scene ? `obs:scene:${a.scene}` : null;
+    return OBS_KEYS.includes(a.op) ? `obs:${a.op}` : null;
   }
   if (a.type === 'deck' && String(a.op || '').startsWith('brightness')) return 'deck:brightness';
   return null;
@@ -126,6 +131,7 @@ export function statusKey(button) {
   if (st && st.source === 'ha' && st.entity) return `ha:${st.entity}`;
   if (st && st.source === 'hue' && st.target?.id) return `hue:${st.target.type || 'grouped_light'}:${st.target.id}`;
   if (st && st.source === 'pc' && PC_KEYS.includes(st.key)) return `pc:${st.key}`;
+  if (st && st.source === 'obs' && OBS_KEYS.includes(st.key)) return `obs:${st.key}`;
   const w = button.widget;
   if (w && w.type === 'sensor' && w.entity) return `ha:${w.entity}`;
   if (w && w.type === 'slider') return sliderKey(w);
@@ -428,6 +434,7 @@ export function DeckButton({ button, state, theme, lang, pressed, feedback, sele
     `style-${theme.button?.style || 'flat'}`,
     `label-${labelPos}`,
     on && !['slider', 'media', 'display'].includes(widget) && 'is-on',
+    on && state.onair && 'is-onair',
     pressed && 'is-pressed',
     dragging && 'is-dragging',
     feedback && `fb-${feedback}`,
@@ -449,7 +456,7 @@ export function DeckButton({ button, state, theme, lang, pressed, feedback, sele
   else if (widget === 'calendar') body = html`<${CalendarWidget} state=${state} lang=${lang} button=${button} />`;
   else if (widget === 'display') body = renderDisplay ? renderDisplay(button) : html`<${DisplayPlaceholder} button=${button} state=${state} lang=${lang} />`;
   else {
-    const showValue = state && state.text != null && (display === 'value' || s.showState);
+    const showValue = state && state.text != null && (display === 'value' || (s.showState ?? state.onair)); // recording and stream: running time
     const bar = state?.bar != null ? state.bar : (state?.on && state?.brightness != null ? state.brightness : null);
     body = html`
       ${display === 'value' && state?.text != null

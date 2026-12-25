@@ -68,6 +68,8 @@ jobs:
       - run: npm run check
       - name: Windows-Helfer testen (PowerShell + C#)
         run: node test/winhelper-selftest.js
+      - name: OBS-Anbindung testen (nachgebautes OBS)
+        run: node test/obs-selftest.js
       - name: Zweiter Bildschirm mit echtem Treiber testen
         # Nur hier: dem Herausgeber vorab vertrauen, weil niemand die Windows-Rückfrage bestätigen kann.
         shell: pwsh

@@ -526,7 +526,7 @@ function App() {
   return html`
     <${DeckSurface} theme=${theme} className=${statusBar ? 'with-status' : ''}>
       <div class="deck-root" onPointerDown=${onSurfaceDown} onPointerUp=${onSurfaceUp}>
-        ${statusBar && html`<${StatusBar} profile=${profile} page=${page} runtime=${runtime}
+        ${statusBar && html`<${StatusBar} profile=${profile} page=${page} runtime=${runtime} states=${states}
           config=${config} lang=${lang} multiProfile=${profiles.length > 1} />`}
         <div class=${`deck-page dir-${view.dir < 0 ? 'back' : 'fwd'}`} key=${`${profile.id}/${page.id}`}>
           <${DeckGrid} profile=${profile} page=${page} theme=${theme} states=${states} lang=${lang} locals=${locals}
@@ -576,7 +576,7 @@ function useClock(ms = 1000) {
 
 const STATUS_ICONS = { pc: 'monitor', ha: 'home-assistant', hue: 'lightbulb-group' };
 
-function StatusBar({ profile, page, runtime, config, lang, multiProfile }) {
+function StatusBar({ profile, page, runtime, states, config, lang, multiProfile }) {
   const now = useClock(5000);
   const items = [];
   if (runtime?.agents?.length) items.push(['pc', 'ok']);
@@ -588,6 +588,8 @@ function StatusBar({ profile, page, runtime, config, lang, multiProfile }) {
   return html`<div class="statusbar">
     <div class="sb-title">${multiProfile ? html`<span class="sb-dim">${profile.name} · </span>` : null}${page.name}</div>
     <div class="sb-right">
+      ${states['obs:stream']?.on && html`<span class="sb-onair">LIVE</span>`}
+      ${states['obs:record']?.on && html`<span class=${`sb-onair${states['obs:record'].paused ? ' is-paused' : ''}`}>REC</span>`}
       ${items.map(([k, s]) => html`<span class=${`sb-ico sb-${s}`} title=${k}>
         <${Icon} icon=${{ type: 'mdi', value: k === 'update' ? 'arrow-up-circle' : STATUS_ICONS[k] }} /></span>`)}
       <span class="sb-clock">${now.toLocaleTimeString(lang === 'en' ? 'en-GB' : 'de-DE', { hour: '2-digit', minute: '2-digit' })}</span>

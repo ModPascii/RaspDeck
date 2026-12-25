@@ -28,6 +28,8 @@ html.kiosk, html.kiosk * { cursor: none !important; }
 .sb-ico .rd-icon { width: 16px; height: 16px; }
 .sb-ico.sb-ok { color: var(--accent); }
 .sb-ico.sb-bad { color: #ff6b6b; }
+.sb-onair { padding: 1px 6px; border-radius: 5px; background: #d3222f; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.sb-onair.is-paused { opacity: .55; }
 
 /* page dots */
 .dots {
