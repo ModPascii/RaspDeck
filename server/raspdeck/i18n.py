@@ -13,6 +13,7 @@ EN: dict[str, str] = {
     "Unbekannter Aktionstyp: {type}": "Unknown action type: {type}",
     "Zeitüberschreitung": "Timed out",
     "Kein PC verbunden – läuft die RaspDeck-App?": "No PC connected – is the RaspDeck app running?",
+    "Dafür bitte die RaspDeck-App am PC aktualisieren": "Please update the RaspDeck app on the PC for this",
     "Fehler auf dem PC": "Error on the PC",
     "Webhook-URL muss mit http:// oder https:// beginnen": "The webhook URL must start with http:// or https://",
     "Header sind kein gültiges JSON: {error}": "Headers are not valid JSON: {error}",

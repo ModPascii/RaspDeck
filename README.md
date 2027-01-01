@@ -42,10 +42,10 @@ The interface is available in English and German.
 | 🎨 **Themes** | 8 built-in themes (Midnight, Raspberry, OLED, Paper, Neon, Terminal, Sunset, Ocean) and an editor for your own: gradient or image background, button style, font, corner radius, press effect |
 | 💡 **Philips Hue** | The bridge is found automatically. Switch or dim rooms, zones, lights and scenes, set color and color temperature. The state is live (event stream) |
 | 🏠 **Home Assistant** | Switch any entity, call services, show sensor values in large type, live state through the WebSocket API |
-| 🖥️ **PC actions** | Keyboard shortcuts, typing text, media keys, volume and microphone mute, opening programs or files, websites, commands |
+| 🖥️ **PC actions** | Keyboard shortcuts, typing text, media keys, volume and microphone mute, switching the audio output (e.g. headphones and speakers), opening programs or files, websites, commands |
 | 📺 **Second screen** | The deck becomes a real second Windows monitor, full screen or as a field in the grid with buttons next to it. Great for a YouTube video on the side. Tap to click, scroll with two fingers |
 | 🎬 **OBS Studio** | Switch scenes, start or pause recording and streaming. The button of the active scene lights up, running recordings and streams are red and show the elapsed time |
-| 🎚️ **Sliders** | Sliders for Hue brightness, Home Assistant (dimmers, blinds, volume, thermostats), PC volume, microphone and display brightness. A tap without dragging switches the light on or off, for example |
+| 🎚️ **Sliders** | Sliders for Hue brightness, Home Assistant (dimmers, blinds, volume, thermostats), PC volume, single programs (e.g. game, Discord, Spotify), microphone and display brightness. A tap without dragging switches the light on or off, for example |
 | 🔁 **Two states** | Toggle buttons with a second icon, a second label and their own “off” action, e.g. mic on/off or start/stop recording. The state comes live from the PC, Hue or Home Assistant |
 | 📊 **Widgets** | Now playing with cover (Spotify, browser …), PC load (CPU/RAM/GPU), weather with forecast, timer and stopwatch, upcoming events from Google, Outlook or iCloud calendars, clock, date, sensor values |
 | 🔀 **Automatic profiles** | The deck switches to the matching profile as soon as OBS, a game or Photoshop is in the foreground on the PC, and back again afterwards |
@@ -178,6 +178,13 @@ Open **Integrations → Philips Hue → Find bridge** and click **Pair** next to
 - Under **Content** a button becomes a slider or widget (now playing, PC load, weather, timer, events …).
 - **Two states** turns a button into a toggle, e.g. “Mic on”/“Mic off” with a red background.
 - **Confirmation** protects buttons like “Shut down PC” with a question or a PIN (set the PIN under **Device**).
+
+### Volume per program and audio output
+
+- **Slider for a program:** choose the content **Slider → PC audio → Program** and click the program. Programs that are using sound right now are suggested. With **The one in front** the slider always controls the program in front on the PC, so it works for every game. A tap mutes the program.
+- **Switching the audio output:** choose the action **PC → Switch audio output** and click the devices. With two or more devices, each press moves on to the next one and the button shows the device in use. With a single device, the button lights up while it is in use.
+
+If a program has its own fixed output device in its settings (e.g. Discord), it stays on that device.
 
 ### Weather and calendar
 

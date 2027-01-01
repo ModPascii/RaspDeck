@@ -13,6 +13,7 @@ keine Nutzungsstatistik, keine Werbung, keine Tracker und kein Benutzerkonto.
 - Damit das Deck den Zustand deines PCs anzeigen kann, schickt sie diese Angaben ausschließlich an dein
   eigenes Deck:
   - Lautstärke und Stummschaltung von Lautsprecher und Mikrofon
+  - Namen und Lautstärke der Programme, die gerade Ton ausgeben, und die Namen der angeschlossenen Tonausgaben
   - Titel, Interpret und Cover der gerade laufenden Wiedergabe
   - CPU-, Arbeitsspeicher- und Grafikkarten-Auslastung
   - Name und Titel des Programms im Vordergrund, für den automatischen Profilwechsel

@@ -11,13 +11,21 @@ import time
 from typing import Any, Awaitable, Callable
 
 from .i18n import t
+from .pc import app_id
 
 log = logging.getLogger(__name__)
 
-PC_KEYS = ("volume", "mute", "mic", "media", "load", "display")
+PC_KEYS = ("volume", "mute", "mic", "media", "load", "display", "output")
 WIDGET_KEYS = {"media": "pc:media", "pcload": "pc:load", "display": "pc:display", "weather": "weather", "calendar": "calendar"}
 OBS_KEYS = ("record", "stream", "pause", "scene")
 MEDIA_KEYS = {"playpause": "pc:media", "mute": "pc:mute", "volup": "pc:volume", "voldown": "pc:volume"}
+
+
+def sound_key(a: dict, speaker: str) -> str | None:
+    """Volume and mute: microphone, a single program or the speakers."""
+    if a.get("target") == "app":
+        return f"pc:app:{app_id(a['app'])}" if a.get("app") else None
+    return "pc:mic" if a.get("target") == "mic" else speaker
 
 
 # ------------------------------------------------------------- state keys
@@ -34,9 +42,12 @@ def action_key(action: dict | None) -> str | None:
         if op == "media":
             return MEDIA_KEYS.get(a.get("media") or "playpause")
         if op == "volume":
-            return "pc:mic" if a.get("target") == "mic" else "pc:volume"
+            return sound_key(a, "pc:volume")
         if op == "mute":
-            return "pc:mic" if a.get("target") == "mic" else "pc:mute"
+            return sound_key(a, "pc:mute")
+        if op == "output":  # a button for one output lights up while it is in use
+            outputs = a.get("outputs") or []
+            return f"pc:output:{outputs[0].get('id')}" if len(outputs) == 1 else "pc:output"
         if op == "display":
             return "pc:display"
     if kind == "obs":
@@ -57,7 +68,7 @@ def slider_key(widget: dict) -> str | None:
     if src == "ha" and widget.get("entity"):
         return f"ha:{widget['entity']}"
     if src == "pc":
-        return "pc:mic" if widget.get("target") == "mic" else "pc:volume"
+        return sound_key(widget, "pc:volume")
     if src == "deck":
         return "deck:brightness"
     return None

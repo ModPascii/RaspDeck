@@ -27,10 +27,12 @@ test('sharing leaves out private data, also inside multi actions', () => {
     btn('l', 3, { type: 'pc', op: 'launch', path: 'C:\\Users\\SECRET11\\x.exe' }),
     btn('s', 4, { type: 'none' }, { widget: { type: 'slider', source: 'hue', target: { id: 'SECRET12' } } }),
     btn('p', 5, { type: 'profile', profile: 'prof-SECRET13' }),
+    btn('o', 2, { type: 'pc', op: 'output', outputs: [{ id: 'SECRET15', name: 'SECRET16' }] }),
+    btn('a', 3, { type: 'none' }, { widget: { type: 'slider', source: 'pc', target: 'app', app: 'spotify' } }),
     btn('k', 6, { type: 'pc', op: 'launch', path: 'C:\\Program Files\\obs64.exe' }),
   ));
   assert.ok(!JSON.stringify(file).includes('SECRET'));
-  assert.deepEqual(removed, { home: 4, http: 1, text: 1, path: 1, profile: 1 });
+  assert.deepEqual(removed, { home: 4, http: 1, text: 1, path: 1, profile: 1, audio: 1 });
   assert.deepEqual(m.notableActions(file.profile).map((x) => x.value), ['C:\\Program Files\\obs64.exe']);
   assert.deepEqual(m.openButtons(file.profile), ['m', 'h', 'e', 'l', 's', 'p']);
 });

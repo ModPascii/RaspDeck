@@ -40,10 +40,10 @@ RaspDeck verwandelt einen Raspberry Pi mit Touch-Display in ein frei belegbares 
 | 🎨 **Designs** | 8 mitgelieferte Designs (Midnight, Raspberry, OLED, Paper, Neon, Terminal, Sunset, Ocean) und ein Editor für eigene: Hintergrund mit Verlauf oder Bild, Knopfstil, Schrift, Rundung, Drück-Effekt |
 | 💡 **Philips Hue** | Bridge wird automatisch gefunden. Räume, Zonen, Lampen und Szenen schalten oder dimmen, Farbe und Farbtemperatur setzen. Der Status ist live (Eventstream) |
 | 🏠 **Home Assistant** | Beliebige Entitäten schalten, Dienste aufrufen, Sensorwerte als große Anzeige, Live-Status über die WebSocket-API |
-| 🖥️ **PC-Aktionen** | Tastenkombinationen, Text tippen, Medientasten, Lautstärke und Mikrofon stummschalten, Programme oder Dateien öffnen, Webseiten, Befehle |
+| 🖥️ **PC-Aktionen** | Tastenkombinationen, Text tippen, Medientasten, Lautstärke und Mikrofon stummschalten, Tonausgabe wechseln (z. B. Kopfhörer und Lautsprecher), Programme oder Dateien öffnen, Webseiten, Befehle |
 | 📺 **Zweiter Bildschirm** | Das Deck wird zum echten zweiten Windows-Monitor, im Vollbild oder als Feld im Raster mit Knöpfen daneben. Ideal für ein YouTube-Video nebenbei. Tippen klickt, zwei Finger scrollen |
 | 🎬 **OBS Studio** | Szenen wechseln, Aufnahme und Stream starten oder pausieren. Der Knopf der aktiven Szene leuchtet, laufende Aufnahmen und Streams sind rot und zeigen die Laufzeit |
-| 🎚️ **Regler** | Schieberegler für Hue-Helligkeit, Home Assistant (Dimmer, Rollläden, Lautstärke, Thermostate), PC-Lautstärke, Mikrofon und Display-Helligkeit. Antippen ohne Ziehen schaltet z. B. das Licht an oder aus |
+| 🎚️ **Regler** | Schieberegler für Hue-Helligkeit, Home Assistant (Dimmer, Rollläden, Lautstärke, Thermostate), PC-Lautstärke, einzelne Programme (z. B. Spiel, Discord, Spotify), Mikrofon und Display-Helligkeit. Antippen ohne Ziehen schaltet z. B. das Licht an oder aus |
 | 🔁 **Zwei Zustände** | Umschalt-Knöpfe mit zweitem Symbol, zweiter Beschriftung und eigener Aktion für „aus“, z. B. Mikro an/aus oder Aufnahme starten/stoppen. Der Zustand kommt live vom PC, von Hue oder von Home Assistant |
 | 📊 **Widgets** | Wiedergabe mit Cover (Spotify, Browser …), PC-Auslastung (CPU/RAM/GPU), Wetter mit Vorschau, Timer und Stoppuhr, nächste Termine aus Google-, Outlook- oder iCloud-Kalendern, Uhr, Datum, Sensorwerte |
 | 🔀 **Auto-Profil** | Das Deck wechselt automatisch zum passenden Profil, sobald z. B. OBS, ein Spiel oder Photoshop am PC im Vordergrund ist, und danach wieder zurück |
@@ -166,6 +166,13 @@ Das Skript verwendet nur Geräte, die wirklich verbunden sind, also Philips Hue 
 - Unter **Inhalt** wird aus einem Knopf ein Regler oder Widget (Wiedergabe, PC-Auslastung, Wetter, Timer, Termine …).
 - **Zwei Zustände** macht aus einem Knopf einen Umschalter, z. B. „Mikro an“/„Mikro aus“ mit rotem Hintergrund.
 - **Sicherheitsabfrage** schützt Knöpfe wie „PC herunterfahren“ mit einer Rückfrage oder einer PIN (PIN festlegen unter **Gerät**).
+
+### Lautstärke pro Programm und Tonausgabe
+
+- **Regler für ein Programm:** Inhalt **Regler → PC-Ton → Programm** wählen und das Programm anklicken. Programme, die gerade Ton ausgeben, stehen als Vorschlag da. Mit **Das im Vordergrund** gilt der Regler immer für das Programm, das am PC vorne ist, also zum Beispiel für jedes Spiel. Antippen schaltet das Programm stumm.
+- **Tonausgabe wechseln:** Aktion **PC → Tonausgabe wechseln** wählen und die Geräte anklicken. Bei zwei oder mehr Geräten schaltet jeder Druck zum nächsten, und der Knopf zeigt das aktive Gerät. Bei nur einem Gerät leuchtet der Knopf, solange es aktiv ist.
+
+Ist in einem Programm selbst ein festes Ausgabegerät eingestellt (z. B. in Discord), bleibt es bei diesem Gerät.
 
 ### Wetter und Kalender
 

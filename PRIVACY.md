@@ -12,6 +12,7 @@ ads, no trackers and no user account.
   mDNS/Bonjour or the address you enter.
 - So that the deck can show the state of your PC, the app sends the following to your own deck and nowhere else:
   - volume and mute state of the speakers and microphone
+  - names and volume of the programs that are using sound, and the names of the connected audio outputs
   - title, artist and cover of what is currently playing
   - CPU, memory and graphics card load
   - name and title of the program in the foreground, for switching profiles automatically

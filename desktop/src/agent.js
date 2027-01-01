@@ -138,7 +138,7 @@ class Agent extends EventEmitter {
       this.failures = 0;
       this.setStatus('connected');
       ws.send(JSON.stringify({ type: 'hello', name: os.hostname(), platform: process.platform, version: this.version,
-        features: ['pcstate', 'focus', ...(this.display ? ['display'] : []), ...(this.obs ? ['obs'] : [])] }));
+        features: ['pcstate', 'focus', 'mixer', ...(this.display ? ['display'] : []), ...(this.obs ? ['obs'] : [])] }));
       this.reportDisplay();
       this.lastState = null;
       this.lastCover = undefined;
@@ -176,6 +176,12 @@ class Agent extends EventEmitter {
     ws.on('error', () => { /* close follows */ });
   }
 
+  /** app '__focus' = the program in the foreground, e.g. whatever game is running. */
+  resolveApp(action) {
+    if (action?.target !== 'app' || action.app !== '__focus') return action;
+    return { ...action, app: this.focus?.exe, appName: this.focus?.desc || this.focus?.exe };
+  }
+
   async onMessage(raw) {
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch { return; }
@@ -194,7 +200,7 @@ class Agent extends EventEmitter {
     if (msg.type !== 'pc' && msg.type !== 'obs') return;
     let reply;
     try {
-      const result = msg.type === 'obs' ? await this.obs.execute(msg.action) : await this.execute(msg.action);
+      const result = msg.type === 'obs' ? await this.obs.execute(msg.action) : await this.execute(this.resolveApp(msg.action));
       reply = { type: 'result', id: msg.id, ok: true, result };
       this.emit('action', msg.action, null);
     } catch (err) {
@@ -202,7 +208,7 @@ class Agent extends EventEmitter {
       this.emit('action', msg.action, err);
     }
     if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(reply));
-    if (this.monitor && msg.type === 'pc' && ['volume', 'mute', 'media'].includes(msg.action?.op)) this.monitor.pollSoon();
+    if (this.monitor && msg.type === 'pc' && ['volume', 'mute', 'media', 'output'].includes(msg.action?.op)) this.monitor.pollSoon();
   }
 
   retarget(host, port) {
