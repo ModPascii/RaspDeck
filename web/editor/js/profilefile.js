@@ -58,13 +58,15 @@ const incomplete = (a) => {
     case 'http': return !a.url;
     case 'profile': return !a.profile;
     case 'pc': return (a.op === 'text' && !a.text) || (a.op === 'launch' && !a.path) || (a.op === 'url' && !a.url)
-      || (a.op === 'command' && !a.command);
+      || (a.op === 'command' && !a.command)
+      || (['volume', 'mute'].includes(a.op) && a.target === 'app' && !a.app);
     default: return false;
   }
 };
 
 const widgetIncomplete = (w) => (w?.type === 'sensor' && !w.entity)
-  || (w?.type === 'slider' && ((w.source === 'hue' && !w.target?.id) || (w.source === 'ha' && !w.entity)));
+  || (w?.type === 'slider' && ((w.source === 'hue' && !w.target?.id) || (w.source === 'ha' && !w.entity)
+    || (w.source === 'pc' && w.target === 'app' && !w.app)));
 
 /** Labels of the buttons that still need a lamp, an entity, a text … */
 export function openButtons(profile) {
@@ -108,7 +110,7 @@ export function unknownTypes(profile, known) {
 export function packProfile(source, { theme = null, info = {}, version = '' } = {}) {
   const src = clone(source);
   const profile = { name: src.name, theme: src.theme, grid: src.grid, apps: src.apps || [], pages: src.pages };
-  const removed = { home: 0, http: 0, text: 0, path: 0, profile: 0 };
+  const removed = { home: 0, http: 0, text: 0, path: 0, profile: 0, audio: 0 };
   eachAction(profile, (a) => {
     delete a.device;
     if (a.type === 'hue') {
@@ -127,6 +129,9 @@ export function packProfile(source, { theme = null, info = {}, version = '' } = 
     } else if (a.type === 'pc' && a.op === 'text') {
       if (a.text) removed.text += 1;
       delete a.text;
+    } else if (a.type === 'pc' && a.op === 'output') {
+      if (a.outputs?.length) removed.audio += 1;
+      delete a.outputs;
     } else if (a.type === 'pc') {
       for (const k of ['path', 'args', 'command']) {
         if (PERSONAL_PATH.test(a[k] || '')) { removed.path += 1; delete a[k]; }

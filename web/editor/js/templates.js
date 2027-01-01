@@ -221,6 +221,7 @@ export function ShareModal({ prof, onClose }) {
     removed.http && t('{n}× Webhook-Adressen samt Zugangsdaten', { n: removed.http }),
     removed.text && t('{n}× Texte zum Eintippen', { n: removed.text }),
     removed.path && t('{n}× Pfade in deinem Benutzerordner', { n: removed.path }),
+    removed.audio && t('{n}× Auswahl der Tonausgabe', { n: removed.audio }),
     removed.profile && t('{n}× Wechsel zu anderen Profilen', { n: removed.profile }),
   ].filter(Boolean);
   const save = async () => {

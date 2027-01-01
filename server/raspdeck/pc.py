@@ -10,6 +10,7 @@ from .i18n import t
 
 log = logging.getLogger(__name__)
 
+FOCUS = "__focus"    # app id for "the program in the foreground"
 MAX_COVER = 400_000  # bytes of the data URL – the helper sends ~15 kB
 
 
@@ -26,6 +27,13 @@ def _num(v, lo=0, hi=100) -> int | None:
         return None
 
 
+def short_names(names: list[str]) -> list[str]:
+    """'Kopfhörer (Arctis 7)' → 'Kopfhörer', unless two outputs would then look the same."""
+    parts = [(n.partition(" (")[0], n.partition(" (")[2].removesuffix(")")) for n in names]
+    heads = [head for head, _ in parts]
+    return [head if heads.count(head) == 1 else (rest or head) for head, rest in parts]
+
+
 class PcStates:
     def __init__(self, store, hub, runtime_changed):
         self.store = store
@@ -36,6 +44,9 @@ class PcStates:
         self.recent_apps: list[dict] = []
         self.auto: dict | None = None  # {"profile", "return": (profile, page)}
         self.focus: dict | None = None
+        self.apps: list[dict] = []     # programs with sound: {"id", "name", "volume", "muted"}
+        self.outputs: list[dict] = []  # audio outputs: {"id", "name"}
+        self._audio_lists: tuple = ()
 
     # ------------------------------------------------------------ agents
     def resync(self):
@@ -54,6 +65,7 @@ class PcStates:
         for key in ("volume", "mute", "mic", "media", "load"):  # "display" may belong to another PC
             self.hub.set_state(f"pc:{key}", None)
         self.focus = None
+        self._update_mixer({})
         for c in sorted(self.hub.agents(), key=lambda c: c.id):
             if c is not client and "pcstate" in (c.info.get("features") or []):
                 self.primary = c
@@ -86,6 +98,7 @@ class PcStates:
                                           "text": t("Mikro aus") if muted else t("Mikro an")})
         else:
             self.hub.set_state("pc:mic", None)
+        self._update_mixer(state)
         media = state.get("media")
         if isinstance(media, dict) and (media.get("title") or media.get("artist")):
             playing = bool(media.get("playing"))
@@ -113,6 +126,52 @@ class PcStates:
                 out["text"] = f"CPU {out['cpu']} %"
             self.hub.set_state("pc:load", out)
 
+    # ------------------------------------- single programs, audio outputs
+    def _update_mixer(self, state: dict):
+        apps = state.get("apps") if isinstance(state.get("apps"), list) else []
+        self.apps = []
+        for a in apps[:40]:
+            if isinstance(a, dict) and app_id(a.get("exe")) and _num(a.get("volume")) is not None:
+                self.apps.append({"id": app_id(a["exe"])[:80], "name": str(a.get("desc") or a["exe"])[:80],
+                                  "volume": _num(a["volume"]), "muted": bool(a.get("muted"))})
+        self.apps.sort(key=lambda a: a["name"].lower())
+        self._publish_apps()
+
+        out = state.get("output") if isinstance(state.get("output"), dict) else {}
+        devices = out.get("devices") if isinstance(out.get("devices"), list) else []
+        self.outputs = [{"id": str(d["id"])[:200], "name": str(d.get("name") or d["id"])[:120]}
+                        for d in devices[:30] if isinstance(d, dict) and d.get("id")]
+        states = {}
+        for dev, short in zip(self.outputs, short_names([d["name"] for d in self.outputs])):
+            on = dev["id"] == out.get("current")
+            states[f"pc:output:{dev['id']}"] = {"on": on, "text": short}
+            if on:
+                # "showText": the button shows the text by itself, see DeckButton in web/shared/js/core.js
+                states["pc:output"] = {"on": False, "text": short, "showText": True}
+        self._publish("pc:output", states)
+
+        lists = ([(a["id"], a["name"]) for a in self.apps], [(d["id"], d["name"]) for d in self.outputs])
+        if lists != self._audio_lists:
+            self._audio_lists = lists
+            self.runtime_changed()
+
+    def _publish_apps(self):
+        states = {}
+        for a in self.apps:
+            states[f"pc:app:{a['id']}"] = {
+                "on": a["muted"], "value": a["volume"], "bar": 0 if a["muted"] else a["volume"],
+                "muted": a["muted"], "text": t("Stumm") if a["muted"] else f"{a['volume']} %"}
+        front = states.get(f"pc:app:{app_id(self.focus['exe'])}") if self.focus else None
+        if front:
+            states[f"pc:app:{FOCUS}"] = front
+        self._publish("pc:app:", states)
+
+    def _publish(self, prefix: str, states: dict):
+        for key in [k for k in self.hub.states if k.startswith(prefix) and k not in states]:
+            self.hub.set_state(key, None)
+        for key, value in states.items():
+            self.hub.set_state(key, value)
+
     # ------------------------------------------------------ auto profile
     def profile_for(self, exe: str) -> str | None:
         target = app_id(exe)
@@ -137,6 +196,7 @@ class PcStates:
             return
         desc = str(msg.get("desc") or "")[:80]
         self.focus = {"exe": exe, "title": str(msg.get("title") or "")[:120], "desc": desc, "time": int(time.time())}
+        self._publish_apps()
         key = app_id(exe)
         before = [a["id"] for a in self.recent_apps]
         self.recent_apps = [a for a in self.recent_apps if a["id"] != key]
@@ -180,4 +240,5 @@ class PcStates:
 
     def summary(self) -> dict:
         return {"recentApps": self.recent_apps, "focus": self.focus,
+                "audioApps": [{"id": a["id"], "name": a["name"]} for a in self.apps], "outputs": self.outputs,
                 "autoProfile": self.auto.get("profile") if self.auto else None}

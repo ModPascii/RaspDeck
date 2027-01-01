@@ -75,6 +75,10 @@ const EN = {
   'Kein Befehl angegeben': 'No command given',
   'Lautstärke wird auf diesem System nicht unterstützt': 'Volume is not supported on this system',
   'Stummschalten wird auf diesem System nicht unterstützt': 'Muting is not supported on this system',
+  'Die Lautstärke einzelner Programme gibt es nur unter Windows': 'The volume of single programs is only available on Windows',
+  '{name} gibt gerade keinen Ton aus': '{name} is not playing any sound right now',
+  'Die Tonausgabe lässt sich nur unter Windows wechseln': 'The audio output can only be switched on Windows',
+  '„{name}“ ist nicht angeschlossen': '“{name}” is not connected',
   'Unbekannte PC-Aktion: {op}': 'Unknown PC action: {op}',
 
   // OBS
@@ -97,6 +101,7 @@ const EN = {
   'Windows konnte den Bildschirm nicht einschalten ({n})': 'Windows could not turn on the screen ({n})',
   'Windows hat den Bildschirm nicht eingeschaltet': 'Windows did not turn on the screen',
   'Der zweite Bildschirm ist nicht aktiv': 'The second screen is not active',
+  'Windows konnte die Tonausgabe nicht umschalten ({n})': 'Windows could not switch the audio output ({n})',
   'Kein Mikrofon gefunden': 'No microphone found',
   'Kein Audiogerät gefunden': 'No audio device found',
   'Der Treiber wurde nicht von RaspDeck installiert.': 'The driver was not installed by RaspDeck.',

@@ -215,6 +215,26 @@ function command(cmd, showWindow) {
 // ------------------------------------------------------- volume & mute
 const clampPct = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
 
+// One program only: {target:'app', app:'spotify', appName:'Spotify'}. Windows lists a program
+// as soon as it has opened an audio output, also while it is silent.
+async function appSound(action, cmd) {
+  const app = appId(action.app);
+  if (!app) throw new Error(t('Kein Programm angegeben'));
+  if (!win) throw new Error(t('Die Lautstärke einzelner Programme gibt es nur unter Windows'));
+  const r = await win.send({ ...cmd, app });
+  if (!r) throw new Error(t('{name} gibt gerade keinen Ton aus', { name: action.appName || app }));
+  return r;
+}
+
+// {op:'output', outputs:[{id, name}, …]} – see nextOutput()
+async function output(action) {
+  if (!win) throw new Error(t('Die Tonausgabe lässt sich nur unter Windows wechseln'));
+  const { outputs, current } = await win.send({ cmd: 'outputs' });
+  const next = nextOutput(outputs, current, action.outputs);
+  if (next.id !== current) await win.send({ cmd: 'output', device: next.id });
+  return { output: next.name };
+}
+
 async function readVolume(flow) {
   if (win) {
     const st = await winState.send({ cmd: 'state' });
@@ -225,13 +245,16 @@ async function readVolume(flow) {
   return m ? Number(m[1]) : 50;
 }
 
-// {op:'volume', mode:'set'|'up'|'down', value, target:'speaker'|'mic'}
+// {op:'volume', mode:'set'|'up'|'down', value, target:'speaker'|'mic'|'app'}
 async function volume(action) {
   const flow = action.target === 'mic' ? 1 : 0;
   const mode = action.mode || 'set';
   let value = clampPct(action.value ?? 50);
+  const step = Math.max(1, Math.min(50, Number(action.value) || 5));
+  if (action.target === 'app') {
+    return appSound(action, { cmd: 'appvolume', ...(mode === 'set' ? { value } : { delta: mode === 'up' ? step : -step }) });
+  }
   if (mode === 'up' || mode === 'down') {
-    const step = Math.max(1, Math.min(50, Number(action.value) || 5));
     const cur = await readVolume(flow);
     value = clampPct((cur ?? 50) + (mode === 'up' ? step : -step));
   }
@@ -243,10 +266,11 @@ async function volume(action) {
   throw new Error(t('Lautstärke wird auf diesem System nicht unterstützt'));
 }
 
-// {op:'mute', target:'speaker'|'mic', mode:'toggle'|'mute'|'unmute'}
+// {op:'mute', target:'speaker'|'mic'|'app', mode:'toggle'|'mute'|'unmute'}
 async function mute(action) {
   const flow = action.target === 'mic' ? 1 : 0;
   const mode = ['mute', 'unmute'].includes(action.mode) ? action.mode : 'toggle';
+  if (action.target === 'app') return appSound(action, { cmd: 'appmute', mode });
   if (win) return win.send({ cmd: 'mute', flow, mode });
   if (process.platform === 'linux') {
     const arg = mode === 'toggle' ? 'toggle' : mode === 'mute' ? '1' : '0';
@@ -285,6 +309,7 @@ async function execute(action) {
     case 'command': return command(action.command, action.showWindow);
     case 'volume': return volume(action);
     case 'mute': return mute(action);
+    case 'output': return output(action);
     default: throw new Error(t('Unbekannte PC-Aktion: {op}', { op: action.op }));
   }
 }

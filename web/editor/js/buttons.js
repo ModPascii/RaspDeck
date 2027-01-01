@@ -543,7 +543,9 @@ function ButtonInspector({ button: b, prof, page }) {
     if (v === 'slider' && (!x.action || x.action.type === 'none')) {
       const w = x.widget;
       if (w.source === 'hue' && w.target) x.action = { type: 'hue', op: 'toggle', target: w.target };
-      else if (w.source === 'pc') x.action = { type: 'pc', op: 'mute', target: w.target || 'speaker', mode: 'toggle' };
+      else if (w.source === 'pc') {
+        x.action = { type: 'pc', op: 'mute', target: w.target || 'speaker', mode: 'toggle', ...(w.target === 'app' ? { app: w.app, appName: w.appName } : {}) };
+      }
     }
   });
   const showAction = !NO_ACTION_WIDGETS.includes(wtype);
@@ -563,7 +565,7 @@ function ButtonInspector({ button: b, prof, page }) {
   };
   const hasLong = b.longAction && b.longAction.type !== 'none';
   const statusSource = b.status?.source || 'auto';
-  const onAir = ['obs:record', 'obs:stream'].includes(statusKey(b)); // these show their running time by default
+  const onAir = ['obs:record', 'obs:stream', 'pc:output'].includes(statusKey(b)); // these show their running time or device by default
 
   return html`<div class="insp">
     <div class="insp-head">
@@ -648,7 +650,8 @@ function ButtonInspector({ button: b, prof, page }) {
       ${statusSource === 'pc' && html`<${Field} label=${t('Wert')}><${Select} value=${b.status?.key || 'mic'}
         onChange=${(v) => up((x) => { x.status = { source: 'pc', key: v }; })} options=${[
           { value: 'mic', label: t('Mikrofon stumm') }, { value: 'mute', label: t('Lautsprecher stumm') }, { value: 'volume', label: t('Lautstärke') },
-          { value: 'media', label: t('Wiedergabe läuft') }, { value: 'load', label: t('CPU-Auslastung') }, { value: 'display', label: t('Zweiter Bildschirm aktiv') }]} /><//>`}
+          { value: 'media', label: t('Wiedergabe läuft') }, { value: 'load', label: t('CPU-Auslastung') }, { value: 'display', label: t('Zweiter Bildschirm aktiv') },
+          { value: 'output', label: t('Tonausgabe') }]} /><//>`}
       ${statusSource === 'obs' && html`<${Field} label=${t('Wert')}><${Select} value=${b.status?.key || 'record'}
         onChange=${(v) => up((x) => { x.status = { source: 'obs', key: v }; })} options=${[
           { value: 'record', label: t('Aufnahme läuft') }, { value: 'stream', label: t('Stream läuft') },

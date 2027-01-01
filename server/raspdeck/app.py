@@ -302,7 +302,9 @@ class RaspDeck:
         elif src == "pc":
             async def fn(v):
                 await self.runner.run({"type": "pc", "op": "volume", "mode": "set", "value": int(round(v)),
-                                       "target": "mic" if widget.get("target") == "mic" else "speaker",
+                                       "target": widget["target"] if widget.get("target") in ("mic", "app") else "speaker",
+                                       **({"app": widget["app"], "appName": widget.get("appName") or button.get("label")}
+                                          if widget.get("target") == "app" else {}),
                                        "device": widget.get("device") or "any"})
         elif src == "deck":
             fn = self.set_brightness

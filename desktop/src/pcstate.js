@@ -1,4 +1,5 @@
-// Reads the PC state for the deck while connected: volume/mute, microphone, now playing
+// Reads the PC state for the deck while connected: volume/mute (also of single programs),
+// microphone, audio outputs, now playing
 // (with cover), CPU/RAM/GPU load and the program in the foreground (auto profile).
 const os = require('os');
 const path = require('path');
@@ -31,10 +32,12 @@ function playerName(aumid) {
   return PLAYER_NAMES[id.toLowerCase()] || PLAYER_NAMES[last.toLowerCase()] || last;
 }
 
+const isOwnExe = (exe) => [OWN_EXE, 'raspdeck'].includes(String(exe).toLowerCase());
+
 function ignoredFocus(f) {
   if (!f || !f.exe) return true;
   const exe = f.exe.toLowerCase();
-  return exe === OWN_EXE || exe === 'raspdeck' || IGNORE_EXE.has(exe) || IGNORE_CLASS.has(f.class);
+  return isOwnExe(exe) || IGNORE_EXE.has(exe) || IGNORE_CLASS.has(f.class);
 }
 
 class PcMonitor extends EventEmitter {
@@ -113,6 +116,11 @@ class PcMonitor extends EventEmitter {
         if (this.gpu !== undefined) state.load.gpu = this.gpu;
         if (r.volume !== undefined) state.audio = { volume: r.volume, muted: !!r.muted };
         if (r.micVolume !== undefined) state.mic = { volume: r.micVolume, muted: !!r.micMuted };
+        if (Array.isArray(r.apps)) {
+          state.apps = r.apps.filter((a) => !isOwnExe(a.exe)).slice(0, 40)
+            .map((a) => ({ exe: a.exe, desc: (a.desc || '').slice(0, 80), volume: a.volume, muted: !!a.muted }));
+        }
+        if (r.output) state.output = { devices: r.output.outputs || [], current: r.output.current || '' };
         const m = r.media;
         if (m && (m.title || m.artist)) {
           state.media = {

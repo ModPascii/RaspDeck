@@ -63,6 +63,11 @@ class ActionRunner:
         agents = hub.agents(action.get("device"))
         if not agents:
             raise ActionError(t("Kein PC verbunden – läuft die RaspDeck-App?"))
+        if action.get("target") == "app" or action.get("op") == "output":
+            # an older app would change the volume of the whole PC instead
+            agents = [a for a in agents if "mixer" in (a.info.get("features") or [])]
+            if not agents:
+                raise ActionError(t("Dafür bitte die RaspDeck-App am PC aktualisieren"))
         results = await asyncio.gather(
             *(hub.request_agent(a, {"type": "pc", "action": action}) for a in agents),
             return_exceptions=True)

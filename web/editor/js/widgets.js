@@ -1,9 +1,9 @@
 // Inspector parts for widgets (slider, media, weather, timer, …), two-state buttons and confirmation.
 import { html } from '../../shared/js/core.js';
-import { t, tx, isText } from '../../shared/js/i18n.js';
+import { t, tl, tx, isText } from '../../shared/js/i18n.js';
 import { S, set } from './store.js';
 import { Field, Segmented, Toggle, NumberInput, Combo, I } from './ui.js';
-import { EntityCombo, useHue, ActionEditor } from './actions.js';
+import { EntityCombo, useHue, ActionEditor, SoundAppField, AUDIO_TARGETS, soundAppName } from './actions.js';
 import { IconPreview } from './iconpicker.js';
 import { DisplayNotice, DisplayFields } from './display.js';
 
@@ -40,7 +40,9 @@ export function widgetDefaults(type, b) {
       return { type, source: 'hue', target: { type: a.target.type, id: a.target.id, name: a.target.name } };
     }
     if (a.type === 'ha' && a.entity && SLIDER_DOMAINS.includes(a.entity.split('.')[0])) return { type, source: 'ha', entity: a.entity };
-    if (a.type === 'pc' && (a.op === 'volume' || a.op === 'mute')) return { type, source: 'pc', target: a.target === 'mic' ? 'mic' : 'speaker' };
+    if (a.type === 'pc' && (a.op === 'volume' || a.op === 'mute')) {
+      return { type, source: 'pc', target: a.target || 'speaker', ...(a.target === 'app' ? { app: a.app, appName: a.appName } : {}) };
+    }
     return { type, source: 'pc', target: 'speaker' };
   }
   if (type === 'timer') return { type, mode: 'countdown', seconds: 300 };
@@ -52,6 +54,7 @@ export function widgetDefaults(type, b) {
 /** Default label as { text } (to translate) or { name } (chosen by the user). */
 function labelSource(type, widget) {
   if (type === 'slider') {
+    if (widget.source === 'pc' && widget.target === 'app') return { name: soundAppName(widget) };
     if (widget.source === 'pc') return { text: widget.target === 'mic' ? 'Mikrofon' : 'Lautstärke' };
     if (widget.source === 'deck') return { text: 'Display' };
     return { name: widget.target?.name || '' };
@@ -124,17 +127,25 @@ function SliderSettings({ b, w, patchW, up }) {
     if (!old.orientation) delete x.widget.orientation;
     if (!x.label || isDefaultLabel(x.label, 'slider', old) || isText(x.label, 'Knopf')) x.label = defaultLabel('slider', x.widget);
   });
+  // The label and a "mute" on tap follow the slider, as long as they still belong to it.
+  const patchSound = (p) => up((x) => {
+    const old = x.widget;
+    const wasDefault = isDefaultLabel(x.label, 'slider', old);
+    x.widget = { ...old, ...p };
+    if (x.widget.target !== 'app') { delete x.widget.app; delete x.widget.appName; }
+    if (!x.label || wasDefault) x.label = defaultLabel('slider', x.widget);
+    const a = x.action;
+    if (a?.type === 'pc' && a.op === 'mute' && (a.target || 'speaker') === (old.target || 'speaker') && (a.app || '') === (old.app || '')) {
+      x.action = { ...a, target: x.widget.target, app: x.widget.app, appName: x.widget.appName };
+    }
+  }, 'app' in p);
   return html`
     <${Field} label=${t('Was wird geregelt?')}><${Segmented} value=${src} onChange=${setSource} options=${[
       { value: 'pc', label: t('PC-Ton'), icon: 'volume-high' }, { value: 'hue', label: 'Hue', icon: 'lightbulb-group' },
       { value: 'ha', label: 'HA', title: 'Home Assistant', icon: 'home-assistant' }, { value: 'deck', label: 'Display', icon: 'brightness-6' }]} /><//>
     ${src === 'pc' && html`<${Field} label=${t('Gerät')}><${Segmented} value=${w.target || 'speaker'}
-      onChange=${(v) => up((x) => {
-        const wasDefault = isDefaultLabel(x.label, 'slider', x.widget);
-        x.widget = { ...x.widget, target: v };
-        if (!x.label || wasDefault) x.label = defaultLabel('slider', x.widget);
-      })}
-      options=${[{ value: 'speaker', label: t('Lautsprecher'), icon: 'volume-high' }, { value: 'mic', label: t('Mikrofon'), icon: 'microphone' }]} /><//>
+      onChange=${(v) => patchSound({ target: v })} options=${tl(AUDIO_TARGETS)} /><//>
+      ${w.target === 'app' && html`<${SoundAppField} value=${w} onChange=${patchSound} />`}
       ${!(S.runtime?.agents || []).length && html`<${PcHint} />`}`}
     ${src === 'hue' && html`<${HueTargetField} value=${w.target} onChange=${(target) => up((x) => {
       const wasDefault = isDefaultLabel(x.label, 'slider', x.widget);

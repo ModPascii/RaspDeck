@@ -555,6 +555,8 @@ details.notes pre { white-space: pre-wrap; font: 12.5px/1.5 'Inter', sans-serif;
 .chip > button:hover { color: var(--text); background: rgba(255, 255, 255, .08); }
 .chip-input { width: 190px; flex: 0 1 auto; padding-top: 6px; padding-bottom: 6px; }
 button.chip-add { cursor: pointer; padding: 4px 10px 4px 6px; color: var(--text-2); font-weight: 500; }
+button.chip-add.is-on { border-color: var(--accent); color: var(--text); }
+button.chip-add.is-on .ui-ico { color: var(--accent); }
 button.chip-add:hover { border-color: var(--accent); color: var(--text); }
 .recent-apps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -2px 0 12px; font-size: 12.5px; }
 .recent-apps .muted { margin-right: 4px; }

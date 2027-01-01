@@ -1,5 +1,5 @@
 // Action editor: everything a button can do.
-import { html, useState, useEffect, clone } from '../../shared/js/core.js';
+import { html, useState, useEffect, clone, appId } from '../../shared/js/core.js';
 import { t, tl, tx } from '../../shared/js/i18n.js';
 import {
   Field, Select, TextInput, TextArea, NumberInput, Slider, ColorField, Toggle, Button, Combo, I, IconButton, Segmented,
@@ -73,8 +73,9 @@ export function describeAction(a) {
   else if (a.type === 'pc') {
     if (a.op === 'hotkey') detail = formatKeys(a.keys) || t('Tastenkombination');
     else if (a.op === 'media') detail = label(MEDIA, a.media || 'playpause');
-    else if (a.op === 'volume') detail = `${a.target === 'mic' ? t('Mikrofon') : t('Lautstärke')} ${a.mode === 'up' ? `+${a.value ?? 5}` : a.mode === 'down' ? `−${a.value ?? 5}` : `${a.value ?? 50} %`}`;
-    else if (a.op === 'mute') detail = `${a.target === 'mic' ? t('Mikrofon') : t('Lautsprecher')} ${label(MUTE_MODES, a.mode || 'toggle')}`;
+    else if (a.op === 'output') detail = [t('Tonausgabe'), ...(a.outputs || []).map((o) => o.name)].join(' · ');
+    else if (a.op === 'volume') detail = `${a.target === 'mic' ? t('Mikrofon') : a.target === 'app' ? soundAppName(a) : t('Lautstärke')} ${a.mode === 'up' ? `+${a.value ?? 5}` : a.mode === 'down' ? `−${a.value ?? 5}` : `${a.value ?? 50} %`}`;
+    else if (a.op === 'mute') detail = `${a.target === 'mic' ? t('Mikrofon') : a.target === 'app' ? soundAppName(a) : t('Lautsprecher')} ${label(MUTE_MODES, a.mode || 'toggle')}`;
     else if (a.op === 'display') detail = a.mode === 'stop' ? t('Zweiter Bildschirm beenden') : t('Zweiter Bildschirm zeigen');
     else detail = label(PC_OPS, a.op) || '';
   } else if (a.type === 'obs') {
@@ -225,12 +226,14 @@ const PC_OPS = [
   { value: 'media', label: 'Medientasten', icon: 'play-pause' },
   { value: 'volume', label: 'Lautstärke setzen', icon: 'volume-high' },
   { value: 'mute', label: 'Stumm / Mikro aus', icon: 'microphone-off' },
+  { value: 'output', label: 'Tonausgabe wechseln', icon: 'headphones' },
   { value: 'command', label: 'Befehl ausführen', icon: 'console' },
   { value: 'display', label: 'Zweiter Bildschirm', icon: 'monitor-share' },
 ];
-const AUDIO_TARGETS = [
+export const AUDIO_TARGETS = [
   { value: 'speaker', label: 'Lautsprecher', icon: 'volume-high' },
   { value: 'mic', label: 'Mikrofon', icon: 'microphone' },
+  { value: 'app', label: 'Programm', icon: 'application-outline' },
 ];
 const MUTE_MODES = [
   { value: 'toggle', label: 'umschalten' }, { value: 'mute', label: 'stumm' }, { value: 'unmute', label: 'laut' },
@@ -240,6 +243,54 @@ const MEDIA = [
   { value: 'prev', label: 'Vorheriger Titel' }, { value: 'stop', label: 'Stopp' },
   { value: 'volup', label: 'Lauter' }, { value: 'voldown', label: 'Leiser' }, { value: 'mute', label: 'Stumm' },
 ];
+
+// ------------------------------------------- single programs, audio outputs
+const FOCUS = '__focus'; // the program in the foreground, see server/raspdeck/pc.py
+
+/** Name of the chosen program for labels. */
+export function soundAppName(v) {
+  if (v.app === FOCUS) return t('Programm vorne');
+  return v.appName || v.app || t('Programm');
+}
+
+/** Which program? `value` has { app, appName }; onChange gets both. */
+export function SoundAppField({ value, onChange }) {
+  const front = value.app === FOCUS;
+  const pc = S.runtime?.pc || {};
+  const known = new Map((pc.recentApps || []).map((r) => [r.id, r.desc || r.exe]));
+  (pc.audioApps || []).forEach((x) => known.set(x.id, x.name));
+  const playing = pc.audioApps || [];
+  const pick = (app, name) => onChange({ app, appName: name || undefined });
+  return html`
+    <${Field} label=${t('Welches Programm?')}><${Segmented} value=${front ? 'front' : 'app'}
+      onChange=${(v) => pick(v === 'front' ? FOCUS : '')}
+      options=${[{ value: 'app', label: t('Bestimmtes') }, { value: 'front', label: t('Das im Vordergrund') }]} /><//>
+    ${front ? html`<p class="hint">${t('Gilt immer für das Programm, das am PC gerade vorne ist. Praktisch für Spiele: Ein Regler passt für alle.')}</p>` : html`
+      <${Field} label=${t('Programm')} hint=${t('Name der Programmdatei, z. B. discord oder spotify.')}>
+        <${TextInput} value=${value.app} placeholder="discord" onInput=${(v) => pick(appId(v), known.get(appId(v)))} /><//>
+      ${playing.length ? html`<div class="recent-apps"><span class="muted">${t('Gerade mit Ton:')}</span>
+        ${playing.map((x) => html`<button type="button" class=${`chip chip-add${x.id === value.app ? ' is-on' : ''}`} title=${x.id}
+          onClick=${() => pick(x.id, x.name)}>${I(x.id === value.app ? 'check' : 'plus')}${x.name}</button>`)}</div>`
+    : html`<p class="hint">${t('Programme, die am PC gerade Ton ausgeben, erscheinen hier als Vorschlag.')}</p>`}`}
+  `;
+}
+
+function OutputFields({ a, patch }) {
+  const chosen = a.outputs || [];
+  const has = (o) => chosen.some((c) => c.id === o.id);
+  const online = S.runtime?.pc?.outputs || [];
+  const all = [...online, ...chosen.filter((c) => !online.some((o) => o.id === c.id))];
+  const toggle = (o) => patch({ outputs: has(o) ? chosen.filter((c) => c.id !== o.id) : [...chosen, { id: o.id, name: o.name }] });
+  return html`
+    <div class="ui-field"><span class="ui-label">${t('Zwischen welchen Geräten?')}</span>
+      ${all.length ? html`<div class="chips">${all.map((o) => html`<button type="button" class=${`chip chip-add${has(o) ? ' is-on' : ''}`}
+        aria-pressed=${has(o)} onClick=${() => toggle(o)}>${I(has(o) ? 'check' : 'plus')}${o.name}
+        ${!online.includes(o) && html`<small>${t('nicht angeschlossen')}</small>`}</button>`)}</div>`
+    : html`<p class="hint">${t('Die Geräte erscheinen hier, sobald die RaspDeck-App am PC verbunden ist.')}</p>`}</div>
+    <p class="hint">${chosen.length === 1 ? t('Der Knopf schaltet immer auf dieses Gerät um und leuchtet, solange es aktiv ist.')
+    : chosen.length ? t('Jeder Druck schaltet zum nächsten gewählten Gerät. Der Knopf zeigt, welches gerade aktiv ist.')
+      : t('Nichts gewählt: Jeder Druck schaltet der Reihe nach durch alle angeschlossenen Geräte.')}</p>`;
+}
 
 function PcAction({ a, patch }) {
   const agents = S.runtime?.agents || [];
@@ -265,7 +316,9 @@ function PcAction({ a, patch }) {
     ${a.op === 'media' && html`<${Field} label=${t('Funktion')}><${Select} value=${a.media || 'playpause'} onChange=${(v) => patch({ media: v })} options=${tl(MEDIA)} /><//>
       ${(a.media === 'volup' || a.media === 'voldown') && html`<${Field} label=${t('Schritte')}><${Slider} value=${a.steps ?? 2} min=${1} max=${10} onInput=${(v) => patch({ steps: v })} /><//>`}`}
     ${(a.op === 'volume' || a.op === 'mute') && html`<${Field} label=${t('Gerät')}>
-      <${Segmented} value=${a.target || 'speaker'} onChange=${(v) => patch({ target: v })} options=${tl(AUDIO_TARGETS)} /><//>`}
+      <${Segmented} value=${a.target || 'speaker'} onChange=${(v) => patch({ target: v })} options=${tl(AUDIO_TARGETS)} /><//>
+      ${a.target === 'app' && html`<${SoundAppField} value=${a} onChange=${patch} />`}`}
+    ${a.op === 'output' && html`<${OutputFields} a=${a} patch=${patch} />`}
     ${a.op === 'volume' && html`<${Field} label=${t('Funktion')}><${Segmented} value=${a.mode || 'set'}
         onChange=${(v) => patch({ mode: v, value: v === 'set' ? 50 : 5 })}
         options=${[{ value: 'set', label: t('Fester Wert') }, { value: 'up', label: t('Lauter') }, { value: 'down', label: t('Leiser') }]} /><//>

@@ -95,10 +95,21 @@ export function findTheme(config, id) {
 
 // ------------------------------------------------------------ live states
 // Mirror of status_key() in server/raspdeck/controls.py – keep both in sync.
-const PC_KEYS = ['volume', 'mute', 'mic', 'media', 'load', 'display'];
+const PC_KEYS = ['volume', 'mute', 'mic', 'media', 'load', 'display', 'output'];
 const WIDGET_KEYS = { media: 'pc:media', pcload: 'pc:load', display: 'pc:display', weather: 'weather', calendar: 'calendar' };
 const OBS_KEYS = ['record', 'stream', 'pause', 'scene'];
 const MEDIA_KEYS = { playpause: 'pc:media', mute: 'pc:mute', volup: 'pc:volume', voldown: 'pc:volume' };
+
+/** 'Discord.exe' → 'discord', like app_id() in server/raspdeck/pc.py */
+export function appId(name) {
+  return String(name || '').trim().split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, '');
+}
+
+// volume and mute: microphone, a single program or the speakers
+function soundKey(a, speaker) {
+  if (a.target === 'app') return a.app ? `pc:app:${appId(a.app)}` : null;
+  return a.target === 'mic' ? 'pc:mic' : speaker;
+}
 
 export function actionKey(a) {
   if (!a) return null;
@@ -106,8 +117,9 @@ export function actionKey(a) {
   if (a.type === 'hue' && a.op !== 'scene' && a.target?.id) return `hue:${a.target.type || 'grouped_light'}:${a.target.id}`;
   if (a.type === 'pc') {
     if (a.op === 'media') return MEDIA_KEYS[a.media || 'playpause'] || null;
-    if (a.op === 'volume') return a.target === 'mic' ? 'pc:mic' : 'pc:volume';
-    if (a.op === 'mute') return a.target === 'mic' ? 'pc:mic' : 'pc:mute';
+    if (a.op === 'volume') return soundKey(a, 'pc:volume');
+    if (a.op === 'mute') return soundKey(a, 'pc:mute');
+    if (a.op === 'output') return a.outputs?.length === 1 ? `pc:output:${a.outputs[0].id}` : 'pc:output';
     if (a.op === 'display') return 'pc:display';
   }
   if (a.type === 'obs') {
@@ -121,7 +133,7 @@ export function actionKey(a) {
 export function sliderKey(w) {
   if (w.source === 'hue' && w.target?.id) return `hue:${w.target.type || 'grouped_light'}:${w.target.id}`;
   if (w.source === 'ha' && w.entity) return `ha:${w.entity}`;
-  if (w.source === 'pc') return w.target === 'mic' ? 'pc:mic' : 'pc:volume';
+  if (w.source === 'pc') return soundKey(w, 'pc:volume');
   if (w.source === 'deck') return 'deck:brightness';
   return null;
 }
@@ -455,7 +467,7 @@ export function DeckButton({ button, state, theme, lang, pressed, feedback, sele
   else if (widget === 'calendar') body = html`<${CalendarWidget} state=${state} lang=${lang} button=${button} />`;
   else if (widget === 'display') body = renderDisplay ? renderDisplay(button) : html`<${DisplayPlaceholder} button=${button} state=${state} lang=${lang} />`;
   else {
-    const showValue = state && state.text != null && (display === 'value' || (s.showState ?? state.onair)); // recording and stream: running time
+    const showValue = state && state.text != null && (display === 'value' || (s.showState ?? (state.onair || state.showText))); // running time of a recording, name of the audio output
     const bar = state?.bar != null ? state.bar : (state?.on && state?.brightness != null ? state.brightness : null);
     body = html`
       ${display === 'value' && state?.text != null
