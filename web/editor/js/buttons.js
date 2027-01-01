@@ -209,9 +209,40 @@ function ProfileApps({ prof }) {
 }
 
 // ------------------------------------------------------------ page tabs
+function deletePage(prof, pg) {
+  if (prof.pages.length < 2) return toast(t('Ein Profil braucht mindestens eine Seite'), 'error');
+  if (pg.buttons.length && !confirm(t('Seite „{name}“ mit {n} Knöpfen löschen?', { name: pg.name, n: pg.buttons.length }))) return undefined;
+  updateProfile((p) => { p.pages = p.pages.filter((x) => x.id !== pg.id); });
+  return select({ page: null, button: null });
+}
+
+const MENU_WIDTH = 180;
+
 function PageTabs({ prof, page }) {
   const [editing, setEditing] = useState(null);
-  const [menu, setMenu] = useState(null);
+  const [menu, setMenu] = useState(null); // { id, left, top } in viewport coordinates
+  // The tab bar scrolls sideways and would clip the menu, so the menu is position: fixed.
+  const toggleMenu = (e, id) => {
+    if (menu) return setMenu(null);
+    const r = e.currentTarget.closest('.page-tab').getBoundingClientRect();
+    return setMenu({ id, left: Math.max(8, Math.min(r.left, window.innerWidth - MENU_WIDTH - 8)), top: r.bottom + 4 });
+  };
+  useEffect(() => {
+    if (!menu) return undefined;
+    const close = () => setMenu(null);
+    const onDown = (e) => { if (!e.target.closest?.('.menu, .page-tab-menu')) close(); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', close);
+    window.addEventListener('scroll', close, true);
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [menu]);
   const addPage = () => {
     const id = uid('p');
     updateProfile((p) => { p.pages.push({ id, name: t('Seite {n}', { n: p.pages.length + 1 }), buttons: [] }); });
@@ -242,12 +273,7 @@ function PageTabs({ prof, page }) {
         p.pages.splice(idx + (what === 'left' ? -1 : 1), 0, x);
       });
     }
-    if (what === 'delete') {
-      if (prof.pages.length < 2) return toast(t('Ein Profil braucht mindestens eine Seite'), 'error');
-      if (pg.buttons.length && !confirm(t('Seite „{name}“ mit {n} Knöpfen löschen?', { name: pg.name, n: pg.buttons.length }))) return undefined;
-      updateProfile((p) => { p.pages = p.pages.filter((x) => x.id !== pg.id); });
-      select({ page: null, button: null });
-    }
+    if (what === 'delete') deletePage(prof, pg);
     return undefined;
   };
   return html`<div class="page-tabs">
@@ -258,8 +284,9 @@ function PageTabs({ prof, page }) {
           onKeyDown=${(e) => { if (e.key === 'Enter') rename(pg.id, e.currentTarget.value); if (e.key === 'Escape') setEditing(null); }} />`
     : html`<button type="button" onClick=${() => select({ page: pg.id, button: null })} onDblClick=${() => setEditing(pg.id)}>
           <span class="page-num">${i + 1}</span>${pg.name}</button>`}
-      ${pg.id === page.id && editing !== pg.id && html`<button type="button" class="page-tab-menu" onClick=${() => setMenu(menu ? null : pg.id)}>${I('chevron-down')}</button>`}
-      ${menu === pg.id && html`<div class="menu" onMouseLeave=${() => setMenu(null)}>
+      ${pg.id === page.id && editing !== pg.id && html`<button type="button" class="page-tab-menu" title=${t('Seite verwalten')} aria-label=${t('Seite verwalten')}
+        onClick=${(e) => toggleMenu(e, pg.id)}>${I('chevron-down')}</button>`}
+      ${menu?.id === pg.id && html`<div class="menu" style=${{ left: `${menu.left}px`, top: `${menu.top}px`, minWidth: `${MENU_WIDTH}px` }}>
         <button onClick=${() => act('rename', pg)}>${I('pencil-outline')}${t('Umbenennen')}</button>
         <button onClick=${() => act('dup', pg)}>${I('content-copy')}${t('Duplizieren')}</button>
         <button disabled=${i === 0} onClick=${() => act('left', pg)}>${I('arrow-left')}${t('Nach links')}</button>
@@ -489,6 +516,9 @@ function PageInspector({ prof, page }) {
     <${Section} title=${t('Seite')} icon="file-document-outline">
       <${Field} label="Name"><${TextInput} value=${page.name} onInput=${(v) => updatePage((p) => { p.name = v.slice(0, 40); }, { coalesce: true })} /><//>
       <p class="hint">${t('{n} Knöpfe · Wische auf dem Deck nach links/rechts, um zwischen Seiten zu wechseln.', { n: page.buttons.length })}</p>
+      <div class="row" style=${{ marginTop: '10px' }}><${Button} small icon="delete-outline" kind="danger" disabled=${prof.pages.length < 2}
+        title=${prof.pages.length < 2 ? t('Ein Profil braucht mindestens eine Seite') : undefined}
+        onClick=${() => deletePage(prof, page)}>${t('Seite löschen')}<//></div>
     <//>
     <${Section} title=${t('Raster (gilt für das ganze Profil)')} icon="grid">
       <div class="row gap">

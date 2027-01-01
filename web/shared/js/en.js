@@ -244,6 +244,8 @@ export default {
   'Nach links': 'Move left',
   'Nach rechts': 'Move right',
   'Neue Seite': 'New page',
+  'Seite verwalten': 'Manage page',
+  'Seite löschen': 'Delete page',
   'Doppelklick: auf dem Deck auslösen': 'Double-click: trigger on the deck',
   'Knopf kopiert': 'Button copied',
   'Upload fehlgeschlagen: {error}': 'Upload failed: {error}',
